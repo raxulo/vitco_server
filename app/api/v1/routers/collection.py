@@ -10,6 +10,7 @@ from app.api.v1.schemas.collection import (
     DeleteCollectionsRequest,
     DeleteCollectionsResponse,
     BulkCreateCollectionResponse,
+    BulkFailedItem,
     CreateCollectionResponse,
     CreateCollectionRequest,
     InsertCollectionsRequest,
@@ -25,6 +26,9 @@ from typing import Any, List
 from uuid import UUID
 
 from fastapi import APIRouter, Body, HTTPException, Query, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy import select, or_, and_
 
 from app.middleware.authentication import CurrentUser
@@ -533,40 +537,62 @@ async def create_bulk_collections(request: Request, data: InsertCollectionsReque
         raise HTTPException(status_code=400, detail="No collection items were provided.")
 
     created_items: List[CollectionResponseData] = []
+    failed_items: list[BulkFailedItem] = []
 
     # =====================================================
-    # ALL-OR-NOTHING: the whole batch is one transaction.
-    # Each record runs on a savepoint inside it; the first failure
-    # aborts everything so nothing is half-saved.
+    # PARTIAL SUCCESS: every item runs on its own savepoint inside one
+    # transaction. A failing item is rolled back and reported; the
+    # others are still saved.
     # =====================================================
     database = request.app.state.application.container.database
-    try:
-        async with database.transaction():
-            for index, body in enumerate(data.items):
+    async with database.transaction():
+        for index, body in enumerate(data.items, start=1):
+            error = body.column_range_error()
+            if error is None:
                 try:
-                    result = await create_one(request, body)
+                    async with database.transaction():
+                        result = await create_one(request, body)
+                    created_items.append(result.collection)
+                    continue
                 except Exception as exc:
-                    # Point at the offending row; rolls back the whole batch.
-                    raise HTTPException(
-                        status_code=400,
-                        detail=f"{label} bulk collection failed at item {index + 1}: {exc}. Nothing was saved.",
-                    ) from exc
-                created_items.append(result.collection)
-    except HTTPException:
-        raise
-    except Exception as exc:
-        raise HTTPException(
+                    error = _bulk_error_text(exc)
+            failed_items.append(BulkFailedItem(index=index, sample_number=body.sample_number, error=error))
+
+    if not created_items:
+        return JSONResponse(
             status_code=400,
-            detail=f"{label} bulk collection failed: {exc}. Nothing was saved.",
-        ) from exc
+            content=jsonable_encoder(BulkCreateCollectionResponse(
+                status=False,
+                code=400,
+                message=f"{label} bulk collection failed: no item was saved.",
+                failed_count=len(failed_items),
+                failed_items=failed_items,
+            )),
+        )
 
     return BulkCreateCollectionResponse(
         status=True,
         code=200,
-        message=f"{label} bulk milk collections recorded successfully",
+        message=(
+            f"{label} bulk milk collections recorded successfully"
+            if not failed_items
+            else f"{len(created_items)} saved, {len(failed_items)} failed"
+        ),
         created_count=len(created_items),
         collections=created_items,
+        failed_count=len(failed_items),
+        failed_items=failed_items,
     )
+
+
+def _bulk_error_text(exc: Exception) -> str:
+    """A short reason for one failed bulk item - never the SQL or driver dump."""
+    if isinstance(exc, HTTPException):
+        return str(exc.detail)
+    if isinstance(exc, DBAPIError):
+        text = str(exc.orig).splitlines()[0] if exc.orig else "database error"
+        return text.split(">: ", 1)[-1]
+    return str(getattr(exc, "message", None) or exc)
 
 
 # =========================================================

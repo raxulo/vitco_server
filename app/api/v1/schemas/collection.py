@@ -30,6 +30,22 @@ from app.modules.mcc.domain.enums import MccType
 # Collection Command
 # =============================================================================
 
+# (precision, scale) of the matching numeric columns of the collection tables
+_DECIMAL_COLUMNS = {
+    "fat_percent": (6, 3),
+    "snf_percent": (6, 3),
+    "clr_value": (8, 3),
+    "quantity": (12, 2),
+    "rate_per_unit": (12, 2),
+    "total_amount": (14, 2),
+    "detection_value": (10, 3),
+    "calibration_fat": (6, 3),
+    "calibration_snf": (6, 3),
+}
+_INT_COLUMNS = ("sample_number", "can_count", "rank")
+_INT32 = 2**31
+
+
 class CollectionCommand(BaseModel):
     """Common collection fields used by collection operations."""
 
@@ -122,6 +138,21 @@ class CollectionCommand(BaseModel):
 
         return self
 
+    def column_range_error(self) -> str | None:
+        """First value the database columns cannot hold (PostgreSQL raises, SQLite stays silent)."""
+        for name, (digits, scale) in _DECIMAL_COLUMNS.items():
+            value = getattr(self, name)
+            if value is None:
+                continue
+            limit = Decimal(10) ** (digits - scale)
+            if not value.is_finite() or abs(value) >= limit:
+                return f"{name} must be less than {limit} in absolute value"
+        for name in _INT_COLUMNS:
+            value = getattr(self, name)
+            if value is not None and not -_INT32 <= value < _INT32:
+                return f"{name} is out of range"
+        return None
+
     def get_quantity(self) -> Decimal:
         return self.quantity or Decimal("0")
 
@@ -135,6 +166,12 @@ class CollectionCommand(BaseModel):
 
 class CreateCollectionRequest(CollectionCommand):
     """Request payload for creating a collection."""
+
+    @model_validator(mode="after")
+    def validate_column_ranges(self):
+        if error := self.column_range_error():
+            raise ValueError(error)
+        return self
 
 
 # =============================================================================
@@ -303,9 +340,17 @@ class DeleteCollectionsResponse(BaseModel):
     failed_ids: list = []
 
 
+class BulkFailedItem(BaseModel):
+    index: int  # 1-based position in the request
+    sample_number: int | None = None
+    error: str
+
+
 class BulkCreateCollectionResponse(BaseModel):
     status:bool = False
     message:str = ""
     code: int = 0
     created_count:int = 0
     collections:list[CollectionResponseData] = []
+    failed_count: int = 0
+    failed_items: list[BulkFailedItem] = []
