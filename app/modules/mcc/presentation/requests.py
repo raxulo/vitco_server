@@ -91,6 +91,7 @@ class CreateMccRequest(BaseModel):
     settings_edit_enabled: bool | None = False
     rate_chart_edit_enabled: bool | None = False
     master_enabled: bool | None = False
+    datetime_edit_enabled: bool | None = False
 
     # Milk Quality Config
     cow_min_fat: float | None = Field(default=0.0, ge=0)
@@ -228,6 +229,7 @@ class UpdateMccRequest(BaseModel):
     settings_edit_enabled: bool | None = False
     rate_chart_edit_enabled: bool | None = False
     master_enabled: bool | None = False
+    datetime_edit_enabled: bool | None = False
 
     # Milk Quality Config
     cow_min_fat: float | None = Field(default=0.0, ge=0)

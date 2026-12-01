@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.modules.collections.mcc_collection.domain.entities import MccCollection
 from app.modules.collections.mcc_collection.infrastructure.models import MccCollectionModel
 
@@ -20,6 +21,10 @@ class MccCollectionMapper:
             clr_value=model.clr_value,
             quantity=model.quantity,
             quantity_collection_mode=model.quantity_collection_mode,
+            weight_unit=model.weight_unit,
+            is_datetime_edited=model.is_datetime_edited,
+            added_water_percent=model.added_water_percent,
+            protein_percent=model.protein_percent,
             measurement_mode=model.measurement_mode,
             rate_per_unit=model.rate_per_unit,
             total_amount=model.total_amount,
@@ -50,6 +55,10 @@ class MccCollectionMapper:
             clr_value=entity.clr_value,
             quantity=entity.quantity,
             quantity_collection_mode=entity.quantity_collection_mode,
+            weight_unit=entity.weight_unit,
+            is_datetime_edited=entity.is_datetime_edited,
+            added_water_percent=entity.added_water_percent,
+            protein_percent=entity.protein_percent,
             measurement_mode=entity.measurement_mode,
             rate_per_unit=entity.rate_per_unit,
             total_amount=entity.total_amount,

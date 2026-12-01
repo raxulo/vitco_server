@@ -5,6 +5,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.modules.collections.mcc_collection.domain.enums import (
     CollectionShift,
     MilkType,
@@ -29,6 +30,10 @@ class MccCollection:
     clr_value: Decimal | None
     quantity: Decimal
     quantity_collection_mode: QuantityCollectionMode
+    weight_unit: WeightUnit
+    is_datetime_edited: bool
+    added_water_percent: Decimal
+    protein_percent: Decimal
     measurement_mode: MeasurementMode
     rate_per_unit: Decimal
     total_amount: Decimal

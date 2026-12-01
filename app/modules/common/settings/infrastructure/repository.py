@@ -199,7 +199,9 @@ class SettingsRepository:
 
             rate_chart_edit_enabled = command.rate_chart_edit_enabled,
 
-            master_enabled = command.master_enabled
+            master_enabled = command.master_enabled,
+
+            datetime_edit_enabled = command.datetime_edit_enabled
             )
         )
         result = await self._session.execute(stmt)

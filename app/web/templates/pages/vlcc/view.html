@@ -371,6 +371,12 @@
                             </span>
                         </div>
                         <div>
+                            <span class="lbl" style="font-size: 11px; color: var(--text-faint);">Collection Time Edit</span>
+                            <span class="permission-tag {{ 'allowed' if setting.datetime_edit_enabled else 'locked' }}">
+                                {{ 'Allowed' if setting.datetime_edit_enabled else 'Locked' }}
+                            </span>
+                        </div>
+                        <div>
                             <span class="lbl" style="font-size: 11px; color: var(--text-faint);">Max Charts Allowed</span>
                             <span class="val" style="font-size: 13px; font-weight: 800; color: var(--text-dark); display: block; margin-top: 4px;">{{ setting.max_rate_chart_count or 5 }}</span>
                         </div>

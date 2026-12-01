@@ -899,6 +899,14 @@
                 </div>
 
                 <div class="form-field">
+                    <label>Collection Date &amp; Time Edit Permission</label>
+                    <select name="datetime_edit_enabled" class="permission-select">
+                        <option value="false" {{ 'selected' if vlcc and setting and not setting.datetime_edit_enabled else '' }}>Disabled</option>
+                        <option value="true" {{ 'selected' if vlcc and setting and setting.datetime_edit_enabled else '' }}>Enabled</option>
+                    </select>
+                </div>
+
+                <div class="form-field">
                     <label>Max Rate Charts count</label>
                     <input
                         name="max_rate_chart_count"

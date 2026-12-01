@@ -64,7 +64,7 @@
             <!-- Line 2: Milk Type & Qty -->
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <div><span style="color: #475569; font-weight: 500;">Milk Type:</span> <span style="font-weight: 800; color: #000000; margin-left: 4px;">{{ 'cow' if collection.milk_type|int == 0 else ('buffalo' if collection.milk_type|int == 1 else 'mixed') }}</span></div>
-                <div><span style="color: #475569; font-weight: 500;">Qty:</span> <span style="font-weight: 800; color: #000000; margin-left: 4px;">{{ "%.2f"|format(collection.quantity|float) }} Ltr</span></div>
+                <div><span style="color: #475569; font-weight: 500;">Qty:</span> <span style="font-weight: 800; color: #000000; margin-left: 4px;">{{ "%.2f"|format(collection.quantity|float) }} {{ collection.weight_unit|weight_unit }}</span></div>
             </div>
 
             <!-- Line 3: Shift & Cans -->
@@ -84,7 +84,7 @@
             <!-- Line 2: Milk Type & Qty -->
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <div><span style="color: #475569; font-weight: 500;">Milk Type:</span> <span style="font-weight: 800; color: #000000; margin-left: 4px;">{{ 'cow' if collection.milk_type|int == 0 else ('buffalo' if collection.milk_type|int == 1 else 'mixed') }}</span></div>
-                <div><span style="color: #475569; font-weight: 500;">Qty:</span> <span style="font-weight: 800; color: #000000; margin-left: 4px;">{{ "%.2f"|format(collection.quantity|float) }} Ltr</span></div>
+                <div><span style="color: #475569; font-weight: 500;">Qty:</span> <span style="font-weight: 800; color: #000000; margin-left: 4px;">{{ "%.2f"|format(collection.quantity|float) }} {{ collection.weight_unit|weight_unit }}</span></div>
             </div>
 
             <!-- Line 3: Shift & Cans -->
@@ -101,7 +101,7 @@
 
             <!-- Line 5: Rate -->
             <div>
-                <span style="color: #475569; font-weight: 500;">Rate (Rs./Ltr):</span> <span style="font-weight: 800; color: #000000; margin-left: 4px;">{{ "%.2f"|format(collection.rate_per_unit|float) if collection.rate_per_unit is not none else '0.00' }}</span>
+                <span style="color: #475569; font-weight: 500;">Rate (Rs./{{ collection.weight_unit|weight_unit }}):</span> <span style="font-weight: 800; color: #000000; margin-left: 4px;">{{ "%.2f"|format(collection.rate_per_unit|float) if collection.rate_per_unit is not none else '0.00' }}</span>
             </div>
 
             <!-- Line 6: Total Amount -->
@@ -124,7 +124,7 @@
             <!-- Line 2: Milk Type & Qty -->
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <div><span style="color: #475569; font-weight: 500;">Milk Type:</span> <span style="font-weight: 800; color: #000000; margin-left: 4px;">{{ 'cow' if collection.milk_type|int == 0 else ('buffalo' if collection.milk_type|int == 1 else 'mixed') }}</span></div>
-                <div><span style="color: #475569; font-weight: 500;">Qty:</span> <span style="font-weight: 800; color: #000000; margin-left: 4px;">{{ "%.2f"|format(collection.quantity|float) }} Ltr</span></div>
+                <div><span style="color: #475569; font-weight: 500;">Qty:</span> <span style="font-weight: 800; color: #000000; margin-left: 4px;">{{ "%.2f"|format(collection.quantity|float) }} {{ collection.weight_unit|weight_unit }}</span></div>
             </div>
 
             <!-- Line 3: FAT & SNF -->
@@ -135,7 +135,7 @@
 
             <!-- Line 4: Rate -->
             <div>
-                <span style="color: #475569; font-weight: 500;">Rate (Rs./Ltr):</span> <span style="font-weight: 800; color: #000000; margin-left: 4px;">{{ "%.2f"|format(collection.rate_per_unit|float) if collection.rate_per_unit is not none else '0.00' }}</span>
+                <span style="color: #475569; font-weight: 500;">Rate (Rs./{{ collection.weight_unit|weight_unit }}):</span> <span style="font-weight: 800; color: #000000; margin-left: 4px;">{{ "%.2f"|format(collection.rate_per_unit|float) if collection.rate_per_unit is not none else '0.00' }}</span>
             </div>
 
             <!-- Line 5: Total Amount -->

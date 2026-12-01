@@ -237,6 +237,7 @@ class MccHandler:
                     settings_edit_enabled=command.setting.settings_edit_enabled,
                     rate_chart_edit_enabled=command.setting.rate_chart_edit_enabled,
                     master_enabled=getattr(command.setting, "master_enabled", False) or False,
+                    datetime_edit_enabled=getattr(command.setting, "datetime_edit_enabled", False) or False,
                 )
                 await self._settings_repository.create(settings)
 

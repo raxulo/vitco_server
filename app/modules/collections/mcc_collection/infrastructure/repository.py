@@ -1,4 +1,5 @@
 from typing import Any
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.modules.collections.mcc_collection.domain.enums import CollectionShift
 from app.modules.collections.mcc_collection.domain.listing import CollectionTotals, MccCollectionFilters
 from app.modules.collections.mcc_collection.infrastructure.listing_sql import (
@@ -121,7 +122,6 @@ class MccCollectionRepository(IMccCollectionRepository):
         if model is None:
             return
 
-        model.collection_number = entity.collection_number
         model.mcc_id = entity.mcc_id
         model.vlcc_id = entity.vlcc_id
         model.collected_at = entity.collected_at
@@ -132,6 +132,10 @@ class MccCollectionRepository(IMccCollectionRepository):
         model.clr_value = entity.clr_value
         model.quantity = entity.quantity
         model.quantity_collection_mode = entity.quantity_collection_mode
+        model.weight_unit = entity.weight_unit
+        model.is_datetime_edited = entity.is_datetime_edited
+        model.added_water_percent = entity.added_water_percent
+        model.protein_percent = entity.protein_percent
         model.measurement_mode = entity.measurement_mode
         model.rate_per_unit = entity.rate_per_unit
         model.total_amount = entity.total_amount
@@ -298,6 +302,7 @@ class MccCollectionRepository(IMccCollectionRepository):
                 MccCollectionModel.rate_per_unit,
                 MccCollectionModel.payment_mode,
                 MccCollectionModel.quantity_collection_mode,
+                MccCollectionModel.weight_unit,
                 MccCollectionModel.measurement_mode,
                 MccModel.name.label("mcc_name"),
                 MccModel.code.label("mcc_code"),
@@ -420,6 +425,7 @@ class MccCollectionRepository(IMccCollectionRepository):
                 MccCollectionModel.can_count,
                 MccCollectionModel.quantity,
                 MccCollectionModel.quantity_collection_mode.label("quantity_mode"),
+                MccCollectionModel.weight_unit,
                 MccCollectionModel.fat_percent,
                 MccCollectionModel.snf_percent,
                 MccCollectionModel.clr_value,
@@ -517,7 +523,8 @@ class MccCollectionRepository(IMccCollectionRepository):
                 MccCollectionModel.vlcc_id,
                 VlccModel.name.label("vlcc_name"),
                 MccCollectionModel.is_deleted,
-                MccCollectionModel.quantity_collection_mode
+                MccCollectionModel.quantity_collection_mode,
+                MccCollectionModel.weight_unit,
             )
             .select_from(MccCollectionModel)
             .join(
@@ -569,6 +576,7 @@ class MccCollectionRepository(IMccCollectionRepository):
             vlcc_name=result.get("vlcc_name") if shows_name else None,
             is_deleted=result.get("is_deleted"),
             quantity_collection_mode=result.get("quantity_collection_mode"),
+            weight_unit=result.get("weight_unit"),
         )
 
     async def sample_number_problem(
@@ -803,6 +811,10 @@ class MccCollectionRepository(IMccCollectionRepository):
                 milk_type=row.MccCollectionModel.milk_type,
                 quantity=row.MccCollectionModel.quantity,
                 quantity_collection_mode=row.MccCollectionModel.quantity_collection_mode,
+                weight_unit=row.MccCollectionModel.weight_unit,
+                is_datetime_edited=row.MccCollectionModel.is_datetime_edited,
+                added_water_percent=row.MccCollectionModel.added_water_percent,
+                protein_percent=row.MccCollectionModel.protein_percent,
                 measurement_mode=row.MccCollectionModel.measurement_mode,
                 fat_percent=row.MccCollectionModel.fat_percent,
                 snf_percent=row.MccCollectionModel.snf_percent,

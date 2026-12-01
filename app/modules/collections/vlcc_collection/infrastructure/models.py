@@ -12,6 +12,7 @@ from uuid import UUID
 from app.core.clock import get_ist_now, now_naive_ist
 
 from sqlalchemy import (
+    false,
     Boolean,
     Enum,
     ForeignKey,
@@ -22,6 +23,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.core.database.base import Base
 from app.core.database.mixins import TimestampMixin, UUIDMixin
 from app.core.database.types import NaiveDateTime
@@ -114,6 +116,11 @@ class VlccCollectionModel(
         nullable=True,
     )
 
+    clr_value: Mapped[Decimal | None] = mapped_column(
+        Numeric(8, 3),
+        nullable=True,
+    )
+
     # =========================================================
     # Quantity
     # =========================================================
@@ -133,6 +140,39 @@ class VlccCollectionModel(
         ),
         nullable=False,
         default=QuantityCollectionMode.MANUAL,
+    )
+
+    weight_unit: Mapped[WeightUnit] = mapped_column(
+        Enum(
+            WeightUnit,
+            name="vlcc_collection_weight_unit_enum",
+            native_enum=False,
+            length=16,
+        ),
+        nullable=False,
+        default=WeightUnit.LITER,
+        server_default=WeightUnit.LITER.name,
+    )
+
+    is_datetime_edited: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=false(),
+    )
+
+    added_water_percent: Mapped[Decimal] = mapped_column(
+        Numeric(6, 3),
+        nullable=False,
+        default=Decimal("0.00"),
+        server_default="0",
+    )
+
+    protein_percent: Mapped[Decimal] = mapped_column(
+        Numeric(6, 3),
+        nullable=False,
+        default=Decimal("0.00"),
+        server_default="0",
     )
 
     measurement_mode: Mapped[

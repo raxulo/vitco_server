@@ -1,3 +1,4 @@
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.modules.mcc.domain.enums import MccType
 
 from dataclasses import dataclass
@@ -28,6 +29,10 @@ class CreateMccCollectionCommand:
     clr_value: Decimal = Decimal("0.00")
     quantity: Decimal
     quantity_collection_mode: QuantityCollectionMode = QuantityCollectionMode.MANUAL
+    weight_unit: WeightUnit = WeightUnit.LITER
+    is_datetime_edited: bool = False
+    added_water_percent: Decimal = Decimal("0.00")
+    protein_percent: Decimal = Decimal("0.00")
     measurement_mode: MeasurementMode = MeasurementMode.MANUAL
     rate_per_unit: Decimal = Decimal("0.0000")
     total_amount: Decimal = Decimal("0.00")
@@ -48,7 +53,6 @@ class CreateMccCollectionCommand:
 class UpdateMccCollectionCommand:
 
     id: UUID
-    collection_number: str
     mcc_id: UUID
     vlcc_id: UUID
     collected_at: datetime
@@ -59,6 +63,7 @@ class UpdateMccCollectionCommand:
     clr_value: Decimal | None
     quantity: Decimal
     quantity_collection_mode: QuantityCollectionMode
+    weight_unit: WeightUnit
     measurement_mode: MeasurementMode
     rate_per_unit: Decimal
     total_amount: Decimal
@@ -66,10 +71,15 @@ class UpdateMccCollectionCommand:
     status: CollectionStatus
     sample_number: int
     can_count: int
-    rank: int | None
-    detection_value: Decimal | None
-    calibration_fat: Decimal | None
-    calibration_snf: Decimal | None
+    mcc_type: MccType = MccType.NORMAL
+    # Not sent by the web edit form: None keeps the stored value
+    rank: int | None = None
+    detection_value: Decimal | None = None
+    calibration_fat: Decimal | None = None
+    calibration_snf: Decimal | None = None
+    is_datetime_edited: bool | None = None
+    added_water_percent: Decimal | None = None
+    protein_percent: Decimal | None = None
 
 
 @dataclass(slots=True)

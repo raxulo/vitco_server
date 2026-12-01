@@ -5,6 +5,7 @@ Python 3.13+
 """
 from __future__ import annotations
 
+from app.modules.common.settings.domain.enums import WeightUnit
 from typing import Any
 from decimal import Decimal
 from datetime import datetime
@@ -120,6 +121,7 @@ class MccSampleCollectionDetail(BaseModel):
     vlcc_name: str | None = None
     is_deleted: bool = False
     quantity_collection_mode: QuantityCollectionMode | int | None = None
+    weight_unit: WeightUnit | int | None = None
 
 
 class MccSampleInfo(BaseModel):
