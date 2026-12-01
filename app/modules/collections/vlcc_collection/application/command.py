@@ -63,9 +63,10 @@ class UpdateVlccCollectionCommand:
     total_amount: Decimal
     payment_mode: PaymentMode
     status: CollectionStatus
-    rank: int | None
-    calibration_fat: Decimal | None
-    calibration_snf: Decimal | None
+    # Not sent by the web edit form: None keeps the stored value
+    rank: int | None = None
+    calibration_fat: Decimal | None = None
+    calibration_snf: Decimal | None = None
     clr_value: Decimal | None = None
     is_datetime_edited: bool | None = None
     added_water_percent: Decimal | None = None

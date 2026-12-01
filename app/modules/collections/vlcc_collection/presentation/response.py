@@ -16,7 +16,6 @@ from app.modules.masters.advanced.domain.enums import PaymentMode
 class VlccCollectionResponse(BaseModel):
 
     id: UUID
-    collection_number: str
     vlcc_id: UUID
     farmer_id: UUID
     collection_date: datetime

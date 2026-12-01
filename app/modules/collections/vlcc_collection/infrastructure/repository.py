@@ -109,7 +109,6 @@ class VlccCollectionRepository(IVlccCollectionRepository):
         if model is None:
             return
 
-        model.collection_number = entity.collection_number
         model.vlcc_id = entity.vlcc_id
         model.farmer_id = entity.farmer_id
         model.collected_at = entity.collected_at

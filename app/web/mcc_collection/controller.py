@@ -176,6 +176,15 @@ class MccCollectionController:
         return int(WeightUnit.LITER)
 
     @staticmethod
+    async def _mcc_type(request: Request, mcc_id: UUID) -> int:
+        """The MCC's type (NORMAL when it cannot be read)."""
+        try:
+            mcc = await GetHandler.mcc_handler(request).get(GetMccQuery(id=mcc_id, owner=request.state.user))
+            return int(mcc.mcc_type)
+        except Exception:
+            return int(MccType.NORMAL)
+
+    @staticmethod
     def _apply_clock(model: dict) -> None:
         """Live clock values for a new entry's read-only date and shift."""
         moment, shift = MccCollectionController._clock(model.get("mcc"), model.get("setting"))
@@ -456,12 +465,13 @@ class MccCollectionController:
         handler = GetHandler.mcc_collection_handler(request)
 
         existing = await handler.get(GetMccCollectionQuery(id=collection_id), owner=user)
-        form_data["collection_number"] = existing.collection_number
         # Entry date and shift cannot be changed (DECISION-029)
         form_data["collection_date"] = existing.collected_at
         form_data["shift"] = int(existing.shift)
         # The unit a collection was saved in never changes on edit
         form_data["weight_unit"] = int(existing.weight_unit)
+        # A weight MCC bills the rate as the total, so the total depends on the MCC's type
+        form_data["mcc_type"] = await MccCollectionController._mcc_type(request, existing.mcc_id)
 
         if "sample_number" not in form_data or not form_data["sample_number"]:
             form_data["sample_number"] = 0
