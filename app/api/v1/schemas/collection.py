@@ -42,6 +42,8 @@ _DECIMAL_COLUMNS = {
     "detection_value": (10, 3),
     "calibration_fat": (6, 3),
     "calibration_snf": (6, 3),
+    "added_water_percent": (6, 3),
+    "protein_percent": (6, 3),
 }
 _INT_COLUMNS = ("sample_number", "can_count", "rank")
 _INT32 = 2**31
@@ -95,13 +97,33 @@ class CollectionCommand(BaseModel):
 
     measurement_mode: MeasurementMode = MeasurementMode.MANUAL
 
+    is_datetime_edited: bool = Field(
+        default=False,
+        description="True when the user changed the collection date and time manually in the app",
+    )
+
     # -------------------------------------------------------------------------
     # Milk Quality
     # -------------------------------------------------------------------------
 
     fat_percent: Decimal | None = None
     snf_percent: Decimal | None = None
-    clr_value: Decimal | None = None
+    clr_value: Decimal | None = Field(
+        default=None,
+        description="CLR: Corrected Lactometer Reading",
+    )
+    added_water_percent: Decimal = Field(
+        default=Decimal("0.00"),
+        ge=Decimal("0"),
+        le=Decimal("100"),
+        description="Percentage of water added to the milk",
+    )
+    protein_percent: Decimal = Field(
+        default=Decimal("0.00"),
+        ge=Decimal("0"),
+        le=Decimal("100"),
+        description="Protein percentage of the milk",
+    )
 
     # -------------------------------------------------------------------------
     # Pricing / Payment
@@ -215,6 +237,9 @@ class UpdateCollectionRequest(BaseModel):
 
     quantity_collection_mode: QuantityCollectionMode | None = None
     weight_unit: WeightUnit | None = None
+    is_datetime_edited: bool | None = None
+    added_water_percent: Decimal | None = None
+    protein_percent: Decimal | None = None
     measurement_mode: MeasurementMode | None = None
 
     fat_percent: Decimal | None = None

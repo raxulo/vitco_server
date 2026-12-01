@@ -5,6 +5,7 @@ from uuid import UUID
 from app.core.clock import get_ist_now
 
 from sqlalchemy import (
+    false,
     Boolean,
     Enum,
     ForeignKey,
@@ -140,6 +141,27 @@ class MccCollectionModel(
         nullable=False,
         default=WeightUnit.LITER,
         server_default=WeightUnit.LITER.name,
+    )
+
+    is_datetime_edited: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=false(),
+    )
+
+    added_water_percent: Mapped[Decimal] = mapped_column(
+        Numeric(6, 3),
+        nullable=False,
+        default=Decimal("0.00"),
+        server_default="0",
+    )
+
+    protein_percent: Mapped[Decimal] = mapped_column(
+        Numeric(6, 3),
+        nullable=False,
+        default=Decimal("0.00"),
+        server_default="0",
     )
 
     measurement_mode: Mapped[MeasurementMode] = mapped_column(

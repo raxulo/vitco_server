@@ -31,6 +31,9 @@ class VlccCollectionDto:
     quantity: Decimal
     quantity_collection_mode: QuantityCollectionMode
     weight_unit: WeightUnit
+    is_datetime_edited: bool
+    added_water_percent: Decimal
+    protein_percent: Decimal
     measurement_mode: MeasurementMode
     rate_per_unit: Decimal
     total_amount: Decimal
@@ -87,6 +90,9 @@ class VlccDetailedCollectionDto:
     quantity: Decimal
     quantity_collection_mode: QuantityCollectionMode = QuantityCollectionMode.MANUAL
     weight_unit: WeightUnit = WeightUnit.LITER
+    is_datetime_edited: bool = False
+    added_water_percent: Decimal = Decimal("0.00")
+    protein_percent: Decimal = Decimal("0.00")
     measurement_mode: MeasurementMode = MeasurementMode.MANUAL
     fat_percent: Decimal | None = None
     snf_percent: Decimal | None = None

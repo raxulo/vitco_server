@@ -27,9 +27,13 @@ class VlccCollection:
     milk_type: MilkType
     fat_percent: Decimal | None
     snf_percent: Decimal | None
+    clr_value: Decimal | None
     quantity: Decimal
     quantity_collection_mode: QuantityCollectionMode
     weight_unit: WeightUnit
+    is_datetime_edited: bool
+    added_water_percent: Decimal
+    protein_percent: Decimal
     measurement_mode: MeasurementMode
     rate_per_unit: Decimal
     total_amount: Decimal

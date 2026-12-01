@@ -91,6 +91,7 @@ class UpdateSettingsRequest(BaseModel):
     settings_edit_enabled: bool | None = None
     rate_chart_edit_enabled: bool | None = None
     master_enabled: bool | None = None
+    datetime_edit_enabled: bool | None = None
 
 
 class UpdateVlccRequest(BaseModel):

@@ -30,6 +30,10 @@ class CreateVlccCollectionCommand:
     quantity: Decimal
     quantity_collection_mode: QuantityCollectionMode = QuantityCollectionMode.MANUAL
     weight_unit: WeightUnit = WeightUnit.LITER
+    clr_value: Decimal = Decimal("0.00")
+    is_datetime_edited: bool = False
+    added_water_percent: Decimal = Decimal("0.00")
+    protein_percent: Decimal = Decimal("0.00")
     measurement_mode: MeasurementMode = MeasurementMode.MANUAL
     rate_per_unit: Decimal = Decimal("0.00")
     total_amount: Decimal = Decimal("0.00")
@@ -62,6 +66,10 @@ class UpdateVlccCollectionCommand:
     rank: int | None
     calibration_fat: Decimal | None
     calibration_snf: Decimal | None
+    clr_value: Decimal | None = None
+    is_datetime_edited: bool | None = None
+    added_water_percent: Decimal | None = None
+    protein_percent: Decimal | None = None
 
 
 @dataclass(slots=True)

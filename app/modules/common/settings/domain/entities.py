@@ -89,6 +89,7 @@ class Settings:
     rate_chart_edit_enabled: bool = False
 
     master_enabled: bool = False
+    datetime_edit_enabled: bool = False
 
     created_by: UUID | None = None
 

@@ -31,6 +31,9 @@ class MccCollection:
     quantity: Decimal
     quantity_collection_mode: QuantityCollectionMode
     weight_unit: WeightUnit
+    is_datetime_edited: bool
+    added_water_percent: Decimal
+    protein_percent: Decimal
     measurement_mode: MeasurementMode
     rate_per_unit: Decimal
     total_amount: Decimal

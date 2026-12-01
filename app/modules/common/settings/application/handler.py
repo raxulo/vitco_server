@@ -110,6 +110,10 @@ class SettingsHandler:
             master_enabled=(
                 command.master_enabled
             ),
+
+            datetime_edit_enabled=(
+                command.datetime_edit_enabled
+            ),
         )
 
         # Business validation
@@ -239,6 +243,10 @@ class SettingsHandler:
 
         settings.master_enabled = (
             command.master_enabled
+        )
+
+        settings.datetime_edit_enabled = (
+            command.datetime_edit_enabled
         )
 
         # Revalidate complete state
