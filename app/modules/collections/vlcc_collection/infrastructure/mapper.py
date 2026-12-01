@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.modules.collections.vlcc_collection.domain.entities import VlccCollection
 from app.modules.collections.vlcc_collection.infrastructure.models import VlccCollectionModel
 
@@ -19,6 +20,7 @@ class VlccCollectionMapper:
             snf_percent=model.snf_percent,
             quantity=model.quantity,
             quantity_collection_mode=model.quantity_collection_mode,
+            weight_unit=model.weight_unit,
             measurement_mode=model.measurement_mode,
             rate_per_unit=model.rate_per_unit,
             total_amount=model.total_amount,
@@ -45,6 +47,7 @@ class VlccCollectionMapper:
             snf_percent=entity.snf_percent,
             quantity=entity.quantity,
             quantity_collection_mode=entity.quantity_collection_mode,
+            weight_unit=entity.weight_unit,
             measurement_mode=entity.measurement_mode,
             rate_per_unit=entity.rate_per_unit,
             total_amount=entity.total_amount,

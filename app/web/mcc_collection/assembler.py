@@ -3,6 +3,7 @@ MCC Collection ViewModel Assembler
 """
 
 from decimal import Decimal
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.core.numeric import to_fixed_2_decimal
 from app.modules.mcc.domain.enums import MccType
 from uuid import UUID
@@ -32,6 +33,7 @@ class MccCollectionAssembler:
                 shift=data.shift,
                 quantity=data.quantity,
                 quantity_collection_mode=data.quantity_collection_mode,
+                weight_unit=data.weight_unit,
                 measurement_mode=data.measurement_mode,
                 sample_number=data.sample_number,
                 can_count=data.can_count,
@@ -48,6 +50,7 @@ class MccCollectionAssembler:
             clr_value=data.clr_value,
             quantity=data.quantity,
             quantity_collection_mode=data.quantity_collection_mode,
+            weight_unit=data.weight_unit,
             measurement_mode=data.measurement_mode,
             rate_per_unit=data.rate_per_unit,
             total_amount=MccCollectionAssembler.get_total_amount(data),
@@ -76,6 +79,7 @@ class MccCollectionAssembler:
             clr_value=data.clr_value,
             quantity=data.quantity,
             quantity_collection_mode=data.quantity_collection_mode,
+            weight_unit=data.weight_unit,
             measurement_mode=data.measurement_mode,
             rate_per_unit=data.rate_per_unit,
             total_amount=MccCollectionAssembler.get_total_amount(data),

@@ -2,6 +2,7 @@
 MCC Collection Web Controller
 """
 
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.modules.collections.mcc_collection.application.command import GetCollectionBySampleNumberQuery
 from app.core.exceptions.base import ForbiddenException
 from app.modules.administration.domain.enums import Role
@@ -161,6 +162,18 @@ class MccCollectionController:
         except Exception:
             pass
         return MccCollectionController._clock(mcc, setting)
+
+    @staticmethod
+    async def _entry_weight_unit(request: Request, mcc_id: UUID) -> int:
+        """The unit a new web entry is stored in: the MCC's saved Weight Unit setting (LITER when unknown)."""
+        try:
+            mcc = await GetHandler.mcc_handler(request).get(GetMccQuery(id=mcc_id, owner=request.state.user))
+            if mcc.settings_id:
+                setting = await GetHandler.settings_handler(request).get_by_id(settings_id=mcc.settings_id)
+                return int(setting.weight_unit)
+        except Exception:
+            pass
+        return int(WeightUnit.LITER)
 
     @staticmethod
     def _apply_clock(model: dict) -> None:
@@ -386,6 +399,8 @@ class MccCollectionController:
             collected_at, shift = await MccCollectionController._entry_moment(request, entry_mcc_id)
             form_data["collection_date"] = collected_at
             form_data["shift"] = int(shift)
+            if not form_data.get("weight_unit"):
+                form_data["weight_unit"] = await MccCollectionController._entry_weight_unit(request, entry_mcc_id)
 
         data = CreateMccCollectionRequest.model_validate(form_data)
 
@@ -445,6 +460,8 @@ class MccCollectionController:
         # Entry date and shift cannot be changed (DECISION-029)
         form_data["collection_date"] = existing.collected_at
         form_data["shift"] = int(existing.shift)
+        # The unit a collection was saved in never changes on edit
+        form_data["weight_unit"] = int(existing.weight_unit)
 
         if "sample_number" not in form_data or not form_data["sample_number"]:
             form_data["sample_number"] = 0

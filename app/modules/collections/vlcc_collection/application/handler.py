@@ -1,3 +1,4 @@
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.modules.payments.domain.enums import PaymentMethod
 from app.modules.payments.domain.enums import PaymentSourceType
 from app.modules.payments.application.command import PostPaymentCommand
@@ -87,6 +88,7 @@ class VlccCollectionHandler:
             snf_percent=command.snf_percent,
             quantity=command.quantity,
             quantity_collection_mode=command.quantity_collection_mode,
+            weight_unit=command.weight_unit,
             measurement_mode=command.measurement_mode,
             rate_per_unit=command.rate_per_unit,
             total_amount=command.total_amount,
@@ -145,6 +147,7 @@ class VlccCollectionHandler:
             collection.snf_percent = command.snf_percent
             collection.quantity = command.quantity
             collection.quantity_collection_mode = command.quantity_collection_mode
+            collection.weight_unit = command.weight_unit
             collection.measurement_mode = command.measurement_mode
             collection.rate_per_unit = command.rate_per_unit
             collection.total_amount = command.total_amount
@@ -345,6 +348,7 @@ class VlccCollectionHandler:
             snf_percent=collection.snf_percent,
             quantity=collection.quantity,
             quantity_collection_mode=collection.quantity_collection_mode,
+            weight_unit=collection.weight_unit,
             measurement_mode=collection.measurement_mode,
             rate_per_unit=collection.rate_per_unit,
             total_amount=collection.total_amount,

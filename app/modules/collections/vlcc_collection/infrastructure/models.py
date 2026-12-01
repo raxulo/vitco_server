@@ -22,6 +22,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.core.database.base import Base
 from app.core.database.mixins import TimestampMixin, UUIDMixin
 from app.core.database.types import NaiveDateTime
@@ -133,6 +134,18 @@ class VlccCollectionModel(
         ),
         nullable=False,
         default=QuantityCollectionMode.MANUAL,
+    )
+
+    weight_unit: Mapped[WeightUnit] = mapped_column(
+        Enum(
+            WeightUnit,
+            name="vlcc_collection_weight_unit_enum",
+            native_enum=False,
+            length=16,
+        ),
+        nullable=False,
+        default=WeightUnit.LITER,
+        server_default=WeightUnit.LITER.name,
     )
 
     measurement_mode: Mapped[

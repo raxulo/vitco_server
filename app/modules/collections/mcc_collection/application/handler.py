@@ -1,3 +1,4 @@
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.modules.payments.domain.enums import PaymentMethod, PaymentSourceType
 from app.modules.payments.application.command import PostPaymentCommand
 from app.modules.payments.application.service import PaymentPostingService
@@ -94,6 +95,7 @@ class MccCollectionHandler:
             clr_value=command.clr_value,
             quantity=command.quantity,
             quantity_collection_mode=command.quantity_collection_mode,
+            weight_unit=command.weight_unit,
             measurement_mode=command.measurement_mode,
             rate_per_unit=command.rate_per_unit,
             total_amount=command.total_amount,
@@ -157,6 +159,7 @@ class MccCollectionHandler:
             collection.clr_value = command.clr_value
             collection.quantity = command.quantity
             collection.quantity_collection_mode = command.quantity_collection_mode
+            collection.weight_unit = command.weight_unit
             collection.measurement_mode = command.measurement_mode
             collection.rate_per_unit = command.rate_per_unit
             collection.total_amount = command.total_amount
@@ -405,6 +408,7 @@ class MccCollectionHandler:
             clr_value=collection.clr_value,
             quantity=collection.quantity,
             quantity_collection_mode=collection.quantity_collection_mode,
+            weight_unit=collection.weight_unit,
             measurement_mode=collection.measurement_mode,
             rate_per_unit=collection.rate_per_unit,
             total_amount=collection.total_amount,
