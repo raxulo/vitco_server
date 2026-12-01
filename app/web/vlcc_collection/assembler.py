@@ -3,6 +3,7 @@ VLCC Collection ViewModel Assembler
 """
 
 from decimal import Decimal
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.core.numeric import to_fixed_2_decimal
 from app.modules.masters.advanced.domain.enums import PaymentMode
 from uuid import UUID
@@ -34,6 +35,7 @@ class VlccCollectionAssembler:
             snf_percent=data.snf_percent,
             quantity=data.quantity,
             quantity_collection_mode=data.quantity_collection_mode,
+            weight_unit=data.weight_unit,
             measurement_mode=data.measurement_mode,
             rate_per_unit=data.rate_per_unit,
             total_amount=VlccCollectionAssembler.get_total_amount(data.rate_per_unit, data.quantity),
@@ -58,6 +60,7 @@ class VlccCollectionAssembler:
             snf_percent=data.snf_percent,
             quantity=data.quantity,
             quantity_collection_mode=data.quantity_collection_mode,
+            weight_unit=data.weight_unit,
             measurement_mode=data.measurement_mode,
             rate_per_unit=data.rate_per_unit,
             total_amount=VlccCollectionAssembler.get_total_amount(data.rate_per_unit, data.quantity),

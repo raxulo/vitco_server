@@ -15,6 +15,18 @@ def quantity(value) -> str:
         return "—"
 
 
+def weight_unit_label(value, short: bool = True) -> str:
+    """Unit a collection was saved in: 0/LITER -> Ltr, 1/KILOGRAM -> Kg (Ltr when unknown)."""
+    name = getattr(value, "name", value)
+    try:
+        kilogram = int(name) == 1
+    except (TypeError, ValueError):
+        kilogram = str(name).strip().upper() == "KILOGRAM"
+    if short:
+        return "Kg" if kilogram else "Ltr"
+    return "Kilogram" if kilogram else "Liter"
+
+
 def age_label(months) -> str:
     """Whole years read better for adult animals: 8 -> 8 months, 48 -> 4 yrs, 42 -> 3.5 yrs."""
     if months is None:

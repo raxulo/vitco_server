@@ -5,6 +5,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.modules.collections.mcc_collection.domain.enums import (
     CollectionShift,
     MilkType,
@@ -28,6 +29,7 @@ class CreateVlccCollectionCommand:
     snf_percent: Decimal | None
     quantity: Decimal
     quantity_collection_mode: QuantityCollectionMode = QuantityCollectionMode.MANUAL
+    weight_unit: WeightUnit = WeightUnit.LITER
     measurement_mode: MeasurementMode = MeasurementMode.MANUAL
     rate_per_unit: Decimal = Decimal("0.00")
     total_amount: Decimal = Decimal("0.00")
@@ -51,6 +53,7 @@ class UpdateVlccCollectionCommand:
     snf_percent: Decimal | None
     quantity: Decimal
     quantity_collection_mode: QuantityCollectionMode
+    weight_unit: WeightUnit
     measurement_mode: MeasurementMode
     rate_per_unit: Decimal
     total_amount: Decimal

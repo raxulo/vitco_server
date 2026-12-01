@@ -23,6 +23,7 @@ from app.modules.collections.mcc_collection.domain.enums import (
     MeasurementMode,
     CollectionStatus,
 )
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.modules.masters.advanced.domain.enums import PaymentMode
 from app.modules.mcc.domain.enums import MccType
 
@@ -85,6 +86,11 @@ class CollectionCommand(BaseModel):
 
     quantity_collection_mode: QuantityCollectionMode = (
         QuantityCollectionMode.MANUAL
+    )
+
+    weight_unit: WeightUnit = Field(
+        default=WeightUnit.LITER,
+        description="Unit the quantity was measured in: 0=LITER (default), 1=KILOGRAM",
     )
 
     measurement_mode: MeasurementMode = MeasurementMode.MANUAL
@@ -208,6 +214,7 @@ class UpdateCollectionRequest(BaseModel):
     quantity: Decimal | None = None
 
     quantity_collection_mode: QuantityCollectionMode | None = None
+    weight_unit: WeightUnit | None = None
     measurement_mode: MeasurementMode | None = None
 
     fat_percent: Decimal | None = None

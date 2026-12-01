@@ -120,9 +120,10 @@ class WebMount:
         # Decimal display that truncates instead of rounding: {{ v|fixed }} / {{ v|fixed(3) }}
         from app.core.numeric import fixed
         env.filters["fixed"] = fixed
-        from app.web.framework.formatting import age_label, inr, quantity
+        from app.web.framework.formatting import age_label, inr, quantity, weight_unit_label
         env.filters["inr"] = inr
         env.filters["quantity"] = quantity
+        env.filters["weight_unit"] = weight_unit_label
         env.filters["age_label"] = age_label
         from app.web.storefront.cart_cookie import cart_count
         env.filters["cart_count"] = cart_count

@@ -1,3 +1,4 @@
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.modules.mcc.domain.enums import MccType
 
 from dataclasses import dataclass
@@ -28,6 +29,7 @@ class CreateMccCollectionCommand:
     clr_value: Decimal = Decimal("0.00")
     quantity: Decimal
     quantity_collection_mode: QuantityCollectionMode = QuantityCollectionMode.MANUAL
+    weight_unit: WeightUnit = WeightUnit.LITER
     measurement_mode: MeasurementMode = MeasurementMode.MANUAL
     rate_per_unit: Decimal = Decimal("0.0000")
     total_amount: Decimal = Decimal("0.00")
@@ -59,6 +61,7 @@ class UpdateMccCollectionCommand:
     clr_value: Decimal | None
     quantity: Decimal
     quantity_collection_mode: QuantityCollectionMode
+    weight_unit: WeightUnit
     measurement_mode: MeasurementMode
     rate_per_unit: Decimal
     total_amount: Decimal

@@ -1,6 +1,7 @@
 from typing import Any
 from datetime import datetime, UTC
 from sqlalchemy import and_, func, select, exists, false, or_, true
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.modules.administration.infrastructure.models import UserModel
 from app.modules.administration.infrastructure.hierarchy import Hierarchy
 from app.modules.administration.domain.enums import Role
@@ -118,6 +119,7 @@ class VlccCollectionRepository(IVlccCollectionRepository):
         model.snf_percent = entity.snf_percent
         model.quantity = entity.quantity
         model.quantity_collection_mode = entity.quantity_collection_mode
+        model.weight_unit = entity.weight_unit
         model.measurement_mode = entity.measurement_mode
         model.rate_per_unit = entity.rate_per_unit
         model.total_amount = entity.total_amount
@@ -292,6 +294,7 @@ class VlccCollectionRepository(IVlccCollectionRepository):
                 fat_percent=row.VlccCollectionModel.fat_percent,
                 snf_percent=row.VlccCollectionModel.snf_percent,
                 quantity=row.VlccCollectionModel.quantity,
+                weight_unit=row.VlccCollectionModel.weight_unit,
                 rate_per_unit=row.VlccCollectionModel.rate_per_unit,
                 total_amount=row.VlccCollectionModel.total_amount,
                 status=row.VlccCollectionModel.status,
@@ -395,6 +398,7 @@ class VlccCollectionRepository(IVlccCollectionRepository):
                     VlccCollectionModel.milk_type,
                     VlccCollectionModel.quantity,
                     VlccCollectionModel.quantity_collection_mode.label("quantity_mode"),
+                    VlccCollectionModel.weight_unit,
                     VlccCollectionModel.fat_percent,
                     VlccCollectionModel.snf_percent,
                     VlccCollectionModel.measurement_mode,
@@ -554,6 +558,7 @@ class VlccCollectionRepository(IVlccCollectionRepository):
                 milk_type=row.VlccCollectionModel.milk_type,
                 quantity=row.VlccCollectionModel.quantity,
                 quantity_collection_mode=row.VlccCollectionModel.quantity_collection_mode,
+                weight_unit=row.VlccCollectionModel.weight_unit,
                 measurement_mode=row.VlccCollectionModel.measurement_mode,
                 fat_percent=row.VlccCollectionModel.fat_percent,
                 snf_percent=row.VlccCollectionModel.snf_percent,
