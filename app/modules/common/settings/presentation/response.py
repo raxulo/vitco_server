@@ -33,6 +33,7 @@ class SettingsResponse(BaseModel):
     settings_edit_enabled: bool
     rate_chart_edit_enabled: bool
     master_enabled: bool = False
+    datetime_edit_enabled: bool = False
     weight_unit: WeightUnit = WeightUnit.KILOGRAM
 
 

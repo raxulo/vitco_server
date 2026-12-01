@@ -942,6 +942,33 @@
 
                 </div>
 
+                <div
+                    class="permission-item"
+                    id="permission-datetime-edit-enabled"
+                >
+
+                    <div>
+                        <strong>Collection Date &amp; Time Edit Permission</strong>
+                        <span>Allow users to change the date and time of a collection in the mobile app.</span>
+                    </div>
+
+                    <select
+                        name="datetime_edit_enabled"
+                        class="permission-select"
+                    >
+                        <option value="false"
+                            {{ 'selected' if mcc and setting and not setting.datetime_edit_enabled else '' }}>
+                            Disabled
+                        </option>
+
+                        <option value="true"
+                            {{ 'selected' if mcc and setting and setting.datetime_edit_enabled else '' }}>
+                            Enabled
+                        </option>
+                    </select>
+
+                </div>
+
 
                 <div
                     class="permission-item"

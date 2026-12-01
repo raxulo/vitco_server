@@ -134,6 +134,9 @@ class MccCollectionRepository(IMccCollectionRepository):
         model.quantity = entity.quantity
         model.quantity_collection_mode = entity.quantity_collection_mode
         model.weight_unit = entity.weight_unit
+        model.is_datetime_edited = entity.is_datetime_edited
+        model.added_water_percent = entity.added_water_percent
+        model.protein_percent = entity.protein_percent
         model.measurement_mode = entity.measurement_mode
         model.rate_per_unit = entity.rate_per_unit
         model.total_amount = entity.total_amount
@@ -810,6 +813,9 @@ class MccCollectionRepository(IMccCollectionRepository):
                 quantity=row.MccCollectionModel.quantity,
                 quantity_collection_mode=row.MccCollectionModel.quantity_collection_mode,
                 weight_unit=row.MccCollectionModel.weight_unit,
+                is_datetime_edited=row.MccCollectionModel.is_datetime_edited,
+                added_water_percent=row.MccCollectionModel.added_water_percent,
+                protein_percent=row.MccCollectionModel.protein_percent,
                 measurement_mode=row.MccCollectionModel.measurement_mode,
                 fat_percent=row.MccCollectionModel.fat_percent,
                 snf_percent=row.MccCollectionModel.snf_percent,

@@ -95,6 +95,7 @@ class CreateVlccRequest(BaseModel):
     settings_edit_enabled: bool = False
     rate_chart_edit_enabled: bool = False
     master_enabled: bool = False
+    datetime_edit_enabled: bool = False
 
     # Milk Quality Config
     cow_min_fat: float = Field(default=0.0, ge=0)

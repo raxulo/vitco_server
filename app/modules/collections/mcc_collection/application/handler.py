@@ -96,6 +96,9 @@ class MccCollectionHandler:
             quantity=command.quantity,
             quantity_collection_mode=command.quantity_collection_mode,
             weight_unit=command.weight_unit,
+            is_datetime_edited=command.is_datetime_edited,
+            added_water_percent=command.added_water_percent,
+            protein_percent=command.protein_percent,
             measurement_mode=command.measurement_mode,
             rate_per_unit=command.rate_per_unit,
             total_amount=command.total_amount,
@@ -160,6 +163,12 @@ class MccCollectionHandler:
             collection.quantity = command.quantity
             collection.quantity_collection_mode = command.quantity_collection_mode
             collection.weight_unit = command.weight_unit
+            if command.is_datetime_edited is not None:
+                collection.is_datetime_edited = command.is_datetime_edited
+            if command.added_water_percent is not None:
+                collection.added_water_percent = command.added_water_percent
+            if command.protein_percent is not None:
+                collection.protein_percent = command.protein_percent
             collection.measurement_mode = command.measurement_mode
             collection.rate_per_unit = command.rate_per_unit
             collection.total_amount = command.total_amount
@@ -409,6 +418,9 @@ class MccCollectionHandler:
             quantity=collection.quantity,
             quantity_collection_mode=collection.quantity_collection_mode,
             weight_unit=collection.weight_unit,
+            is_datetime_edited=collection.is_datetime_edited,
+            added_water_percent=collection.added_water_percent,
+            protein_percent=collection.protein_percent,
             measurement_mode=collection.measurement_mode,
             rate_per_unit=collection.rate_per_unit,
             total_amount=collection.total_amount,

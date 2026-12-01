@@ -44,6 +44,7 @@ class SettingsData:
     settings_edit_enabled: bool = False
     rate_chart_edit_enabled: bool = False
     master_enabled: bool = False
+    datetime_edit_enabled: bool = False
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CreateSettingsCommand(SettingsData):

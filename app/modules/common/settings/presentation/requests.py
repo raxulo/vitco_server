@@ -32,6 +32,7 @@ class CreateSettingsRequest(BaseModel):
     settings_edit_enabled: bool = Field(default=False)
     rate_chart_edit_enabled: bool = Field(default=False)
     master_enabled: bool = Field(default=False)
+    datetime_edit_enabled: bool = Field(default=False)
 
 
 class UpdateSettingsRequest(BaseModel):
@@ -57,3 +58,4 @@ class UpdateSettingsRequest(BaseModel):
     settings_edit_enabled: bool | None = None
     rate_chart_edit_enabled: bool | None = None
     master_enabled: bool | None = None
+    datetime_edit_enabled: bool | None = None

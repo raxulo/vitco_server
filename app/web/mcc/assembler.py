@@ -100,6 +100,7 @@ class MccAssembler:
                 settings_edit_enabled=form.settings_edit_enabled,
                 rate_chart_edit_enabled=form.rate_chart_edit_enabled,
                 master_enabled=getattr(form, "master_enabled", False) or False,
+                datetime_edit_enabled=getattr(form, "datetime_edit_enabled", False) or False,
                 created_by=created_by
             ),
 
@@ -191,6 +192,7 @@ class MccAssembler:
                 settings_edit_enabled=form.settings_edit_enabled or False,
                 rate_chart_edit_enabled=form.rate_chart_edit_enabled or False,
                 master_enabled=getattr(form, "master_enabled", False) or False,
+                datetime_edit_enabled=getattr(form, "datetime_edit_enabled", False) or False,
             ),
 
             milk_quality_config=CreateMilkQualityConfigCommand(
