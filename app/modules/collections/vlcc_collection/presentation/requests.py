@@ -33,7 +33,6 @@ class CreateVlccCollectionRequest(BaseModel):
 
 class UpdateVlccCollectionRequest(BaseModel):
 
-    collection_number: str = Field(..., min_length=1, max_length=50)
     vlcc_id: UUID
     farmer_id: UUID
     collection_date: datetime

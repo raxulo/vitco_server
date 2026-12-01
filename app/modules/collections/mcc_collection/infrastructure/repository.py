@@ -121,7 +121,6 @@ class MccCollectionRepository(IMccCollectionRepository):
         if model is None:
             return
 
-        model.collection_number = entity.collection_number
         model.mcc_id = entity.mcc_id
         model.vlcc_id = entity.vlcc_id
         model.collected_at = entity.collected_at

@@ -48,7 +48,6 @@ class CreateMccCollectionCommand:
 class UpdateMccCollectionCommand:
 
     id: UUID
-    collection_number: str
     mcc_id: UUID
     vlcc_id: UUID
     collected_at: datetime
@@ -66,10 +65,12 @@ class UpdateMccCollectionCommand:
     status: CollectionStatus
     sample_number: int
     can_count: int
-    rank: int | None
-    detection_value: Decimal | None
-    calibration_fat: Decimal | None
-    calibration_snf: Decimal | None
+    mcc_type: MccType = MccType.NORMAL
+    # Not sent by the web edit form: None keeps the stored value
+    rank: int | None = None
+    detection_value: Decimal | None = None
+    calibration_fat: Decimal | None = None
+    calibration_snf: Decimal | None = None
 
 
 @dataclass(slots=True)

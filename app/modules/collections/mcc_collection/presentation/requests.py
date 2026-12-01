@@ -37,7 +37,6 @@ class CreateMccCollectionRequest(BaseModel):
 
 class UpdateMccCollectionRequest(BaseModel):
 
-    collection_number: str = Field(..., min_length=1, max_length=50)
     mcc_id: UUID
     vlcc_id: UUID
     collection_date: datetime
@@ -55,3 +54,4 @@ class UpdateMccCollectionRequest(BaseModel):
     status: CollectionStatus
     sample_number: int
     can_count: int
+    mcc_type: MccType = Field(default=MccType.NORMAL)

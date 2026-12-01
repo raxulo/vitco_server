@@ -146,7 +146,6 @@ class MccCollectionHandler:
                 raise MccCollectionNotFoundException()
             await self._ensure_sample_usable(command, exclude_collection_id=command.id)
 
-            collection.collection_number = command.collection_number.strip()
             collection.mcc_id = command.mcc_id
             collection.vlcc_id = command.vlcc_id
             collection.collected_at = command.collected_at
@@ -162,12 +161,12 @@ class MccCollectionHandler:
             collection.total_amount = command.total_amount
             collection.payment_mode = command.payment_mode
             collection.status = command.status
-            collection.rank = command.rank
             collection.sample_number = command.sample_number
             collection.can_count = command.can_count
-            collection.detection_value = command.detection_value
-            collection.calibration_fat = command.calibration_fat
-            collection.calibration_snf = command.calibration_snf
+            # Only what the caller sent; the rest keeps its stored value
+            for name in ("rank", "detection_value", "calibration_fat", "calibration_snf"):
+                if (value := getattr(command, name)) is not None:
+                    setattr(collection, name, value)
             collection.updated_at = now_naive_ist()
 
             await self._repository.update(collection, owner)

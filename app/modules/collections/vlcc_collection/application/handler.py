@@ -135,7 +135,6 @@ class VlccCollectionHandler:
             if collection is None:
                 raise VlccCollectionNotFoundException()
 
-            collection.collection_number = command.collection_number.strip()
             collection.vlcc_id = command.vlcc_id
             collection.farmer_id = command.farmer_id
             collection.collected_at = command.collected_at
@@ -150,9 +149,10 @@ class VlccCollectionHandler:
             collection.total_amount = command.total_amount
             collection.payment_mode = command.payment_mode
             collection.status = command.status
-            collection.rank = command.rank
-            collection.calibration_fat = command.calibration_fat
-            collection.calibration_snf = command.calibration_snf
+            # Only what the caller sent; the rest keeps its stored value
+            for name in ("rank", "calibration_fat", "calibration_snf"):
+                if (value := getattr(command, name)) is not None:
+                    setattr(collection, name, value)
             collection.updated_at = now_naive_ist()
 
             await self._repository.update(collection, owner)

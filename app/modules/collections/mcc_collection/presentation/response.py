@@ -15,7 +15,6 @@ from app.modules.masters.advanced.domain.enums import PaymentMode
 class MccCollectionResponse(BaseModel):
 
     id: UUID
-    collection_number: str
     mcc_id: UUID
     vlcc_id: UUID
     collection_date: datetime

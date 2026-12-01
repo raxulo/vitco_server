@@ -237,7 +237,6 @@ class VlccCollectionController:
         model.update({
             "collection": collection,
             "default_date": default_date,
-            "collection_number": collection.collection_number,
             "selected_vlcc_id": collection.vlcc_id,
         })
         return Renderer.page(
@@ -362,7 +361,6 @@ class VlccCollectionController:
 
         handler = GetHandler.vlcc_collection_handler(request)
         existing = await handler.get(GetVlccCollectionQuery(id=collection_id), owner=user)
-        form_data["collection_number"] = existing.collection_number
         # Entry date and shift cannot be changed (DECISION-029)
         form_data["collection_date"] = existing.collected_at
         form_data["shift"] = int(existing.shift)

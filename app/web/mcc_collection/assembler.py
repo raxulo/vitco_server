@@ -65,7 +65,6 @@ class MccCollectionAssembler:
     ) -> UpdateMccCollectionCommand:
         return UpdateMccCollectionCommand(
             id=collection_id,
-            collection_number=data.collection_number,
             mcc_id=data.mcc_id,
             vlcc_id=data.vlcc_id,
             collected_at=data.collection_date,
@@ -83,7 +82,9 @@ class MccCollectionAssembler:
             status=data.status,
             sample_number=data.sample_number,
             can_count=data.can_count,
+            mcc_type=data.mcc_type,
         )
+
     @staticmethod
     def get_total_amount(data):
         if data.mcc_type != MccType.WEIGHT:
