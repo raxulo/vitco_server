@@ -1,0 +1,246 @@
+{#
+  Quickyee Theme macros: build pages with these, styles live in static/css/theme.css.
+
+  {% import "macros/ui.html" as ui %}
+
+  <div class="qt-page animate-fadeIn">
+      {% call ui.page_header('Milk collection center', 'Center profile', back_url='/mcc') %}
+          {{ ui.button('Edit profile', 'fa-pen', href='/mcc/edit/1') }}
+      {% endcall %}
+
+      <div class="qt-grid">
+          {{ ui.kpi('Account status', 'Active', 'fa-circle-check', tone='success') }}
+          {% call ui.card('Hardware', 'fa-microchip', span=6) %}
+              <div class="qt-fields">
+                  {{ ui.field('Analyzer', setting.analyzer) }}
+                  {% call ui.field('Auto tare') %}{{ ui.flag(setting.auto_tare) }}{% endcall %}
+              </div>
+          {% endcall %}
+      </div>
+  </div>
+#}
+
+
+{# ── Page header; the call body holds the action buttons ── #}
+{% macro page_header(eyebrow, title, back_url=none, back_label='Back') -%}
+<div class="qt-head">
+    <div class="qt-head-title">
+        {% if back_url %}
+        <a href="{{ back_url }}" class="qt-back" aria-label="{{ back_label }}">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+        </a>
+        {% endif %}
+        <div>
+            {% if eyebrow %}<span class="qt-eyebrow">{{ eyebrow }}</span>{% endif %}
+            <h2 class="qt-title">{{ title }}</h2>
+        </div>
+    </div>
+    {% if caller %}<div class="qt-actions">{{ caller() }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+
+{# ── Button: a link when href is given, else a <button>; extra holds raw attributes such as hx-post ── #}
+{% macro button(text, icon=none, href=none, variant='primary', extra='') -%}
+{% if href %}
+<a href="{{ href }}" class="qt-btn qt-btn--{{ variant }}" {{ extra|safe }}>{% if icon %}<i class="fa-solid {{ icon }}" aria-hidden="true"></i> {% endif %}{{ text }}</a>
+{% else %}
+<button type="button" class="qt-btn qt-btn--{{ variant }}" {{ extra|safe }}>{% if icon %}<i class="fa-solid {{ icon }}" aria-hidden="true"></i> {% endif %}{{ text }}</button>
+{% endif %}
+{%- endmacro %}
+
+
+{# ── Card with an icon title; the call body is the content ── #}
+{% macro card(title, icon, span=none, count=none) -%}
+<section class="qt-card{{ ' qt-span-' ~ span if span else '' }}">
+    <header class="qt-card-head">
+        <i class="fa-solid {{ icon }}" aria-hidden="true"></i>
+        <h4>{{ title }}</h4>
+        {% if count %}<span class="qt-count">{{ count }}</span>{% endif %}
+    </header>
+    {{ caller() }}
+</section>
+{%- endmacro %}
+
+
+{# ── KPI tile; tone: none (brand), 'success' or 'danger' ── #}
+{% macro kpi(label, value, icon, tone=none, span=3) -%}
+<div class="qt-kpi{{ ' qt-kpi--' ~ tone if tone else '' }}{{ ' qt-span-' ~ span if span else '' }}">
+    <i class="fa-solid {{ icon }}" aria-hidden="true"></i>
+    <span class="qt-kpi-label">{{ label }}</span>
+    <span class="qt-kpi-value">{{ value }}</span>
+</div>
+{%- endmacro %}
+
+
+{# ── Label / value; a call body replaces the value (for flags and custom markup) ── #}
+{% macro field(label, value=none, wide=false, mono=false) -%}
+<div class="qt-field{{ ' qt-field--wide' if wide else '' }}">
+    <span class="qt-label">{{ label }}</span>
+    {% if caller %}{{ caller() }}{% else %}<span class="qt-value{{ ' qt-mono' if mono else '' }}">{{ value if value is not none and value != '' else '—' }}</span>{% endif %}
+</div>
+{%- endmacro %}
+
+
+{# ── State as icon + text ── #}
+{% macro flag(on, on_text='Enabled', off_text='Disabled', off_icon='fa-circle-minus') -%}
+<span class="qt-flag qt-flag--{{ 'on' if on else 'off' }}"><i class="fa-solid {{ 'fa-circle-check' if on else off_icon }}" aria-hidden="true"></i>{{ on_text if on else off_text }}</span>
+{%- endmacro %}
+
+{% macro lock(on) -%}{{ flag(on, 'Allowed', 'Locked', 'fa-lock') }}{%- endmacro %}
+
+{% macro status(active, on_text='Active', off_text='Inactive') -%}
+{% if active %}{{ flag(true, on_text) }}{% else %}<span class="qt-flag qt-flag--stopped"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>{{ off_text }}</span>{% endif %}
+{%- endmacro %}
+
+
+{# ── Empty state ── #}
+{% macro empty(text, icon='fa-circle-info') -%}
+<p class="qt-empty"><i class="fa-solid {{ icon }}" aria-hidden="true"></i>{{ text }}</p>
+{%- endmacro %}
+
+
+{# ── Panel inside a card; tone: none (brand), 'neutral', 'warm', 'cool' ── #}
+{% macro panel(title=none, icon=none, tone=none, wide=false) -%}
+<div class="qt-panel{{ ' qt-panel--' ~ tone if tone else '' }}{{ ' qt-panel--wide' if wide else '' }}">
+    {% if title %}<div class="qt-panel-head">{% if icon %}<i class="fa-solid {{ icon }}" aria-hidden="true"></i>{% endif %} {{ title }}</div>{% endif %}
+    {{ caller() }}
+</div>
+{%- endmacro %}
+
+
+{# ── Numbers ── #}
+{% macro pct(value) -%}
+{{ '%.1f'|format(value|float) if value is not none else '—' }}
+{%- endmacro %}
+
+{# A min–max range as a big figure plus a band on a 0–scale track #}
+{% macro range(label, lo, hi, scale, unit='%') -%}
+<div class="qt-stat">
+    <span class="qt-label">{{ label }}</span>
+    <span class="qt-figure">{{ pct(lo) }}–{{ pct(hi) }}<span class="qt-unit">{{ unit }}</span></span>
+    {% if lo is not none and hi is not none %}
+    {% set left = [[(lo|float) / scale * 100, 0]|max, 100]|min %}
+    {% set right = [[(hi|float) / scale * 100, 0]|max, 100]|min %}
+    <div class="qt-track" aria-hidden="true">
+        <span class="qt-band" style="left: {{ '%.1f'|format(left) }}%; width: {{ '%.1f'|format([right - left, 0]|max) }}%;"></span>
+    </div>
+    {% endif %}
+</div>
+{%- endmacro %}
+
+
+{# ── Time ── #}
+{% macro time_span(start, end) -%}
+{% if start or end %}{{ start or '—' }}–{{ end or '—' }}{% else %}—{% endif %}
+{%- endmacro %}
+
+{# "HH:MM" or "HH:MM:SS" (or a time object) -> minutes since midnight, or nothing #}
+{% macro _minutes(t) -%}
+{%- if t -%}{%- set p = (t|string).split(':') -%}{{ (p[0]|int) * 60 + (p[1]|int if p|length > 1 else 0) }}{%- endif -%}
+{%- endmacro %}
+
+{# 24-hour timeline; segments is a list of (tone, start, end), tone 'warm' or 'cool'.
+   A segment past midnight is cut at 24:00; a segment without times is skipped. #}
+{% macro timeline(segments) -%}
+<div class="qt-timeline" aria-hidden="true">
+    <div class="qt-timeline-track">
+        {% for tone, start, end in segments %}
+        {%- set s = _minutes(start) -%}{%- set e = _minutes(end) -%}
+        {%- if s and e -%}
+        {%- set s = s|int -%}{%- set e = e|int -%}
+        {%- if e <= s %}{% set e = 1440 %}{% endif -%}
+        <span class="qt-timeline-seg qt-timeline-seg--{{ tone }}" style="left: {{ '%.2f'|format(s / 14.4) }}%; width: {{ '%.2f'|format((e - s) / 14.4) }}%;"></span>
+        {%- endif -%}
+        {% endfor %}
+    </div>
+    <div class="qt-timeline-scale"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+</div>
+{%- endmacro %}
+
+
+{# ── List row; a call body becomes the right-hand side ── #}
+{% macro item(label, meta=none) -%}
+<div class="qt-item">
+    <div>
+        <span class="qt-item-label">{{ label }}</span>
+        {% if meta %}<span class="qt-item-meta">{{ meta }}</span>{% endif %}
+    </div>
+    {% if caller %}{{ caller() }}{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro tag(text, icon='fa-star') -%}
+<span class="qt-tag">{% if icon %}<i class="fa-solid {{ icon }}" aria-hidden="true"></i> {% endif %}{{ text }}</span>
+{%- endmacro %}
+
+
+{# ── Filter bar: a GET form with a search box; the call body adds extra
+       controls (dropdowns) before the buttons. `active` shows the Clear link. ── #}
+{% macro filter_bar(action, search=none, placeholder='Search', title=none, active=false) -%}
+<form method="GET" action="{{ action }}" class="qt-filter">
+    <div class="qt-search">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" name="search" class="qt-input" placeholder="{{ placeholder }}"
+               {% if title %}title="{{ title }}"{% endif %} aria-label="{{ title or placeholder }}"
+               value="{{ search or '' }}" autocomplete="off">
+    </div>
+    {% if caller %}{{ caller() }}{% endif %}
+    <div class="qt-filter-actions">
+        <button type="submit" class="qt-btn qt-btn--primary"><i class="fa-solid fa-filter" aria-hidden="true"></i> Apply</button>
+        {% if search or active %}
+        <a href="{{ action }}" class="qt-btn qt-btn--ghost"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Clear</a>
+        {% endif %}
+    </div>
+</form>
+{%- endmacro %}
+
+
+{# ── Table cell with avatar + linked name; the call body adds chips under the name ── #}
+{% macro entity(name, href=none, icon='fa-circle', image=none) -%}
+<div class="qt-entity">
+    <div class="qt-entity-avatar">
+        {% if image %}<img src="{{ image }}" alt="" loading="lazy" decoding="async">{% else %}<i class="fa-solid {{ icon }}" aria-hidden="true"></i>{% endif %}
+    </div>
+    <div>
+        {% if href %}<a href="{{ href }}" class="qt-link">{{ name }}</a>{% else %}<span class="qt-link">{{ name }}</span>{% endif %}
+        {% if caller %}<div class="qt-chips">{{ caller() }}</div>{% endif %}
+    </div>
+</div>
+{%- endmacro %}
+
+
+{# ── View / edit / delete icon buttons for a table row.
+       delete_url posts with HTMX and removes the row (#row_id) on success.
+       can_modify=false shows edit and delete as disabled. ── #}
+{% macro row_actions(view_url=none, edit_url=none, delete_url=none, delete_confirm='Are you sure?', row_id=none, can_modify=true) -%}
+<div class="qt-icon-actions">
+    {% if view_url %}
+    <a href="{{ view_url }}" class="qt-icon-btn" title="View" aria-label="View"><i class="fa-solid fa-eye" aria-hidden="true"></i></a>
+    {% endif %}
+    {% if edit_url %}
+        {% if can_modify %}
+        <a href="{{ edit_url }}" class="qt-icon-btn" title="Edit" aria-label="Edit"><i class="fa-solid fa-pen" aria-hidden="true"></i></a>
+        {% else %}
+        <span class="qt-icon-btn" aria-disabled="true" title="Edit not allowed"><i class="fa-solid fa-pen" aria-hidden="true"></i></span>
+        {% endif %}
+    {% endif %}
+    {% if delete_url %}
+        {% if can_modify %}
+        <button type="button" class="qt-icon-btn qt-icon-btn--danger" title="Delete" aria-label="Delete"
+                hx-post="{{ delete_url }}" hx-confirm="{{ delete_confirm }}"
+                {% if row_id %}hx-target="#{{ row_id }}" hx-swap="outerHTML"{% endif %}>
+            <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+        </button>
+        {% else %}
+        <button type="button" class="qt-icon-btn qt-icon-btn--danger" disabled title="Delete not allowed"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+        {% endif %}
+    {% endif %}
+</div>
+{%- endmacro %}
+
+
+{# ── A full-width empty row for a table body ── #}
+{% macro empty_row(colspan, text, icon='fa-folder-open') -%}
+<tr><td colspan="{{ colspan }}" class="qt-empty-cell">{{ empty(text, icon) }}</td></tr>
+{%- endmacro %}

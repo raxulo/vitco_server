@@ -77,6 +77,7 @@ class VlccController:
                 "page": page,
                 "limit": limit,
                 "total_pages": total_pages,
+                "total": total_items,
                 "search": search,
                 "filters": filters,
             },

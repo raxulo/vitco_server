@@ -6,40 +6,13 @@
 
 {% block content %}
 
-<div class="animate-fadeIn mcc-page">
+{% import "macros/ui.html" as ui %}
+<div class="animate-fadeIn mcc-page qt-page">
 
     <!-- =========================================================
          PAGE HEADER
     ========================================================== -->
-    <div class="page-header">
-        <div class="page-header-content">
-
-            <div class="page-header-icon">
-                <i class="fa-solid {{ 'fa-pen-to-square' if mcc else 'fa-sitemap' }}"></i>
-            </div>
-
-            <div>
-                <h2 class="page-title">
-                    {{ 'Edit MCC Master' if mcc else 'Create MCC Master' }}
-                </h2>
-
-                <p class="page-subtitle">
-                    {{ 
-                        'Update collection center profile, operational settings and permissions.'
-                        if mcc
-                        else
-                        'Configure a new Milk Collection Center and its operational settings.'
-                    }}
-                </p>
-            </div>
-
-        </div>
-
-        <a href="/mcc/" class="btn btn-ghost">
-            <i class="fa-solid fa-arrow-left"></i>
-            Back to MCC Master
-        </a>
-    </div>
+    {% call ui.page_header('Milk collection center', 'Edit MCC' if mcc else 'New MCC', back_url='/mcc/', back_label='Back to list') %}{% endcall %}
 
 
     <!-- =========================================================
@@ -942,6 +915,33 @@
 
                 </div>
 
+                <div
+                    class="permission-item"
+                    id="permission-datetime-edit-enabled"
+                >
+
+                    <div>
+                        <strong>Collection Date &amp; Time Edit Permission</strong>
+                        <span>Allow users to change the date and time of a collection in the mobile app.</span>
+                    </div>
+
+                    <select
+                        name="datetime_edit_enabled"
+                        class="permission-select"
+                    >
+                        <option value="false"
+                            {{ 'selected' if mcc and setting and not setting.datetime_edit_enabled else '' }}>
+                            Disabled
+                        </option>
+
+                        <option value="true"
+                            {{ 'selected' if mcc and setting and setting.datetime_edit_enabled else '' }}>
+                            Enabled
+                        </option>
+                    </select>
+
+                </div>
+
 
                 <div
                     class="permission-item"
@@ -1555,46 +1555,46 @@
         <!-- =====================================================
              06. DEVICE APP VERSIONS
         ====================================================== -->
-        <section class="settings-card" style="padding-bottom: 12px;">
-            <div class="section-header" style="padding: 12px 16px; margin-bottom: 0; border-bottom: 1px solid var(--border-light);">
-                <div class="section-header-left" style="gap: 8px;">
-                    <div class="section-icon" style="background: var(--primary-light); color: var(--primary); width: 28px; height: 28px; min-width: 28px; font-size: 13px;">
+        <section class="settings-card">
+            <div class="section-header">
+                <div class="section-header-left">
+                    <div class="section-icon">
                         <i class="fa-solid fa-mobile-screen-button"></i>
                     </div>
                     <div>
-                        <h3 style="font-size: 14px; margin: 0;">Items Version</h3>
-                        <p style="font-size: 11px; margin: 0; color: var(--text-faint);">Configure software items and version codes.</p>
+                        <h3>Items Version</h3>
+                        <p>Configure software items and version codes.</p>
                     </div>
                 </div>
-                <button type="button" class="btn btn-ghost btn-sm" onclick="addDeviceVersionRow()" style="color: var(--primary); border: 1px solid var(--primary-light); cursor: pointer; padding: 2px 8px; border-radius: 4px; font-size: 12px; height: 28px;">
+                <button type="button" class="qt-btn qt-btn--ghost" onclick="addDeviceVersionRow()">
                     <i class="fa-solid fa-plus"></i> Add Version
                 </button>
             </div>
 
-            <div id="device-versions-container" style="display: flex; flex-direction: column; gap: 8px; padding: 12px 16px;">
-                <div style="display: grid; grid-template-columns: 1fr 1fr 40px; gap: 12px; font-weight: bold; font-size: 10px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.5px; padding-bottom: 4px;">
+            <div id="device-versions-container" class="device-versions">
+                <div class="device-version-head">
                     <div>Item / Application Name</div>
                     <div>Version Code</div>
-                    <div style="text-align: center;">Action</div>
+                    <div>Action</div>
                 </div>
                 
-                <div id="device-versions-rows" style="display: flex; flex-direction: column; gap: 6px;">
+                <div id="device-versions-rows" class="device-versions-rows">
                     {% if device_item_versions %}
                         {% for version in device_item_versions %}
-                        <div class="device-version-row" style="display: grid; grid-template-columns: 1fr 1fr 40px; gap: 12px; align-items: center;">
-                            <input type="text" name="item_names[]" class="form-control" placeholder="e.g. Milk Collection App" value="{{ version.item_name }}" style="height: 32px; padding: 4px 10px; font-size: 13px;" required />
-                            <input type="text" name="versions[]" class="form-control" placeholder="e.g. 1.0.2" value="{{ version.version }}" style="height: 32px; padding: 4px 10px; font-size: 13px;" required />
-                            <button type="button" class="btn btn-ghost" onclick="removeDeviceVersionRow(this)" style="color: var(--danger); padding: 4px; border: none; background: transparent; cursor: pointer; text-align: center; height: 32px; display: flex; align-items: center; justify-content: center;">
-                                <i class="fa-solid fa-trash-can" style="font-size: 13px;"></i>
+                        <div class="device-version-row">
+                            <input type="text" name="item_names[]" class="form-control" placeholder="e.g. Milk Collection App" value="{{ version.item_name }}" required />
+                            <input type="text" name="versions[]" class="form-control" placeholder="e.g. 1.0.2" value="{{ version.version }}" required />
+                            <button type="button" class="qt-icon-btn qt-icon-btn--danger" onclick="removeDeviceVersionRow(this)" aria-label="Remove version">
+                                <i class="fa-solid fa-trash-can"></i>
                             </button>
                         </div>
                         {% endfor %}
                     {% else %}
-                        <div class="device-version-row" style="display: grid; grid-template-columns: 1fr 1fr 40px; gap: 12px; align-items: center;">
-                            <input type="text" name="item_names[]" class="form-control" placeholder="e.g. Milk Collection App" value="" style="height: 32px; padding: 4px 10px; font-size: 13px;" />
-                            <input type="text" name="versions[]" class="form-control" placeholder="e.g. 1.0.2" value="" style="height: 32px; padding: 4px 10px; font-size: 13px;" />
-                            <button type="button" class="btn btn-ghost" onclick="removeDeviceVersionRow(this)" style="color: var(--danger); padding: 4px; border: none; background: transparent; cursor: pointer; text-align: center; height: 32px; display: flex; align-items: center; justify-content: center;">
-                                <i class="fa-solid fa-trash-can" style="font-size: 13px;"></i>
+                        <div class="device-version-row">
+                            <input type="text" name="item_names[]" class="form-control" placeholder="e.g. Milk Collection App" value="" />
+                            <input type="text" name="versions[]" class="form-control" placeholder="e.g. 1.0.2" value="" />
+                            <button type="button" class="qt-icon-btn qt-icon-btn--danger" onclick="removeDeviceVersionRow(this)" aria-label="Remove version">
+                                <i class="fa-solid fa-trash-can"></i>
                             </button>
                         </div>
                     {% endif %}
@@ -2226,14 +2226,10 @@ window.addDeviceVersionRow = function () {
     const container = document.getElementById("device-versions-rows");
     const row = document.createElement("div");
     row.className = "device-version-row";
-    row.style.display = "grid";
-    row.style.gridTemplateColumns = "1fr 1fr 50px";
-    row.style.gap = "16px";
-    row.style.alignItems = "center";
     row.innerHTML = `
         <input type="text" name="item_names[]" class="form-control" placeholder="e.g. Milk Collection App" required />
         <input type="text" name="versions[]" class="form-control" placeholder="e.g. 1.0.2" required />
-        <button type="button" class="btn btn-ghost" onclick="removeDeviceVersionRow(this)" style="color: var(--danger); padding: 8px; border: none; background: transparent; cursor: pointer; text-align: center;">
+        <button type="button" class="qt-icon-btn qt-icon-btn--danger" onclick="removeDeviceVersionRow(this)" aria-label="Remove version">
             <i class="fa-solid fa-trash-can"></i>
         </button>
     `;
