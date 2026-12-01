@@ -47,7 +47,7 @@ class CreateVlcc:
     profile_image: str | None = None
 
     entry_mode: CollectionMode = CollectionMode.MANUAL
-    route_code: str | None = None
+    route_code: int | None = None
     soc_percentage: float = 0.0
     farmer_enabled: bool = True
     is_active: bool = True
