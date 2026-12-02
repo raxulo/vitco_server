@@ -7,6 +7,7 @@ from uuid import UUID
 from fastapi import Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.core.exceptions.base import ForbiddenException
 from app.modules.administration.domain.enums import Role
 from app.modules.dependencies import GetHandler
@@ -140,6 +141,18 @@ class VlccCollectionController:
         return VlccCollectionController._clock(setting)
 
     @staticmethod
+    async def _entry_weight_unit(request: Request, vlcc_id: UUID) -> int:
+        """The unit a new web entry is stored in: the VLCC's saved Weight Unit setting (LITER when unknown)."""
+        try:
+            vlcc = await GetHandler.vlcc_handler(request).get(GetVlccQuery(id=vlcc_id, owner=request.state.user))
+            if vlcc.settings_id:
+                setting = await GetHandler.settings_handler(request).get_by_id(settings_id=vlcc.settings_id)
+                return int(setting.weight_unit)
+        except Exception:
+            pass
+        return int(WeightUnit.LITER)
+
+    @staticmethod
     def _apply_clock(model: dict) -> None:
         """Live clock values for a new entry's read-only date and shift (DECISION-029)."""
         moment, shift = VlccCollectionController._clock(model.get("setting"))
@@ -237,7 +250,6 @@ class VlccCollectionController:
         model.update({
             "collection": collection,
             "default_date": default_date,
-            "collection_number": collection.collection_number,
             "selected_vlcc_id": collection.vlcc_id,
         })
         return Renderer.page(
@@ -310,6 +322,8 @@ class VlccCollectionController:
             collected_at, shift = await VlccCollectionController._entry_moment(request, entry_vlcc_id)
             form_data["collection_date"] = collected_at
             form_data["shift"] = int(shift)
+            if not form_data.get("weight_unit"):
+                form_data["weight_unit"] = await VlccCollectionController._entry_weight_unit(request, entry_vlcc_id)
 
         data = CreateVlccCollectionRequest.model_validate(form_data)
         command = VlccCollectionAssembler.create(data=data)
@@ -362,10 +376,11 @@ class VlccCollectionController:
 
         handler = GetHandler.vlcc_collection_handler(request)
         existing = await handler.get(GetVlccCollectionQuery(id=collection_id), owner=user)
-        form_data["collection_number"] = existing.collection_number
         # Entry date and shift cannot be changed (DECISION-029)
         form_data["collection_date"] = existing.collected_at
         form_data["shift"] = int(existing.shift)
+        # The unit a collection was saved in never changes on edit
+        form_data["weight_unit"] = int(existing.weight_unit)
 
         if "quantity_collection_mode" not in form_data:
             form_data["quantity_collection_mode"] = "MANUAL"

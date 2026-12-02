@@ -93,6 +93,7 @@ class VlccAssembler:
                 settings_edit_enabled=data.settings_edit_enabled,
                 rate_chart_edit_enabled=data.rate_chart_edit_enabled,
                 master_enabled=getattr(data, "master_enabled", False) or False,
+                datetime_edit_enabled=getattr(data, "datetime_edit_enabled", False) or False,
                 created_by=created_by
             ),
 
@@ -183,6 +184,7 @@ class VlccAssembler:
                 settings_edit_enabled=data.settings_edit_enabled,
                 rate_chart_edit_enabled=data.rate_chart_edit_enabled,
                 master_enabled=getattr(data, "master_enabled", False) or False,
+                datetime_edit_enabled=getattr(data, "datetime_edit_enabled", False) or False,
             ),
 
             milk_quality_config=CreateMilkQualityConfigCommand(

@@ -90,6 +90,10 @@ class SettingsMapper:
             master_enabled=(
                 model.master_enabled
             ),
+
+            datetime_edit_enabled=(
+                model.datetime_edit_enabled
+            ),
         )
 
     # =========================================================
@@ -161,6 +165,10 @@ class SettingsMapper:
             master_enabled=(
                 entity.master_enabled
             ),
+
+            datetime_edit_enabled=(
+                entity.datetime_edit_enabled
+            ),
         )
 
     # =========================================================
@@ -231,6 +239,10 @@ class SettingsMapper:
 
         model.master_enabled = (
             entity.master_enabled
+        )
+
+        model.datetime_edit_enabled = (
+            entity.datetime_edit_enabled
         )
 
         return model

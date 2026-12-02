@@ -3,6 +3,7 @@ MCC Collection ViewModel Assembler
 """
 
 from decimal import Decimal
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.core.numeric import to_fixed_2_decimal
 from app.modules.mcc.domain.enums import MccType
 from uuid import UUID
@@ -32,6 +33,7 @@ class MccCollectionAssembler:
                 shift=data.shift,
                 quantity=data.quantity,
                 quantity_collection_mode=data.quantity_collection_mode,
+                weight_unit=data.weight_unit,
                 measurement_mode=data.measurement_mode,
                 sample_number=data.sample_number,
                 can_count=data.can_count,
@@ -48,6 +50,7 @@ class MccCollectionAssembler:
             clr_value=data.clr_value,
             quantity=data.quantity,
             quantity_collection_mode=data.quantity_collection_mode,
+            weight_unit=data.weight_unit,
             measurement_mode=data.measurement_mode,
             rate_per_unit=data.rate_per_unit,
             total_amount=MccCollectionAssembler.get_total_amount(data),
@@ -65,7 +68,6 @@ class MccCollectionAssembler:
     ) -> UpdateMccCollectionCommand:
         return UpdateMccCollectionCommand(
             id=collection_id,
-            collection_number=data.collection_number,
             mcc_id=data.mcc_id,
             vlcc_id=data.vlcc_id,
             collected_at=data.collection_date,
@@ -76,6 +78,7 @@ class MccCollectionAssembler:
             clr_value=data.clr_value,
             quantity=data.quantity,
             quantity_collection_mode=data.quantity_collection_mode,
+            weight_unit=data.weight_unit,
             measurement_mode=data.measurement_mode,
             rate_per_unit=data.rate_per_unit,
             total_amount=MccCollectionAssembler.get_total_amount(data),
@@ -83,7 +86,9 @@ class MccCollectionAssembler:
             status=data.status,
             sample_number=data.sample_number,
             can_count=data.can_count,
+            mcc_type=data.mcc_type,
         )
+
     @staticmethod
     def get_total_amount(data):
         if data.mcc_type != MccType.WEIGHT:

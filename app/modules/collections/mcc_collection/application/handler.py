@@ -1,3 +1,4 @@
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.modules.payments.domain.enums import PaymentMethod, PaymentSourceType
 from app.modules.payments.application.command import PostPaymentCommand
 from app.modules.payments.application.service import PaymentPostingService
@@ -94,6 +95,10 @@ class MccCollectionHandler:
             clr_value=command.clr_value,
             quantity=command.quantity,
             quantity_collection_mode=command.quantity_collection_mode,
+            weight_unit=command.weight_unit,
+            is_datetime_edited=command.is_datetime_edited,
+            added_water_percent=command.added_water_percent,
+            protein_percent=command.protein_percent,
             measurement_mode=command.measurement_mode,
             rate_per_unit=command.rate_per_unit,
             total_amount=command.total_amount,
@@ -146,7 +151,6 @@ class MccCollectionHandler:
                 raise MccCollectionNotFoundException()
             await self._ensure_sample_usable(command, exclude_collection_id=command.id)
 
-            collection.collection_number = command.collection_number.strip()
             collection.mcc_id = command.mcc_id
             collection.vlcc_id = command.vlcc_id
             collection.collected_at = command.collected_at
@@ -157,17 +161,24 @@ class MccCollectionHandler:
             collection.clr_value = command.clr_value
             collection.quantity = command.quantity
             collection.quantity_collection_mode = command.quantity_collection_mode
+            collection.weight_unit = command.weight_unit
+            if command.is_datetime_edited is not None:
+                collection.is_datetime_edited = command.is_datetime_edited
+            if command.added_water_percent is not None:
+                collection.added_water_percent = command.added_water_percent
+            if command.protein_percent is not None:
+                collection.protein_percent = command.protein_percent
             collection.measurement_mode = command.measurement_mode
             collection.rate_per_unit = command.rate_per_unit
             collection.total_amount = command.total_amount
             collection.payment_mode = command.payment_mode
             collection.status = command.status
-            collection.rank = command.rank
             collection.sample_number = command.sample_number
             collection.can_count = command.can_count
-            collection.detection_value = command.detection_value
-            collection.calibration_fat = command.calibration_fat
-            collection.calibration_snf = command.calibration_snf
+            # Only what the caller sent; the rest keeps its stored value
+            for name in ("rank", "detection_value", "calibration_fat", "calibration_snf"):
+                if (value := getattr(command, name)) is not None:
+                    setattr(collection, name, value)
             collection.updated_at = now_naive_ist()
 
             await self._repository.update(collection, owner)
@@ -405,6 +416,10 @@ class MccCollectionHandler:
             clr_value=collection.clr_value,
             quantity=collection.quantity,
             quantity_collection_mode=collection.quantity_collection_mode,
+            weight_unit=collection.weight_unit,
+            is_datetime_edited=collection.is_datetime_edited,
+            added_water_percent=collection.added_water_percent,
+            protein_percent=collection.protein_percent,
             measurement_mode=collection.measurement_mode,
             rate_per_unit=collection.rate_per_unit,
             total_amount=collection.total_amount,

@@ -280,6 +280,7 @@ class AuthController:
                     settings_edit_enabled=settings.settings_edit_enabled,
                     rate_chart_edit_enabled=settings.rate_chart_edit_enabled,
                     master_enabled=settings.master_enabled,
+                    datetime_edit_enabled=settings.datetime_edit_enabled,
                 )
             except (KeyError, ValueError):
                 return await AuthController._render_profile_edit(request, "Please fill all settings fields correctly.", form)

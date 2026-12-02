@@ -91,6 +91,7 @@ class UpdateSettingsRequest(BaseModel):
     settings_edit_enabled: bool | None = None
     rate_chart_edit_enabled: bool | None = None
     master_enabled: bool | None = None
+    datetime_edit_enabled: bool | None = None
 
 
 class UpdateVlccRequest(BaseModel):
@@ -98,7 +99,7 @@ class UpdateVlccRequest(BaseModel):
     name: str | None = None
     contact_person: str | None = None
     uic_code: str | None = None
-    route_code: str | None = None
+    route_code: int | None = None
     soc_percentage: float | None = None
     farmer_enabled: bool | None = None
     is_active: bool | None = None

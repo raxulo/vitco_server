@@ -3,6 +3,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.modules.administration.domain.enums import Role
 from app.modules.mcc.domain.enums import MccType
 from app.modules.collections.mcc_collection.domain.enums import (
@@ -30,6 +31,10 @@ class MccCollectionDto:
     clr_value: Decimal | None
     quantity: Decimal
     quantity_collection_mode: QuantityCollectionMode
+    weight_unit: WeightUnit
+    is_datetime_edited: bool
+    added_water_percent: Decimal
+    protein_percent: Decimal
     measurement_mode: MeasurementMode
     rate_per_unit: Decimal
     total_amount: Decimal
@@ -59,6 +64,7 @@ class MccCollectionListDto:
     rate_per_unit: Decimal
     payment_mode: PaymentMode
     quantity_collection_mode: QuantityCollectionMode
+    weight_unit: WeightUnit
     measurement_mode: MeasurementMode
     mcc_name: str
     mcc_code: str
@@ -79,6 +85,7 @@ class MccCollectionResult:
     vlcc_name: str | None  # None when the asking MCC has Visible Member disabled
     is_deleted: bool
     quantity_collection_mode: QuantityCollectionMode
+    weight_unit: WeightUnit
 
 
 @dataclass(slots=True)
@@ -128,6 +135,10 @@ class MccDetailedCollectionDto:
     milk_type: MilkType = MilkType.COW
     quantity: Decimal
     quantity_collection_mode: QuantityCollectionMode = QuantityCollectionMode.MANUAL
+    weight_unit: WeightUnit = WeightUnit.LITER
+    is_datetime_edited: bool = False
+    added_water_percent: Decimal = Decimal("0.00")
+    protein_percent: Decimal = Decimal("0.00")
     measurement_mode: MeasurementMode = MeasurementMode.MANUAL
     fat_percent: Decimal | None = None
     snf_percent: Decimal | None = None

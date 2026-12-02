@@ -145,7 +145,7 @@
                         <!-- Weight Info -->
                         <td style="padding: 16px; line-height: 1.4;">
                             <div style="font-weight: 600;">
-                                {{ item.quantity }} <span style="color: {{ '#b91c1c' if item.is_deleted else '#94a3b8' }}; font-size: 10px; font-weight: 700;">KG</span>
+                                {{ item.quantity }} <span style="color: {{ '#b91c1c' if item.is_deleted else '#94a3b8' }}; font-size: 10px; font-weight: 700;">{{ item.weight_unit|weight_unit }}</span>
                             </div>
                             {% if item.fat_percent and item.fat_percent|float > 0 %}
                             <div style="color: {{ '#b91c1c' if item.is_deleted else '#94a3b8' }}; font-size: 11px;">Rate: ₹{{ item.rate_per_unit }}</div>

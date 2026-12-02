@@ -254,6 +254,7 @@ async def get_collection_by_sample_result(
             vlcc_name=result.vlcc_name,
             is_deleted=result.is_deleted,
             quantity_collection_mode=result.quantity_collection_mode,
+            weight_unit=result.weight_unit,
         ),
     )
 

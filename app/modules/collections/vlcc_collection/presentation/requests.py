@@ -2,6 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 from pydantic import BaseModel, Field
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.modules.collections.mcc_collection.domain.enums import (
     CollectionShift,
     MilkType,
@@ -23,6 +24,7 @@ class CreateVlccCollectionRequest(BaseModel):
     snf_percent: Decimal | None = Field(default=None, ge=Decimal("0"), le=Decimal("99.99"))
     quantity: Decimal = Field(..., gt=Decimal("0.00"), lt=Decimal("1000000"))
     quantity_collection_mode: QuantityCollectionMode = Field(default=QuantityCollectionMode.MANUAL)
+    weight_unit: WeightUnit = Field(default=WeightUnit.LITER)
     measurement_mode: MeasurementMode = Field(default=MeasurementMode.MANUAL)
     rate_per_unit: Decimal = Field(default=Decimal("0.00"))
     total_amount: Decimal = Field(default=Decimal("0.00"))
@@ -33,7 +35,6 @@ class CreateVlccCollectionRequest(BaseModel):
 
 class UpdateVlccCollectionRequest(BaseModel):
 
-    collection_number: str = Field(..., min_length=1, max_length=50)
     vlcc_id: UUID
     farmer_id: UUID
     collection_date: datetime
@@ -43,6 +44,7 @@ class UpdateVlccCollectionRequest(BaseModel):
     snf_percent: Decimal | None = Field(default=None, ge=Decimal("0"), le=Decimal("99.99"))
     quantity: Decimal = Field(..., gt=Decimal("0.00"), lt=Decimal("1000000"))
     quantity_collection_mode: QuantityCollectionMode
+    weight_unit: WeightUnit
     measurement_mode: MeasurementMode
     rate_per_unit: Decimal
     total_amount: Decimal

@@ -1,6 +1,7 @@
 from typing import Any
 from datetime import datetime, UTC
 from sqlalchemy import and_, func, select, exists, false, or_, true
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.modules.administration.infrastructure.models import UserModel
 from app.modules.administration.infrastructure.hierarchy import Hierarchy
 from app.modules.administration.domain.enums import Role
@@ -108,7 +109,6 @@ class VlccCollectionRepository(IVlccCollectionRepository):
         if model is None:
             return
 
-        model.collection_number = entity.collection_number
         model.vlcc_id = entity.vlcc_id
         model.farmer_id = entity.farmer_id
         model.collected_at = entity.collected_at
@@ -118,6 +118,11 @@ class VlccCollectionRepository(IVlccCollectionRepository):
         model.snf_percent = entity.snf_percent
         model.quantity = entity.quantity
         model.quantity_collection_mode = entity.quantity_collection_mode
+        model.weight_unit = entity.weight_unit
+        model.clr_value = entity.clr_value
+        model.is_datetime_edited = entity.is_datetime_edited
+        model.added_water_percent = entity.added_water_percent
+        model.protein_percent = entity.protein_percent
         model.measurement_mode = entity.measurement_mode
         model.rate_per_unit = entity.rate_per_unit
         model.total_amount = entity.total_amount
@@ -292,6 +297,7 @@ class VlccCollectionRepository(IVlccCollectionRepository):
                 fat_percent=row.VlccCollectionModel.fat_percent,
                 snf_percent=row.VlccCollectionModel.snf_percent,
                 quantity=row.VlccCollectionModel.quantity,
+                weight_unit=row.VlccCollectionModel.weight_unit,
                 rate_per_unit=row.VlccCollectionModel.rate_per_unit,
                 total_amount=row.VlccCollectionModel.total_amount,
                 status=row.VlccCollectionModel.status,
@@ -395,6 +401,7 @@ class VlccCollectionRepository(IVlccCollectionRepository):
                     VlccCollectionModel.milk_type,
                     VlccCollectionModel.quantity,
                     VlccCollectionModel.quantity_collection_mode.label("quantity_mode"),
+                    VlccCollectionModel.weight_unit,
                     VlccCollectionModel.fat_percent,
                     VlccCollectionModel.snf_percent,
                     VlccCollectionModel.measurement_mode,
@@ -554,10 +561,14 @@ class VlccCollectionRepository(IVlccCollectionRepository):
                 milk_type=row.VlccCollectionModel.milk_type,
                 quantity=row.VlccCollectionModel.quantity,
                 quantity_collection_mode=row.VlccCollectionModel.quantity_collection_mode,
+                weight_unit=row.VlccCollectionModel.weight_unit,
+                is_datetime_edited=row.VlccCollectionModel.is_datetime_edited,
+                added_water_percent=row.VlccCollectionModel.added_water_percent,
+                protein_percent=row.VlccCollectionModel.protein_percent,
                 measurement_mode=row.VlccCollectionModel.measurement_mode,
                 fat_percent=row.VlccCollectionModel.fat_percent,
                 snf_percent=row.VlccCollectionModel.snf_percent,
-                clr_value=None,
+                clr_value=row.VlccCollectionModel.clr_value,
                 rate_per_unit=row.VlccCollectionModel.rate_per_unit,
                 total_amount=row.VlccCollectionModel.total_amount,
                 payment_mode=row.VlccCollectionModel.payment_mode,

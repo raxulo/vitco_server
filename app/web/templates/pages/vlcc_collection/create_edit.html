@@ -107,7 +107,7 @@
                     </div>
                     <div style="background: white; padding: 14px 16px; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 2px 4px rgba(0,0,0,0.01);">
                         <div style="font-size:10px; color:#94a3b8; font-weight:700; text-transform:uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">TOTAL WEIGHT</div>
-                        <div style="font-weight:800; color:#1e293b; font-size:18px;"><span id="lbl-qty">0.00</span> Ltr</div>
+                        <div style="font-weight:800; color:#1e293b; font-size:18px;"><span id="lbl-qty">0.00</span> {{ (collection.weight_unit if collection else (setting.weight_unit if setting else 0))|weight_unit }}</div>
                     </div>
                 </div>
 
@@ -431,7 +431,7 @@
         const fatVal = parseFloat(document.getElementById('cf-fat')?.value) || 0;
         const snfVal = parseFloat(document.getElementById('cf-snf')?.value) || 0;
 
-        const qtyFormatted = `${qtyVal.toFixed(2)} Ltr`;
+        const qtyFormatted = `${qtyVal.toFixed(2)} {{ (collection.weight_unit if collection else (setting.weight_unit if setting else 0))|weight_unit }}`;
         const fatFormatted = `${fatVal.toFixed(2)}%`;
         const snfFormatted = `${snfVal.toFixed(2)}%`;
         const rateFormatted = rate.toFixed(2);
@@ -509,7 +509,7 @@
 
                     <!-- Rate -->
                     <div>
-                        <span style="color: #475569; font-weight: 500;">Rate (Rs./Ltr):</span> <span style="font-weight: 800; color: #000000; margin-left: 4px;">${rateFormatted}</span>
+                        <span style="color: #475569; font-weight: 500;">Rate (Rs./{{ (collection.weight_unit if collection else (setting.weight_unit if setting else 0))|weight_unit }}):</span> <span style="font-weight: 800; color: #000000; margin-left: 4px;">${rateFormatted}</span>
                     </div>
 
                     <!-- Total Amount -->

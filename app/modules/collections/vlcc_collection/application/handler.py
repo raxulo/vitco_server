@@ -1,3 +1,4 @@
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.modules.payments.domain.enums import PaymentMethod
 from app.modules.payments.domain.enums import PaymentSourceType
 from app.modules.payments.application.command import PostPaymentCommand
@@ -87,6 +88,11 @@ class VlccCollectionHandler:
             snf_percent=command.snf_percent,
             quantity=command.quantity,
             quantity_collection_mode=command.quantity_collection_mode,
+            weight_unit=command.weight_unit,
+            clr_value=command.clr_value,
+            is_datetime_edited=command.is_datetime_edited,
+            added_water_percent=command.added_water_percent,
+            protein_percent=command.protein_percent,
             measurement_mode=command.measurement_mode,
             rate_per_unit=command.rate_per_unit,
             total_amount=command.total_amount,
@@ -135,7 +141,6 @@ class VlccCollectionHandler:
             if collection is None:
                 raise VlccCollectionNotFoundException()
 
-            collection.collection_number = command.collection_number.strip()
             collection.vlcc_id = command.vlcc_id
             collection.farmer_id = command.farmer_id
             collection.collected_at = command.collected_at
@@ -145,14 +150,24 @@ class VlccCollectionHandler:
             collection.snf_percent = command.snf_percent
             collection.quantity = command.quantity
             collection.quantity_collection_mode = command.quantity_collection_mode
+            collection.weight_unit = command.weight_unit
+            if command.clr_value is not None:
+                collection.clr_value = command.clr_value
+            if command.is_datetime_edited is not None:
+                collection.is_datetime_edited = command.is_datetime_edited
+            if command.added_water_percent is not None:
+                collection.added_water_percent = command.added_water_percent
+            if command.protein_percent is not None:
+                collection.protein_percent = command.protein_percent
             collection.measurement_mode = command.measurement_mode
             collection.rate_per_unit = command.rate_per_unit
             collection.total_amount = command.total_amount
             collection.payment_mode = command.payment_mode
             collection.status = command.status
-            collection.rank = command.rank
-            collection.calibration_fat = command.calibration_fat
-            collection.calibration_snf = command.calibration_snf
+            # Only what the caller sent; the rest keeps its stored value
+            for name in ("rank", "calibration_fat", "calibration_snf"):
+                if (value := getattr(command, name)) is not None:
+                    setattr(collection, name, value)
             collection.updated_at = now_naive_ist()
 
             await self._repository.update(collection, owner)
@@ -345,6 +360,11 @@ class VlccCollectionHandler:
             snf_percent=collection.snf_percent,
             quantity=collection.quantity,
             quantity_collection_mode=collection.quantity_collection_mode,
+            weight_unit=collection.weight_unit,
+            clr_value=collection.clr_value,
+            is_datetime_edited=collection.is_datetime_edited,
+            added_water_percent=collection.added_water_percent,
+            protein_percent=collection.protein_percent,
             measurement_mode=collection.measurement_mode,
             rate_per_unit=collection.rate_per_unit,
             total_amount=collection.total_amount,

@@ -470,6 +470,7 @@ async def update_settings(
         settings_edit_enabled=payload.settings_edit_enabled if payload.settings_edit_enabled is not None else existing_settings.settings_edit_enabled,
         rate_chart_edit_enabled=payload.rate_chart_edit_enabled if payload.rate_chart_edit_enabled is not None else existing_settings.rate_chart_edit_enabled,
         master_enabled=payload.master_enabled if getattr(payload, "master_enabled", None) is not None else existing_settings.master_enabled,
+        datetime_edit_enabled=payload.datetime_edit_enabled if getattr(payload, "datetime_edit_enabled", None) is not None else existing_settings.datetime_edit_enabled,
     )
 
     updated_settings = await settings_handler.update(command)

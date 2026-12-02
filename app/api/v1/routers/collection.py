@@ -5,6 +5,7 @@ Provides Milk Collections (Create, List Recent & Delete) for logged-in VLCC and 
 
 Python 3.13+
 """
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.api.v1.schemas.collection import (
     CollectionListResponse,
     DeleteCollectionsRequest,
@@ -220,6 +221,11 @@ async def _create_a_vlcc_collection(request:Request, body: CreateCollectionReque
         snf_percent=Decimal(str(body.snf_percent or 0.0)),
         quantity=Decimal(str(body.quantity)),
         quantity_collection_mode=body.quantity_collection_mode,
+        weight_unit=body.weight_unit,
+        is_datetime_edited=body.is_datetime_edited,
+        added_water_percent=Decimal(str(body.added_water_percent or 0.0)),
+        protein_percent=Decimal(str(body.protein_percent or 0.0)),
+        clr_value=Decimal(str(body.clr_value or 0.0)),
         measurement_mode=body.measurement_mode,
         rate_per_unit=Decimal(str(body.rate_per_unit or 0.0)),
         total_amount=Decimal(str(body.total_amount or 0.0)),
@@ -262,6 +268,10 @@ async def _create_a_mcc_collection(request:Request, body: CreateCollectionReques
         calibration_snf=Decimal(str(body.calibration_snf or 0.0)),
         rank=body.rank,
         quantity_collection_mode=body.quantity_collection_mode,
+        weight_unit=body.weight_unit,
+        is_datetime_edited=body.is_datetime_edited,
+        added_water_percent=Decimal(str(body.added_water_percent or 0.0)),
+        protein_percent=Decimal(str(body.protein_percent or 0.0)),
         measurement_mode=body.measurement_mode,
         rate_per_unit=Decimal(str(body.rate_per_unit or 0.0)),
         total_amount=Decimal(str(body.total_amount or 0.0)),
@@ -331,6 +341,10 @@ async def _get_collection_by_vlcc(
             milk_type=dto.milk_type,
             quantity=dto.quantity,
             quantity_collection_mode=dto.quantity_collection_mode,
+            weight_unit=dto.weight_unit,
+            is_datetime_edited=dto.is_datetime_edited,
+            added_water_percent=dto.added_water_percent,
+            protein_percent=dto.protein_percent,
             measurement_mode=dto.measurement_mode,
             fat_percent=dto.fat_percent,
             snf_percent=dto.snf_percent,
@@ -423,6 +437,10 @@ async def _get_collection_by_mcc(
             milk_type=dto.milk_type,
             quantity=dto.quantity,
             quantity_collection_mode=dto.quantity_collection_mode,
+            weight_unit=dto.weight_unit,
+            is_datetime_edited=dto.is_datetime_edited,
+            added_water_percent=dto.added_water_percent,
+            protein_percent=dto.protein_percent,
             measurement_mode=dto.measurement_mode,
             fat_percent=dto.fat_percent,
             snf_percent=dto.snf_percent,

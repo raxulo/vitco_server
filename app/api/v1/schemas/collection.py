@@ -23,6 +23,7 @@ from app.modules.collections.mcc_collection.domain.enums import (
     MeasurementMode,
     CollectionStatus,
 )
+from app.modules.common.settings.domain.enums import WeightUnit
 from app.modules.masters.advanced.domain.enums import PaymentMode
 from app.modules.mcc.domain.enums import MccType
 
@@ -41,6 +42,8 @@ _DECIMAL_COLUMNS = {
     "detection_value": (10, 3),
     "calibration_fat": (6, 3),
     "calibration_snf": (6, 3),
+    "added_water_percent": (6, 3),
+    "protein_percent": (6, 3),
 }
 _INT_COLUMNS = ("sample_number", "can_count", "rank")
 _INT32 = 2**31
@@ -87,7 +90,17 @@ class CollectionCommand(BaseModel):
         QuantityCollectionMode.MANUAL
     )
 
+    weight_unit: WeightUnit = Field(
+        default=WeightUnit.LITER,
+        description="Unit the quantity was measured in: 0=LITER (default), 1=KILOGRAM",
+    )
+
     measurement_mode: MeasurementMode = MeasurementMode.MANUAL
+
+    is_datetime_edited: bool = Field(
+        default=False,
+        description="True when the user changed the collection date and time manually in the app",
+    )
 
     # -------------------------------------------------------------------------
     # Milk Quality
@@ -95,7 +108,22 @@ class CollectionCommand(BaseModel):
 
     fat_percent: Decimal | None = None
     snf_percent: Decimal | None = None
-    clr_value: Decimal | None = None
+    clr_value: Decimal | None = Field(
+        default=None,
+        description="CLR: Corrected Lactometer Reading",
+    )
+    added_water_percent: Decimal = Field(
+        default=Decimal("0.00"),
+        ge=Decimal("0"),
+        le=Decimal("100"),
+        description="Percentage of water added to the milk",
+    )
+    protein_percent: Decimal = Field(
+        default=Decimal("0.00"),
+        ge=Decimal("0"),
+        le=Decimal("100"),
+        description="Protein percentage of the milk",
+    )
 
     # -------------------------------------------------------------------------
     # Pricing / Payment
@@ -208,6 +236,10 @@ class UpdateCollectionRequest(BaseModel):
     quantity: Decimal | None = None
 
     quantity_collection_mode: QuantityCollectionMode | None = None
+    weight_unit: WeightUnit | None = None
+    is_datetime_edited: bool | None = None
+    added_water_percent: Decimal | None = None
+    protein_percent: Decimal | None = None
     measurement_mode: MeasurementMode | None = None
 
     fat_percent: Decimal | None = None

@@ -376,7 +376,7 @@ class VlccHandler:
             milk_quality_config_id=milk_quality_config_id,
             settings_id=settings_id,
             entry_mode=command.entry_mode,
-            route_code=str(command.route_code or 0) if command.route_code else None,
+            route_code=command.route_code or None,
             soc_percentage=command.soc_percentage,
             farmer_enabled=command.farmer_enabled,
             is_active=True,

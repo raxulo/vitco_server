@@ -59,7 +59,7 @@
             <!-- Milk Type & Qty -->
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <div><span style="color: #475569; font-weight: 500;">Milk Type:</span> <span style="font-weight: 800; color: #000000; margin-left: 4px;">{{ 'cow' if collection.milk_type|int == 0 else ('buffalo' if collection.milk_type|int == 1 else 'mixed') }}</span></div>
-                <div><span style="color: #475569; font-weight: 500;">Qty:</span> <span style="font-weight: 800; color: #000000; margin-left: 4px;">{{ "%.2f"|format(collection.quantity|float) }} Ltr</span></div>
+                <div><span style="color: #475569; font-weight: 500;">Qty:</span> <span style="font-weight: 800; color: #000000; margin-left: 4px;">{{ "%.2f"|format(collection.quantity|float) }} {{ collection.weight_unit|weight_unit }}</span></div>
             </div>
 
             <!-- FAT & SNF -->
@@ -70,7 +70,7 @@
 
             <!-- Rate -->
             <div>
-                <span style="color: #475569; font-weight: 500;">Rate (Rs./Ltr):</span> <span style="font-weight: 800; color: #000000; margin-left: 4px;">{{ "%.2f"|format(collection.rate_per_unit|float) if collection.rate_per_unit is not none else '0.00' }}</span>
+                <span style="color: #475569; font-weight: 500;">Rate (Rs./{{ collection.weight_unit|weight_unit }}):</span> <span style="font-weight: 800; color: #000000; margin-left: 4px;">{{ "%.2f"|format(collection.rate_per_unit|float) if collection.rate_per_unit is not none else '0.00' }}</span>
             </div>
 
             <!-- Total Amount -->
