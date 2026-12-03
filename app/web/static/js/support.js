@@ -49,8 +49,8 @@
             '<form method="dialog">' +
             '<div class="sp-dialog-body"><h3></h3><p></p></div>' +
             '<div class="sp-dialog-foot">' +
-            '<button class="sp-btn" value="cancel">Cancel</button>' +
-            '<button class="sp-btn is-primary" value="ok"></button>' +
+            '<button class="qt-btn qt-btn--ghost" value="cancel">Cancel</button>' +
+            '<button class="qt-btn qt-btn--primary" value="ok"></button>' +
             '</div></form>';
         document.body.appendChild(dialog);
         return dialog;
@@ -71,8 +71,9 @@
         dialog.querySelector('p').textContent = trigger.dataset.confirm;
         var ok = dialog.querySelector('button[value="ok"]');
         ok.textContent = trigger.dataset.confirmOk || 'Confirm';
-        ok.classList.toggle('is-danger', trigger.hasAttribute('data-danger'));
-        ok.classList.toggle('is-primary', !trigger.hasAttribute('data-danger'));
+        var isDanger = trigger.hasAttribute('data-danger');
+        ok.classList.toggle('qt-btn--danger', isDanger);
+        ok.classList.toggle('qt-btn--primary', !isDanger);
         dialog.returnValue = '';
         dialog.onclose = function () {
             if (dialog.returnValue === 'ok') {
@@ -97,15 +98,28 @@
 
     /* ------------------------------------------------------------ profile menu and drawer */
 
-    document.addEventListener('click', function (event) {
+    function closeMenus(except) {
         document.querySelectorAll('.sp-menu.is-open').forEach(function (menu) {
-            if (!menu.contains(event.target)) { menu.classList.remove('is-open'); }
+            if (menu === except) { return; }
+            menu.classList.remove('is-open');
+            var btn = menu.querySelector('.sp-menu-trigger');
+            if (btn) { btn.setAttribute('aria-expanded', 'false'); }
         });
+    }
+
+    document.addEventListener('click', function (event) {
         var trigger = event.target.closest('.sp-menu-trigger');
         if (trigger) {
             var menu = trigger.closest('.sp-menu');
+            closeMenus(menu);
             var open = menu.classList.toggle('is-open');
             trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        } else {
+            var clickedInsideOpenMenu = false;
+            document.querySelectorAll('.sp-menu.is-open').forEach(function (menu) {
+                if (menu.contains(event.target)) { clickedInsideOpenMenu = true; }
+            });
+            if (!clickedInsideOpenMenu) { closeMenus(); }
         }
         if (event.target.closest('[data-sp-nav-toggle]')) {
             var app = document.querySelector('.sp-app');
@@ -115,7 +129,7 @@
 
     document.addEventListener('keydown', function (event) {
         if (event.key !== 'Escape') { return; }
-        document.querySelectorAll('.sp-menu.is-open').forEach(function (menu) { menu.classList.remove('is-open'); });
+        closeMenus();
         var app = document.querySelector('.sp-app');
         if (app) { app.classList.remove('is-nav-open'); }
     });
@@ -286,4 +300,52 @@
         var detail = event.detail || {};
         SP.toast(detail.message || detail.value, detail.type);
     });
+
+    /* ------------------------------------------------------------ theme switch */
+
+    var THEME_KEY = 'qt-theme';
+
+    function getTheme() {
+        var current = document.documentElement.getAttribute('data-theme');
+        if (current === 'dark' || current === 'light') { return current; }
+        try { return window.localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; }
+    }
+
+    function syncThemeButton(mode) {
+        var btn = document.getElementById('sp-theme-toggle-btn');
+        var label = document.getElementById('sp-theme-toggle-label');
+        var isDark = mode === 'dark';
+        var nextTitle = isDark ? 'Switch to light theme' : 'Switch to dark theme';
+        if (btn) {
+            btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+            btn.setAttribute('aria-label', nextTitle);
+            btn.setAttribute('title', nextTitle);
+        }
+        if (label) { label.textContent = isDark ? 'Light' : 'Dark'; }
+        var meta = document.getElementById('sp-theme-color');
+        if (meta) { meta.setAttribute('content', isDark ? '#111317' : '#4f6ef7'); }
+    }
+
+    function setTheme(mode, persist) {
+        var next = mode === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', next);
+        if (persist !== false) {
+            try { window.localStorage.setItem(THEME_KEY, next); } catch (e) { /* private mode */ }
+        }
+        syncThemeButton(next);
+        window.dispatchEvent(new CustomEvent('sp:themechange', { detail: { theme: next } }));
+        return next;
+    }
+
+    window.spTheme = {
+        get: getTheme,
+        set: setTheme,
+        toggle: function () { return setTheme(getTheme() === 'dark' ? 'light' : 'dark', true); },
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () { syncThemeButton(getTheme()); });
+    } else {
+        syncThemeButton(getTheme());
+    }
 })();

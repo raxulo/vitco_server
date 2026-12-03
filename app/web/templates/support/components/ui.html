@@ -1,96 +1,116 @@
 {#
-  Technical Support UI macros (design standard: docs/TECHNICAL_SUPPORT_PLAN.md section 10A).
-  Usage: {% from "support/components/ui.html" import page_header, chip, empty_state %}
+  Technical Support UI macros built directly on top of templates/macros/ui.html
+  and static/css/theme.css (qt-*), so Technical Support shares the exact common
+  look across Light Mode and Obsidian Carbon Dark Mode.
 #}
+{% import "macros/ui.html" as ui %}
 
-{% macro page_header(title, subtitle=None) %}
-<div class="sp-page-head">
-    <div>
-        <h2 class="sp-page-title">{{ title }}</h2>
-        {% if subtitle %}<p class="sp-page-sub">{{ subtitle }}</p>{% endif %}
+{% macro page_header(title, subtitle=None, eyebrow='Technical Support') -%}
+<div class="qt-head">
+    <div class="qt-head-title">
+        <div>
+            <span class="qt-eyebrow">{{ eyebrow }}</span>
+            <h2 class="qt-title sp-page-title">{{ title }}</h2>
+            {% if subtitle %}<p class="qt-muted sp-page-sub">{{ subtitle }}</p>{% endif %}
+        </div>
     </div>
-    <div class="sp-actions">{{ caller() if caller else '' }}</div>
+    <div class="qt-actions">{{ caller() if caller else '' }}</div>
 </div>
-{% endmacro %}
+{%- endmacro %}
 
-{% macro stat_card(label, value, note=None) %}
-<div class="sp-card sp-stat">
-    <div class="sp-stat-label">{{ label }}</div>
-    <div class="sp-stat-value">{{ value }}</div>
-    {% if note %}<div class="sp-stat-note">{{ note }}</div>{% endif %}
-</div>
-{% endmacro %}
+{% macro stat_card(label, value, note=None, icon='fa-chart-simple', tone=None) -%}
+{{ ui.kpi(label, value, icon, tone=tone, hint=note) }}
+{%- endmacro %}
 
-{# tone: success | warning | danger | info | accent | (empty = neutral) #}
-{% macro chip(text, tone='', plain=False) %}
-<span class="sp-chip{% if tone %} is-{{ tone }}{% endif %}{% if plain %} is-plain{% endif %}">{{ text }}</span>
-{% endmacro %}
+{# Maps support tones (success, warning, danger, info, accent) to ui.badge tones #}
+{% macro chip(text, tone='', plain=False) -%}
+{% set qt_tone = {'warning': 'warn', '': 'neutral'}.get(tone, tone) or 'neutral' %}
+{{ ui.badge(text, qt_tone, dot=not plain) }}
+{%- endmacro %}
 
-{% macro active_chip(is_active) %}
-{{ chip('Active', 'success') if is_active else chip('Disabled', '') }}
-{% endmacro %}
+{% macro active_chip(is_active) -%}
+{{ ui.status(is_active, 'Active', 'Disabled') }}
+{%- endmacro %}
 
-{% macro priority(level) %}
+{% macro priority(level) -%}
 <span class="sp-prio is-{{ level|lower }}">{{ level|title }}</span>
-{% endmacro %}
+{%- endmacro %}
 
-{% macro avatar(name, online=None, large=False) %}
-<span class="sp-avatar{% if large %} is-lg{% endif %}">{{ (name or '?')[:1]|upper }}{% if online is not none %}<span class="sp-presence{% if online %} is-online{% endif %}"></span>{% endif %}</span>
-{% endmacro %}
+{% macro avatar(name, online=None, large=False) -%}
+<span class="sp-avatar-wrap{% if large %} is-lg{% endif %}">{{ (name or '?')[:1]|upper }}{% if online is not none %}<span class="sp-presence{% if online %} is-online{% endif %}"></span>{% endif %}</span>
+{%- endmacro %}
 
-{% macro empty_state(title, text, icon='fa-inbox') %}
-<div class="sp-empty">
-    <span class="sp-empty-icon"><i class="fa-solid {{ icon }}"></i></span>
+{% macro empty_state(title, text, icon='fa-inbox') -%}
+<div class="qt-empty">
+    <i class="fa-solid {{ icon }}" aria-hidden="true"></i>
     <h3>{{ title }}</h3>
     <p>{{ text }}</p>
-    {{ caller() if caller else '' }}
+    {% if caller %}<div class="qt-actions">{{ caller() }}</div>{% endif %}
 </div>
-{% endmacro %}
+{%- endmacro %}
 
-{% macro skeleton_rows(count=4) %}
-<div class="sp-card-body" aria-hidden="true">
-    {% for _ in range(count) %}<div class="sp-skel is-line"></div>{% endfor %}
+{% macro skeleton_rows(count=4) -%}
+<div class="sp-stack" aria-hidden="true">
+    {% for _ in range(count) %}<div class="sp-skel"></div>{% endfor %}
 </div>
-{% endmacro %}
+{%- endmacro %}
 
-{% macro alert(text, tone='') %}
-<div class="sp-alert{% if tone %} is-{{ tone }}{% endif %}" role="{{ 'alert' if tone == 'danger' else 'status' }}">
-    <i class="fa-solid {{ 'fa-circle-exclamation' if tone in ('danger', 'warning') else 'fa-circle-info' }}"></i>
-    <span>{{ text }}</span>
-</div>
-{% endmacro %}
+{% macro alert(text, tone='') -%}
+{% set qt_tone = {'warning': 'warn', '': 'info'}.get(tone, tone) or 'info' %}
+{% call ui.alert(none, qt_tone) %}{{ text }}{% endcall %}
+{%- endmacro %}
 
-{% macro field(name, label, value='', type='text', required=False, help=None, error=None, placeholder='', wide=False, autocomplete='off') %}
-<div class="sp-field{% if wide %} is-wide{% endif %}">
-    <label class="sp-label" for="f-{{ name }}">{{ label }}{% if required %} <span class="sp-req">*</span>{% endif %}</label>
-    <input class="sp-input" id="f-{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value if value is not none else '' }}"
-           placeholder="{{ placeholder }}" autocomplete="{{ autocomplete }}"{% if required %} required{% endif %}
+{% macro field(name, label, value='', type='text', required=False, help=None, error=None, placeholder='', wide=False, autocomplete='off', icon=None, readonly=False) -%}
+<div class="form-field{% if wide %} is-wide{% endif %}">
+    <label for="f-{{ name }}">{{ label }}{% if required %} <span class="required">*</span>{% endif %}</label>
+    {%- set is_pw = (type == 'password') %}
+    {%- set wrap_cls = 'password-wrapper' if is_pw else ('input-wrapper' if icon else '') %}
+    {%- if wrap_cls %}
+    <div class="{{ wrap_cls }}">
+        <i class="fa-solid {{ icon or 'fa-lock' }}" aria-hidden="true"></i>
+    {%- endif %}
+    <input class="form-control" id="f-{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value if value is not none else '' }}"
+           placeholder="{{ placeholder }}" autocomplete="{{ autocomplete }}"{% if required %} required{% endif %}{% if readonly %} readonly{% endif %}
            {% if error %}aria-invalid="true" aria-describedby="e-{{ name }}"{% endif %}>
-    {% if error %}<span class="sp-error" id="e-{{ name }}">{{ error }}</span>
-    {% elif help %}<span class="sp-help">{{ help }}</span>{% endif %}
+    {%- if is_pw %}
+        <button type="button" class="password-toggle" data-qt-password-toggle="f-{{ name }}" aria-label="Show password">
+            <i class="fa-solid fa-eye" aria-hidden="true"></i>
+        </button>
+    {%- endif %}
+    {%- if wrap_cls %}
+    </div>
+    {%- endif %}
+    {% if error %}<span class="field-error" id="e-{{ name }}">{{ error }}</span>
+    {% elif help %}<span class="field-help">{{ help }}</span>{% endif %}
 </div>
-{% endmacro %}
+{%- endmacro %}
 
-{% macro select_field(name, label, options, selected='', required=False, help=None, error=None, wide=False) %}
-<div class="sp-field{% if wide %} is-wide{% endif %}">
-    <label class="sp-label" for="f-{{ name }}">{{ label }}{% if required %} <span class="sp-req">*</span>{% endif %}</label>
-    <select class="sp-select" id="f-{{ name }}" name="{{ name }}"{% if required %} required{% endif %}
+{% macro select_field(name, label, options, selected='', required=False, help=None, error=None, wide=False, icon=None) -%}
+<div class="form-field{% if wide %} is-wide{% endif %}">
+    <label for="f-{{ name }}">{{ label }}{% if required %} <span class="required">*</span>{% endif %}</label>
+    {%- if icon %}
+    <div class="input-wrapper">
+        <i class="fa-solid {{ icon }}" aria-hidden="true"></i>
+    {%- endif %}
+    <select class="form-control" id="f-{{ name }}" name="{{ name }}"{% if required %} required{% endif %}
             {% if error %}aria-invalid="true"{% endif %}>
         {% for value, text in options %}
         <option value="{{ value }}"{% if value|string == selected|string %} selected{% endif %}>{{ text }}</option>
         {% endfor %}
     </select>
-    {% if error %}<span class="sp-error">{{ error }}</span>{% elif help %}<span class="sp-help">{{ help }}</span>{% endif %}
+    {%- if icon %}
+    </div>
+    {%- endif %}
+    {% if error %}<span class="field-error">{{ error }}</span>{% elif help %}<span class="field-help">{{ help }}</span>{% endif %}
 </div>
-{% endmacro %}
+{%- endmacro %}
 
-{% macro pager(page) %}
-{# page: object with total, offset, limit, prev_url, next_url #}
-<div class="sp-pager">
-    <span>{% if page.total %}{{ page.offset + 1 }}–{{ [page.offset + page.limit, page.total]|min }} of {{ page.total }}{% else %}No records{% endif %}</span>
-    <div class="sp-pager-links">
-        {% if page.prev_url %}<a class="sp-btn is-sm" href="{{ page.prev_url }}"><i class="fa-solid fa-chevron-left"></i>Previous</a>{% endif %}
-        {% if page.next_url %}<a class="sp-btn is-sm" href="{{ page.next_url }}">Next<i class="fa-solid fa-chevron-right"></i></a>{% endif %}
+{% macro pager(page) -%}
+<div class="table-footer pager">
+    <span class="pagination-summary">{% if page.total %}{{ page.offset + 1 }}–{{ [page.offset + page.limit, page.total]|min }} of {{ page.total }}{% else %}No records{% endif %}</span>
+    <div class="pagination-controls">
+        {% if page.prev_url %}<a class="btn-page" href="{{ page.prev_url }}"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i>Previous</a>{% endif %}
+        {% if page.next_url %}<a class="btn-page" href="{{ page.next_url }}">Next<i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>{% endif %}
     </div>
 </div>
-{% endmacro %}
+{%- endmacro %}

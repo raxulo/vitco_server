@@ -103,13 +103,18 @@
 
 {# ── Card with an icon title; the call body is the content.
        tone: one of _TONES to override the header color. ── #}
-{% macro card(title, icon, span=none, count=none, tone=none, cls=none) -%}
+{% macro card(title, icon, span=none, count=none, tone=none, cls=none, tools=none) -%}
 {% set t = tone or _ICON_TONES.get(icon) or _TONES[(title|length + icon|length) % _TONES|length] %}
 <section class="qt-card qt-tone--{{ t }}{{ ' qt-span-' ~ span if span else '' }}{{ ' ' ~ cls if cls else '' }}">
     <header class="qt-card-head">
         <i class="fa-solid {{ icon }}" aria-hidden="true"></i>
         <h4>{{ title }}</h4>
-        {% if count %}<span class="qt-count">{{ count }}</span>{% endif %}
+        {% if tools %}
+        <div class="qt-card-head-tools">
+            {% if count %}<span class="qt-count">{{ count }}</span>{% endif %}
+            {{ tools }}
+        </div>
+        {% elif count %}<span class="qt-count">{{ count }}</span>{% endif %}
     </header>
     {{ caller() }}
 </section>

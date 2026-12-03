@@ -1,4 +1,5 @@
 {% extends "layouts/support.html" %}
+{% import "macros/ui.html" as ui %}
 {% from "support/components/ui.html" import page_header, field, select_field, alert, chip %}
 
 {% block content %}
@@ -8,43 +9,50 @@
 </div>
 {% call page_header(sp.title, "Member of " ~ team.name) %}{% endcall %}
 
-<form class="sp-card" method="post" action="{{ ('/support/members/' ~ member.id ~ '/edit' if member else '/support/members/new') ~ suffix }}" novalidate>
-    <div class="sp-card-body sp-form">
+{% call ui.card('Member details', 'fa-user-gear') %}
+<form method="post" action="{{ ('/support/members/' ~ member.id ~ '/edit' if member else '/support/members/new') ~ suffix }}" novalidate>
+    <div class="sp-stack">
         {% if error %}{{ alert(error, 'danger') }}{% endif %}
 
-        <div class="sp-section-title">Details</div>
-        <div class="sp-form-grid">
-            {{ field('name', 'Full name', values.name, required=True, autocomplete='name') }}
-            {{ field('mobile', 'Mobile', values.mobile, type='tel', required=True, placeholder='10 digits', autocomplete='tel') }}
+        {% call ui.section_title('Personal details', 'fa-address-card') %}{% endcall %}
+        <div class="form-grid">
+            {{ field('name', 'Full name', values.name, required=True, autocomplete='name', icon='fa-user') }}
+            {{ field('mobile', 'Mobile', values.mobile, type='tel', required=True, placeholder='10 digits', autocomplete='tel', icon='fa-phone') }}
             {% if member %}
-            <div class="sp-field"><span class="sp-label">Email</span><span>{{ member.email }}</span><span class="sp-help">Used to sign in; cannot be changed here.</span></div>
+            <div class="form-field">
+                <label for="f-email-ro">Email</label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+                    <input class="form-control" id="f-email-ro" type="email" value="{{ member.email }}" readonly aria-describedby="f-email-help">
+                </div>
+                <span class="field-help" id="f-email-help">Used to sign in; cannot be changed here.</span>
+            </div>
             {% else %}
-            {{ field('email', 'Email', values.email, type='email', required=True, help='Used to sign in', autocomplete='email') }}
-            {{ field('password', 'Password', '', type='password', required=True, help='At least 8 characters', autocomplete='new-password') }}
+            {{ field('email', 'Email', values.email, type='email', required=True, help='Used to sign in', autocomplete='email', icon='fa-envelope') }}
+            {{ field('password', 'Password', '', type='password', required=True, help='At least 8 characters', autocomplete='new-password', icon='fa-lock') }}
             {% endif %}
         </div>
 
         <hr class="sp-divider">
-        <div class="sp-section-title">Role</div>
+        {% call ui.section_title('Role & permissions', 'fa-user-shield') %}{% endcall %}
         {% if member and member.is_manager %}
-            <p>{{ chip('Manager', 'accent', plain=True) }} <span class="sp-muted">The manager holds every permission of the team.</span></p>
+            <p>{{ chip('Manager', 'accent', plain=True) }} <span class="qt-muted">The manager holds every permission of the team.</span></p>
         {% else %}
-        <div class="sp-form-grid">
+        <div class="form-grid">
             {{ select_field('role_id', 'Support role', [('', 'Choose a role')] + role_options, values.role_id, required=True,
-                            help='What the member may do. Edit roles under Roles and permissions.') }}
+                            help='What the member may do. Edit roles under Roles and permissions.', icon='fa-user-shield') }}
         </div>
-        <div class="sp-grid cols-2">
+        <div class="qt-fields">
             {% for role in roles %}
-            <div class="sp-check" style="cursor:default">
-                <span><strong>{{ role.name }}</strong><small>{{ role.permissions|length }} {{ 'permission' if role.permissions|length == 1 else 'permissions' }}{% if role.is_system %} · template{% endif %}</small></span>
-            </div>
+            {{ ui.field(role.name, role.permissions|length ~ (' permission' if role.permissions|length == 1 else ' permissions') ~ (' · template' if role.is_system else '')) }}
             {% endfor %}
         </div>
         {% endif %}
     </div>
-    <div class="sp-card-foot">
-        <a class="sp-btn" href="/support/members{{ suffix }}">Cancel</a>
-        <button class="sp-btn is-primary" type="submit">{{ 'Save changes' if member else 'Create member' }}</button>
+    <div class="form-actions">
+        {{ ui.button('Cancel', 'fa-xmark', variant='ghost', href='/support/members' ~ suffix) }}
+        {{ ui.button('Save changes' if member else 'Create member', 'fa-check', type='submit') }}
     </div>
 </form>
+{% endcall %}
 {% endblock %}

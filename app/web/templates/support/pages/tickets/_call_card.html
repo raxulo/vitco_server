@@ -2,51 +2,60 @@
   Calls on this ticket (Plan 29.1): the outcome form of the member's open call, a reminder when their open
   call is on another ticket, and the call history. Needs: ticket, call_here, call_elsewhere, calls, call_outcomes.
 #}
+{% import "macros/ui.html" as ui %}
 {% from "support/components/ui.html" import alert, chip %}
+
 {% if call_here %}
-<section class="sp-card sp-call-prompt" id="sp-call-prompt" aria-labelledby="sp-call-title">
-    <div class="sp-card-head"><h3 class="sp-card-title" id="sp-call-title"><i class="fa-solid fa-phone"></i> How did the call go?</h3></div>
-    <form class="sp-card-body sp-stack" method="post" action="/support/calls/{{ call_here.id }}/finish">
+<section class="qt-card sp-call-prompt" id="sp-call-prompt" aria-labelledby="sp-call-title">
+    <header class="qt-card-head">
+        <i class="fa-solid fa-phone" aria-hidden="true"></i>
+        <h4 id="sp-call-title">How did the call go?</h4>
+    </header>
+    <form class="sp-stack" method="post" action="/support/calls/{{ call_here.id }}/finish">
         <input type="hidden" name="ticket_id" value="{{ ticket.id }}">
-        <p class="sp-muted">Started {{ call_here.started_at.strftime('%d %b, %H:%M') }}. Record what happened; you can also do it later from here.</p>
+        <p class="qt-muted">Started {{ call_here.started_at.strftime('%d %b, %H:%M') }}. Record what happened; you can also do it later from here.</p>
         <fieldset class="sp-outcomes">
-            <legend class="sp-label">Outcome</legend>
+            <legend>Outcome</legend>
             {% for value, label in call_outcomes %}
             <label class="sp-outcome"><input type="radio" name="outcome" value="{{ value }}" required><span>{{ label }}</span></label>
             {% endfor %}
         </fieldset>
-        <div class="sp-field">
-            <label class="sp-label" for="sp-call-minutes">Length in minutes <span class="sp-muted">(optional)</span></label>
-            <input class="sp-input" id="sp-call-minutes" name="minutes" type="number" min="0" max="360" step="0.5" inputmode="decimal">
+        <div class="form-field">
+            <label for="sp-call-minutes">Length in minutes <span class="qt-muted">(optional)</span></label>
+            <input class="form-control" id="sp-call-minutes" name="minutes" type="number" min="0" max="360" step="0.5" inputmode="decimal">
         </div>
-        <div class="sp-field">
-            <label class="sp-label" for="sp-call-note">Note <span class="sp-muted">(optional)</span></label>
-            <textarea class="sp-textarea" id="sp-call-note" name="note" rows="2" maxlength="1000" placeholder="What was agreed"></textarea>
+        <div class="form-field">
+            <label for="sp-call-note">Note <span class="qt-muted">(optional)</span></label>
+            <textarea class="form-control" id="sp-call-note" name="note" rows="2" maxlength="1000" placeholder="What was agreed"></textarea>
         </div>
-        <button class="sp-btn" type="submit"><i class="fa-solid fa-check"></i>Save outcome</button>
+        <button class="qt-btn qt-btn--primary" type="submit"><i class="fa-solid fa-check" aria-hidden="true"></i> Save outcome</button>
     </form>
 </section>
 {% elif call_elsewhere %}
-<div>{{ alert("Your call on " ~ call_elsewhere.ticket_no ~ " has no outcome yet.", "warning") }}
-    <a class="sp-btn is-sm" href="/support/tickets/{{ call_elsewhere.ticket_id }}" style="margin-top:8px">Record it</a></div>
+<div>
+    {{ alert("Your call on " ~ call_elsewhere.ticket_no ~ " has no outcome yet.", "warning") }}
+    <div class="sp-block-gap">
+        {{ ui.button('Record it', 'fa-phone', variant='ghost', size='sm', href='/support/tickets/' ~ call_elsewhere.ticket_id) }}
+    </div>
+</div>
 {% endif %}
 
 {% if calls %}
-<section class="sp-card">
-    <div class="sp-card-head"><h3 class="sp-card-title">Calls</h3><span class="sp-muted">{{ calls|length }}</span></div>
-    <div class="sp-card-body">
-        <ul class="sp-calls">
-            {% for call in calls %}
-            <li>
-                <div class="sp-cell"><i class="fa-solid fa-phone sp-muted"></i>
-                    <div><strong>{{ call.member_name }}</strong>
-                        <small>{{ call.started_at.strftime('%d %b, %H:%M') }}{% if call.duration_s %} · {{ (call.duration_s / 60)|round(1) }} min{% endif %}</small></div>
+{% call ui.card('Calls', 'fa-phone', count=calls|length) %}
+    <ul class="sp-calls">
+        {% for call in calls %}
+        <li>
+            <div class="sp-cell">
+                <i class="fa-solid fa-phone qt-muted" aria-hidden="true"></i>
+                <div class="qt-cell-stack">
+                    <span class="qt-cell-title">{{ call.member_name }}</span>
+                    <span class="qt-cell-sub">{{ call.started_at.strftime('%d %b, %H:%M') }}{% if call.duration_s %} · {{ (call.duration_s / 60)|round(1) }} min{% endif %}</span>
                 </div>
-                <div>{% if call.outcome %}{{ chip(outcome_labels[call.outcome], 'success' if call.outcome == 'CONNECTED' else 'warning', plain=True) }}{% else %}{{ chip('No outcome yet', '', plain=True) }}{% endif %}</div>
-                {% if call.note %}<p class="sp-pre sp-call-note">{{ call.note }}</p>{% endif %}
-            </li>
-            {% endfor %}
-        </ul>
-    </div>
-</section>
+            </div>
+            <div>{% if call.outcome %}{{ chip(outcome_labels[call.outcome], 'success' if call.outcome == 'CONNECTED' else 'warning', plain=True) }}{% else %}{{ chip('No outcome yet', '', plain=True) }}{% endif %}</div>
+            {% if call.note %}<p class="sp-pre sp-call-note">{{ call.note }}</p>{% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+{% endcall %}
 {% endif %}

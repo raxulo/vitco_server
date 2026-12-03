@@ -1,75 +1,81 @@
 {% extends "layouts/support.html" %}
+{% import "macros/ui.html" as ui %}
 {% from "support/components/ui.html" import page_header, stat_card, active_chip, avatar, chip, empty_state %}
 
 {% block content %}
 <div class="sp-crumbs"><a href="/support/teams">Support teams</a> / {{ team.name }}</div>
 {% call page_header(team.name, "Code " ~ team.code) %}
     {{ active_chip(team.is_active) }}
-    <a class="sp-btn" href="/support/teams/{{ team.id }}/edit"><i class="fa-solid fa-pen"></i>Edit</a>
+    {{ ui.button('Edit', 'fa-pen', variant='ghost', href='/support/teams/' ~ team.id ~ '/edit') }}
     <form method="post" action="/support/teams/{{ team.id }}/status">
         <input type="hidden" name="active" value="{{ '0' if team.is_active else '1' }}">
         {% if team.is_active %}
-        <button class="sp-btn is-danger" type="submit" data-danger data-confirm-title="Disable {{ team.name }}?"
+        <button class="qt-btn qt-btn--danger" type="submit" data-danger data-confirm-title="Disable {{ team.name }}?"
                 data-confirm="The manager and every member lose access to Technical Support until the team is enabled again."
                 data-confirm-ok="Disable team">Disable</button>
         {% else %}
-        <button class="sp-btn is-primary" type="submit">Enable</button>
+        {{ ui.button('Enable', type='submit') }}
         {% endif %}
     </form>
 {% endcall %}
 {% set subject = 'Team' %}{% include "support/partials/notice.html" %}
 
-<div class="sp-grid cols-3">
-    {{ stat_card("Members", team.member_count, "Including the manager") }}
-    {{ stat_card("Roles", roles|length, "Permission sets of this team") }}
-    <div class="sp-card sp-stat">
-        <div class="sp-stat-label">Manager</div>
-        <div class="sp-cell" style="margin-top:8px">{{ avatar(team.manager_name, large=True) }}<div><strong>{{ team.manager_name }}</strong><small>{{ team.manager_mobile }} · {{ team.manager_email }}</small></div></div>
-    </div>
-</div>
+{% call ui.kpi_row() %}
+    {{ stat_card("Members", team.member_count, "Including the manager", icon="fa-users", tone="blue") }}
+    {{ stat_card("Roles", roles|length, "Permission sets of this team", icon="fa-user-shield", tone="violet") }}
+    {{ stat_card("Manager", team.manager_name, team.manager_mobile ~ ' · ' ~ team.manager_email, icon="fa-user-tie", tone="teal") }}
+{% endcall %}
 
-<div class="sp-grid cols-2" style="margin-top:16px">
-    <div class="sp-card">
-        <div class="sp-card-head">
-            <h3 class="sp-card-title">Members</h3>
-            <div class="sp-actions">
-                <a class="sp-btn is-sm" href="/support/members?team={{ team.id }}">View all</a>
-                <a class="sp-btn is-sm is-primary" href="/support/members/new?team={{ team.id }}"><i class="fa-solid fa-plus"></i>Add</a>
-            </div>
-        </div>
+<div class="sp-grid-2 sp-block-gap">
+    {% set member_tools %}
+        {{ ui.button('View all', variant='ghost', size='sm', href='/support/members?team=' ~ team.id) }}
+        {{ ui.button('Add member', 'fa-plus', size='sm', href='/support/members/new?team=' ~ team.id) }}
+    {% endset %}
+    {% call ui.card('Members', 'fa-users', count=members|length, tools=member_tools) %}
         {% if members %}
-        <table class="sp-table">
-            <tbody>
-            {% for member in members %}
-            <tr>
-                <td><div class="sp-cell">{{ avatar(member.name) }}<div><strong>{{ member.name }}</strong><small>{{ member.mobile or member.email }}</small></div></div></td>
-                <td>{{ chip(member.role_name or '—', 'accent' if member.is_manager else '', plain=True) }}</td>
-                <td class="is-right">{{ active_chip(member.is_active) }}</td>
-            </tr>
-            {% endfor %}
-            </tbody>
-        </table>
+        <div class="qt-table-wrap">
+            <table class="qt-table qt-table--compact sp-table">
+                <tbody>
+                {% for member in members %}
+                <tr>
+                    <td>
+                        <div class="sp-cell">
+                            {{ avatar(member.name) }}
+                            <div class="qt-cell-stack">
+                                <span class="qt-cell-title">{{ member.name }}</span>
+                                <span class="qt-cell-sub">{{ member.mobile or member.email }}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td>{{ chip(member.role_name or '—', 'accent' if member.is_manager else '', plain=True) }}</td>
+                    <td class="qt-num">{{ active_chip(member.is_active) }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
         {% else %}
             {% call empty_state("Only the manager so far", "Members added by the manager appear here.", "fa-user-group") %}{% endcall %}
         {% endif %}
-    </div>
+    {% endcall %}
 
-    <div class="sp-card">
-        <div class="sp-card-head">
-            <h3 class="sp-card-title">Roles</h3>
-            <a class="sp-btn is-sm" href="/support/roles?team={{ team.id }}">Manage roles</a>
+    {% set role_tools %}
+        {{ ui.button('Manage roles', 'fa-sliders', variant='ghost', size='sm', href='/support/roles?team=' ~ team.id) }}
+    {% endset %}
+    {% call ui.card('Roles', 'fa-user-shield', count=roles|length, tools=role_tools) %}
+        <div class="qt-table-wrap">
+            <table class="qt-table qt-table--compact sp-table">
+                <tbody>
+                {% for role in roles %}
+                <tr>
+                    <td><strong>{{ role.name }}</strong></td>
+                    <td class="qt-muted">{{ role.permissions|length }} {{ 'permission' if role.permissions|length == 1 else 'permissions' }}</td>
+                    <td class="qt-num qt-muted">{{ role.member_count }} {{ 'member' if role.member_count == 1 else 'members' }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
         </div>
-        <table class="sp-table">
-            <tbody>
-            {% for role in roles %}
-            <tr>
-                <td><strong style="font-weight:500">{{ role.name }}</strong></td>
-                <td class="sp-muted">{{ role.permissions|length }} {{ 'permission' if role.permissions|length == 1 else 'permissions' }}</td>
-                <td class="is-right sp-muted">{{ role.member_count }} {{ 'member' if role.member_count == 1 else 'members' }}</td>
-            </tr>
-            {% endfor %}
-            </tbody>
-        </table>
-    </div>
+    {% endcall %}
 </div>
 {% endblock %}

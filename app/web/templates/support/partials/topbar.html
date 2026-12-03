@@ -1,37 +1,56 @@
-<header class="sp-topbar">
-    <button type="button" class="sp-btn is-ghost is-icon sp-menu-btn" data-sp-nav-toggle aria-label="Open menu">
-        <i class="fa-solid fa-bars"></i>
-    </button>
-    <h1 class="sp-topbar-title">{{ sp.title }}</h1>
-    <div class="sp-topbar-spacer"></div>
-
-    <span class="sp-live" id="sp-live" role="status" aria-live="polite" hidden>Connecting</span>
-    {# Before the page is painted: start as Live when the previous page was live a moment ago (support_live.js
-       keeps that in sessionStorage), so moving between pages does not make the badge blink #}
-    <script>
-        (function () {
-            try {
-                var saved = (window.sessionStorage.getItem('sp-live') || '').split(':');
-                var badge = document.getElementById('sp-live');
-                if (badge && saved[0] === 'live' && Date.now() - Number(saved[1]) < 15000) {
-                    badge.hidden = false; badge.textContent = 'Live'; badge.className = 'sp-live is-live';
-                }
-            } catch (ignore) { /* private mode: the badge appears with the first hello instead */ }
-        })();
-    </script>
-
-    <div class="sp-menu">
-        <button type="button" class="sp-menu-trigger" aria-haspopup="menu" aria-expanded="false">
-            <span class="sp-avatar">{{ sp.initials }}</span>
-            <span class="sp-menu-name">{{ sp.user_name }}<small>{{ sp.role_label }}</small></span>
-            <i class="fa-solid fa-chevron-down" style="font-size:10px;color:var(--sp-muted)"></i>
+<header class="topbar qt-topbar sp-topbar">
+    <div class="top-left">
+        <button type="button" class="menu-toggle sp-menu-btn" data-sp-nav-toggle aria-label="Open menu">
+            <i class="fa-solid fa-bars" aria-hidden="true"></i>
         </button>
-        <div class="sp-menu-panel" role="menu">
-            {% if sp.back_to_dairy %}<a href="/dashboard" role="menuitem"><i class="fa-solid fa-arrow-left"></i>Dairy panel</a>{% endif %}
-            <button type="button" class="sp-menu-item" role="menuitemcheckbox" aria-checked="false" data-sp-alerts>
-                <i class="fa-solid fa-bell"></i><span>Sound and desktop alerts</span><small data-sp-alerts-state>Off</small>
+        <nav class="qt-crumbs" aria-label="Breadcrumb">
+            <span class="qt-crumb-group">Technical Support</span>
+            <i class="fa-solid fa-chevron-right qt-crumb-sep" aria-hidden="true"></i>
+            <span class="qt-crumb-page sp-topbar-title">{{ sp.title }}</span>
+        </nav>
+    </div>
+
+    <div class="top-right">
+        <span class="sp-live" id="sp-live" role="status" aria-live="polite" hidden>Connecting</span>
+        {# Before the page is painted: start as Live when the previous page was live a moment ago (support_live.js
+           keeps that in sessionStorage), so moving between pages does not make the badge blink #}
+        <script>
+            (function () {
+                try {
+                    var saved = (window.sessionStorage.getItem('sp-live') || '').split(':');
+                    var badge = document.getElementById('sp-live');
+                    if (badge && saved[0] === 'live' && Date.now() - Number(saved[1]) < 15000) {
+                        badge.hidden = false; badge.textContent = 'Live'; badge.className = 'sp-live is-live';
+                    }
+                } catch (ignore) { /* private mode: the badge appears with the first hello instead */ }
+            })();
+        </script>
+
+        <button type="button" class="qt-theme-toggle" id="theme-toggle-btn"
+                onclick="window.qtTheme && window.qtTheme.toggle()"
+                aria-label="Switch to dark theme" aria-pressed="false" title="Switch to dark theme">
+            <i class="fa-solid fa-moon qt-theme-icon-moon" aria-hidden="true"></i>
+            <i class="fa-solid fa-sun qt-theme-icon-sun" aria-hidden="true"></i>
+            <span class="qt-theme-toggle-label" id="theme-toggle-label">Dark</span>
+        </button>
+
+        <div class="qt-user sp-menu">
+            <button type="button" class="qt-user-btn sp-menu-trigger" aria-haspopup="menu" aria-expanded="false">
+                <span class="qt-user-avatar">{{ sp.initials }}</span>
+                <span class="qt-user-text">
+                    <span class="qt-user-name">{{ sp.user_name }}</span>
+                    <span class="qt-user-role">{{ sp.role_label }}</span>
+                </span>
+                <i class="fa-solid fa-chevron-down sp-menu-caret" aria-hidden="true"></i>
             </button>
-            <a href="/logout" role="menuitem"><i class="fa-solid fa-arrow-right-from-bracket"></i>Sign out</a>
+            <div class="qt-user-menu sp-menu-panel" role="menu">
+                {% if sp.back_to_dairy %}<a href="/dashboard" role="menuitem"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Dairy panel</a>{% endif %}
+                <button type="button" class="sp-menu-item" role="menuitemcheckbox" aria-checked="false" data-sp-alerts>
+                    <i class="fa-solid fa-bell" aria-hidden="true"></i><span>Sound and desktop alerts</span><small data-sp-alerts-state>Off</small>
+                </button>
+                <hr>
+                <a href="/logout" role="menuitem" class="is-danger"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>Sign out</a>
+            </div>
         </div>
     </div>
 </header>
