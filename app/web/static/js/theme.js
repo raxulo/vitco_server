@@ -352,3 +352,56 @@
         }
     }, true);
 })();
+
+/*
+ * Light / Dark theme switcher:
+ *   Persists "qt-theme" ("light" | "dark") in localStorage, updates
+ *   html[data-theme], syncs #theme-toggle-btn in the top bar, and emits
+ *   "qt:themechange" so charts/canvas components can redraw immediately.
+ */
+(() => {
+    const STORAGE_KEY = "qt-theme";
+
+    const get = () => {
+        const current = document.documentElement.getAttribute("data-theme");
+        if (current === "dark" || current === "light") return current;
+        try {
+            return localStorage.getItem(STORAGE_KEY) === "dark" ? "dark" : "light";
+        } catch (_) {
+            return "light";
+        }
+    };
+
+    const syncButton = (mode) => {
+        const btn = document.getElementById("theme-toggle-btn");
+        const label = document.getElementById("theme-toggle-label");
+        const isDark = mode === "dark";
+        const nextLabel = isDark ? "Light" : "Dark";
+        const nextTitle = isDark ? "Switch to light theme" : "Switch to dark theme";
+        if (btn) {
+            btn.setAttribute("aria-pressed", String(isDark));
+            btn.setAttribute("aria-label", nextTitle);
+            btn.setAttribute("title", nextTitle);
+        }
+        if (label) label.textContent = nextLabel;
+        const meta = document.getElementById("qt-theme-color");
+        if (meta) meta.setAttribute("content", isDark ? "#111317" : "#4f6ef7");
+    };
+
+    const set = (mode, persist = true) => {
+        const next = mode === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", next);
+        if (persist) {
+            try { localStorage.setItem(STORAGE_KEY, next); } catch (_) { /* private mode */ }
+        }
+        syncButton(next);
+        window.dispatchEvent(new CustomEvent("qt:themechange", { detail: { theme: next } }));
+        return next;
+    };
+
+    const toggle = () => set(get() === "dark" ? "light" : "dark", true);
+
+    window.qtTheme = { get, set, toggle };
+
+    document.addEventListener("DOMContentLoaded", () => syncButton(get()));
+})();

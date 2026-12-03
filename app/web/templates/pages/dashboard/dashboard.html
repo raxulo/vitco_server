@@ -242,5 +242,5 @@
 <script type="application/json" id="ov-trend-values">
     {{ {'quantity': dashboard.trend | map(attribute='quantity') | list, 'amount': dashboard.trend | map(attribute='amount') | list} | tojson }}
 </script>
-<script src="{{ url_for('static', path='js/dashboard.js?v=1') }}" defer></script>
+<script src="{{ url_for('static', path='js/dashboard.js?v=3') }}" defer></script>
 {% endblock %}

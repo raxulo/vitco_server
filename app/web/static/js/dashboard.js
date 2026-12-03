@@ -66,6 +66,11 @@
     };
 
     const draw = () => {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const accent = isDark ? "#38bdf8" : "#4f6ef7";
+        const axisBase = isDark ? "#323846" : "#cbd5e1";
+        const axisGrid = isDark ? "#222732" : "#eef2f7";
+        const dotRing = isDark ? "#16191f" : "#fff";
         const series = values[metric] || [];
         const W = box.clientWidth;
         const H = box.clientHeight;
@@ -86,8 +91,8 @@
 
         const defs = el("defs", {});
         const grad = el("linearGradient", { id: "ov-area", x1: 0, y1: 0, x2: 0, y2: 1 });
-        grad.appendChild(el("stop", { offset: "0%", "stop-color": "#4f6ef7", "stop-opacity": "0.22" }));
-        grad.appendChild(el("stop", { offset: "100%", "stop-color": "#4f6ef7", "stop-opacity": "0" }));
+        grad.appendChild(el("stop", { offset: "0%", "stop-color": accent, "stop-opacity": isDark ? "0.28" : "0.22" }));
+        grad.appendChild(el("stop", { offset: "100%", "stop-color": accent, "stop-opacity": "0" }));
         defs.appendChild(grad);
         svg.appendChild(defs);
 
@@ -100,7 +105,7 @@
                 x2: W - m.r,
                 y1: gy,
                 y2: gy,
-                stroke: g === 0 ? "#cbd5e1" : "#eef2f7",
+                stroke: g === 0 ? axisBase : axisGrid,
                 "stroke-width": 1,
             }));
             const t = el("text", { x: m.l - 8, y: gy + 4, "text-anchor": "end" });
@@ -124,7 +129,7 @@
         svg.appendChild(el("path", {
             d: line,
             fill: "none",
-            stroke: "#4f6ef7",
+            stroke: accent,
             "stroke-width": 2,
             "stroke-linejoin": "round",
             "stroke-linecap": "round",
@@ -138,7 +143,7 @@
             "stroke-dasharray": "3 3",
             opacity: 0,
         });
-        const dot = el("circle", { r: 5, fill: "#4f6ef7", stroke: "#fff", "stroke-width": 2, opacity: 0 });
+        const dot = el("circle", { r: 5, fill: accent, stroke: dotRing, "stroke-width": 2, opacity: 0 });
         svg.appendChild(cross);
         svg.appendChild(dot);
 
@@ -196,5 +201,6 @@
         clearTimeout(pending);
         pending = setTimeout(draw, 120);
     });
+    window.addEventListener("qt:themechange", draw);
     draw();
 })();
