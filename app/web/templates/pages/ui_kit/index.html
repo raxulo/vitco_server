@@ -1,0 +1,269 @@
+{% extends "layouts/dashboard.html" %}
+
+{% block title %}UI kit - VITCO{% endblock %}
+
+{#
+  Live reference for the shared admin theme. Every block below uses only the
+  ui macros and qt- classes, with sample data, so it doubles as copy-paste
+  source when a page moves onto the theme. Guide: docs/UI_KIT.md
+#}
+
+{% block content %}
+{% import "macros/ui.html" as ui %}
+{% from "components/pagination.html" import pager %}
+
+<div class="qt-page animate-fadeIn">
+
+    {% call ui.page_header('Design system', 'UI kit') %}
+        {{ ui.button('Open modal', 'fa-window-restore', variant='ghost', extra='data-qt-modal-open="kitModal"') }}
+        {{ ui.button('Primary action', 'fa-plus', href='#') }}
+    {% endcall %}
+
+    {{ ui.tabs([
+        {'key': 'components', 'label': 'Components', 'href': '/ui-kit?tab=components', 'icon': 'fa-shapes'},
+        {'key': 'data', 'label': 'Lists and tables', 'href': '/ui-kit?tab=data', 'icon': 'fa-table', 'count': 3},
+        {'key': 'forms', 'label': 'Forms', 'href': '/ui-kit?tab=forms', 'icon': 'fa-pen-to-square'},
+    ], tab, label='UI kit sections') }}
+
+    {# ═════════════════════════════════ COMPONENTS ═════════════════════════════════ #}
+    {% if tab == 'components' %}
+
+    {% call ui.alert('Build pages from these blocks', 'info') %}
+        Every sample uses the ui macros only. Copy the matching block from this template
+        (pages/ui_kit/index.html) and swap in real data.
+    {% endcall %}
+
+    {% call ui.section_title('Buttons and labels', 'fa-hand-pointer', 'Actions, statuses and small labels') %}{% endcall %}
+    <div class="qt-grid">
+        {% call ui.card('Buttons', 'fa-hand-pointer', span=6, tone='blue') %}
+            <div class="qt-cluster">
+                {{ ui.button('Save', 'fa-check') }}
+                {{ ui.button('Export', 'fa-file-excel', variant='ghost') }}
+                {{ ui.button('Delete', 'fa-trash-can', variant='danger') }}
+            </div>
+            <p class="qt-note">Primary for the main action, ghost for secondary actions, danger for deleting</p>
+        {% endcall %}
+        {% call ui.card('Badges and flags', 'fa-tags', span=6, tone='violet') %}
+            <div class="qt-cluster">
+                {{ ui.badge('Paid', 'success', icon='fa-check') }}
+                {{ ui.badge('Pending', 'warn', dot=true) }}
+                {{ ui.badge('Failed', 'danger', icon='fa-xmark') }}
+                {{ ui.badge('Draft', 'neutral', dot=true) }}
+                {{ ui.badge('Info', 'info', dot=true) }}
+                {{ ui.badge('R-3', 'accent') }}
+            </div>
+            <div class="qt-cluster">
+                {{ ui.status(true) }} {{ ui.status(false) }} {{ ui.flag(true) }} {{ ui.lock(false) }}
+                {{ ui.tag('Default') }}
+                <span class="qt-chip"><span class="qt-mono">MCC-0012</span></span>
+                <span class="qt-chip qt-chip--dot" style="--qt-dot: #f59e0b;">Quality</span>
+            </div>
+        {% endcall %}
+    </div>
+
+    {% call ui.section_title('Alerts', 'fa-bell') %}{% endcall %}
+    {% call ui.alert('Saved', 'success') %}The rate chart was assigned to 12 VLCCs.{% endcall %}
+    {% call ui.alert('Check before you continue', 'warn') %}3 farmers have no bank account, their payments will be held.{% endcall %}
+    {% call ui.alert('Unable to save', 'danger') %}The MCC code 1001 is already taken.{% endcall %}
+
+    {% call ui.section_title('Key figures', 'fa-gauge-high', 'KPI tiles: status first, then the numbers that matter') %}{% endcall %}
+    <div class="qt-grid">
+        {{ ui.kpi('Account status', 'Active', 'fa-circle-check', tone='success') }}
+        {{ ui.kpi('Milk today', '1,248.5 L', 'fa-droplet', tone='sky', hint='Morning and evening') }}
+        {{ ui.kpi('Payable', '₹ 48,210', 'fa-indian-rupee-sign', hint='Due on 5 Dec') }}
+        {{ ui.kpi('Farmers', 186, 'fa-users', hint='12 new this month') }}
+    </div>
+
+    {% call ui.section_title('Cards', 'fa-layer-group', 'Group related details; each section keeps its own color') %}{% endcall %}
+    <div class="qt-grid">
+        {% call ui.card('Hardware', 'fa-microchip', span=6) %}
+            <div class="qt-fields">
+                {{ ui.field('Analyzer', 'Ultra pro') }}
+                {{ ui.field('Measurement unit', 'Litres') }}
+                {% call ui.field('Auto tare') %}{{ ui.flag(true) }}{% endcall %}
+                {% call ui.field('Printing') %}{{ ui.flag(false) }}{% endcall %}
+                {{ ui.field('Max rate charts', 5, wide=true, mono=true) }}
+            </div>
+        {% endcall %}
+        {% call ui.card('Quality thresholds', 'fa-flask', span=6) %}
+            <div class="qt-panels">
+                {% call ui.panel('Cow milk', 'fa-cow') %}
+                    {{ ui.range('Fat', 3.2, 6.0, 10) }}
+                    {{ ui.range('SNF', 8.0, 9.5, 12) }}
+                {% endcall %}
+                {% call ui.panel('Buffalo milk', 'fa-cow', tone='neutral') %}
+                    {{ ui.range('Fat', 6.0, 9.0, 10) }}
+                    {{ ui.range('SNF', 9.0, 10.5, 12) }}
+                {% endcall %}
+            </div>
+        {% endcall %}
+        {% call ui.card('Collection shifts', 'fa-clock', span=6) %}
+            <div class="qt-panels">
+                {% call ui.panel('Morning', 'fa-sun', tone='warm') %}<span class="qt-figure qt-figure--sm">06:00–10:00</span>{% endcall %}
+                {% call ui.panel('Evening', 'fa-moon', tone='cool') %}<span class="qt-figure qt-figure--sm">17:00–20:00</span>{% endcall %}
+            </div>
+            {{ ui.timeline([('warm', '06:00', '10:00'), ('cool', '17:00', '20:00')]) }}
+        {% endcall %}
+        {% call ui.card('Rate charts', 'fa-table-list', span=6, count=3) %}
+            <div class="qt-list">
+                {% call ui.item('Cow summer 2026', 'Formula · Cow') %}{{ ui.tag('Default') }}{% endcall %}
+                {% call ui.item('Buffalo standard', 'CSV · Buffalo') %}{% endcall %}
+                {% call ui.item('Mixed festival', 'Prodata · Mixed') %}{% endcall %}
+            </div>
+        {% endcall %}
+        {% call ui.card('Dispatch target', 'fa-truck', span=6, tone='teal') %}
+            <div class="qt-fields qt-fields--1">
+                {% call ui.field('Sent this month') %}
+                    <span class="qt-value">7,420 L of 10,000 L</span>
+                    {{ ui.progress(7420, 10000, 'Sent this month') }}
+                {% endcall %}
+            </div>
+        {% endcall %}
+        {% call ui.card('Item versions', 'fa-mobile-screen', span=6) %}
+            {{ ui.empty("No item versions reported by this center's devices", 'fa-mobile-screen') }}
+        {% endcall %}
+    </div>
+
+    {# ═════════════════════════════════ DATA ═════════════════════════════════ #}
+    {% elif tab == 'data' %}
+
+    {% call ui.filter_bar('/ui-kit', none, placeholder='Search farmer, code or VLCC', active=false) %}
+        <input type="hidden" name="tab" value="data">
+        {{ ui.date_filter('from', none, 'From') }}
+        {{ ui.date_filter('to', none, 'To') }}
+        <div class="filter-select-wrapper">
+            <i class="fa-solid fa-house-flag filter-select-icon" aria-hidden="true"></i>
+            <select name="vlcc" class="filter-select-control" aria-label="Filter by VLCC">
+                <option value="">All VLCCs</option>
+                <option value="1">201 - Rampur Kalan Society</option>
+            </select>
+        </div>
+    {% endcall %}
+
+    {% call ui.card('Payments', 'fa-indian-rupee-sign', count=3) %}
+        <div class="qt-table-wrap">
+            <table class="qt-table">
+                <thead>
+                    <tr>
+                        <th class="qt-col-num">#</th>
+                        <th>Farmer</th>
+                        <th>Status</th>
+                        <th class="qt-num">Milk (L)</th>
+                        <th class="qt-num">Amount (₹)</th>
+                        <th class="qt-col-actions">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for name, code, status, tone, litres, amount in [
+                        ('Mahesh Kumar', '101', 'Paid', 'success', '412.50', '18,562.50'),
+                        ('Sita Devi', '102', 'Pending', 'warn', '318.00', '14,310.00'),
+                        ('Ram Prasad', '103', 'On hold', 'danger', '96.25', '4,331.25')] %}
+                    <tr>
+                        <td class="qt-col-num"><span class="qt-serial">{{ loop.index }}</span></td>
+                        <td>
+                            {% call ui.entity(name, href='#', icon='fa-user') %}
+                                <span class="qt-chip"><span class="qt-mono">{{ code }}</span></span>
+                            {% endcall %}
+                        </td>
+                        <td>{{ ui.badge(status, tone, dot=true) }}</td>
+                        <td class="qt-num qt-mono">{{ litres }}</td>
+                        <td class="qt-num qt-mono">{{ amount }}</td>
+                        <td class="qt-col-actions">{{ ui.row_actions(view_url='#', edit_url='#', delete_url=none) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td></td>
+                        <td colspan="2">Total</td>
+                        <td class="qt-num qt-mono">826.75</td>
+                        <td class="qt-num qt-mono">37,203.75</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        {{ pager(request, 1, 3) }}
+    {% endcall %}
+
+    {% call ui.card('Empty list', 'fa-folder-open', tone='orange') %}
+        <div class="qt-table-wrap">
+            <table class="qt-table">
+                <thead><tr><th class="qt-col-num">#</th><th>Name</th><th>Status</th></tr></thead>
+                <tbody>{{ ui.empty_row(3, 'Nothing here yet. Check the filters or add a record.', 'fa-circle-info') }}</tbody>
+            </table>
+        </div>
+    {% endcall %}
+
+    {# ═════════════════════════════════ FORMS ═════════════════════════════════ #}
+    {% else %}
+
+    {% call ui.form_layout() %}
+        <form action="#" onsubmit="return false" novalidate>
+
+            {% call ui.form_section('Profile', 'fa-id-card', 'Login details and how this record is set up', badge='Editing') %}
+                {% call ui.form_grid() %}
+                    {% call ui.form_field('Code', required=true) %}{{ ui.input('code', '1001', icon='fa-barcode', locked=true) }}{% endcall %}
+                    {% call ui.form_field('Name', required=true) %}{{ ui.input('name', 'Shree Ganesh Dairy', icon='fa-building', required=true) }}{% endcall %}
+                    {% call ui.form_field('Email', required=true) %}{{ ui.input('email', none, icon='fa-envelope', type='email', placeholder='name@example.com') }}{% endcall %}
+                    {% call ui.form_field('Type') %}{{ ui.select('type', [(0, 'Normal'), (1, 'Fat / SNF'), (3, 'Fixed rate')], 0, icon='fa-layer-group') }}{% endcall %}
+                    {% call ui.form_field('SMS alerts') %}{{ ui.select('sms', [('true', 'Enabled'), ('false', 'Disabled')], 'true', icon='fa-message') }}{% endcall %}
+                    {% call ui.form_field('Printer') %}{{ ui.select('printer', [('true', 'Enabled'), ('false', 'Disabled')], 'false') }}{% endcall %}
+                    {% call ui.form_field('VLCC', help='Locked: a VLCC user always adds farmers to their own VLCC') %}{{ ui.select('vlcc', [(1, 'Rampur Kalan Society (201)')], 1, icon='fa-house-flag', locked=true) }}{% endcall %}
+                    {% call ui.form_field('Notes', wide=true) %}<textarea name="notes" class="form-control" placeholder="Anything the team should know"></textarea>{% endcall %}
+                {% endcall %}
+            {% endcall %}
+
+            {% call ui.form_section('Options', 'fa-sliders', 'Switches and checkboxes post like normal fields') %}
+                {% call ui.form_grid() %}
+                    {% call ui.form_field('Notifications') %}{{ ui.switch('notify', true, 'Send daily summary') }}{% endcall %}
+                    {% call ui.form_field('Receipts') %}{{ ui.switch('receipt', false, 'Print a receipt for every entry') }}{% endcall %}
+                    {% call ui.form_field('Milk types') %}
+                        <div class="qt-cluster">{{ ui.checkbox('cow', true, 'Cow') }} {{ ui.checkbox('buffalo', false, 'Buffalo') }}</div>
+                    {% endcall %}
+                {% endcall %}
+            {% endcall %}
+
+            {% call ui.form_section('Permissions', 'fa-user-shield', 'What operators can change') %}
+                {% call ui.form_grid() %}
+                    {% for title, help, on in [('Edit settings', 'Operators can change device settings', true), ('Edit rate charts', 'Operators can manage rate charts', false)] %}
+                    <div class="permission-item">
+                        <div><strong>{{ title }}</strong><span>{{ help }}</span></div>
+                        <select class="permission-select" name="perm{{ loop.index }}">
+                            <option value="false"{% if not on %} selected{% endif %}>Disabled</option>
+                            <option value="true"{% if on %} selected{% endif %}>Enabled</option>
+                        </select>
+                    </div>
+                    {% endfor %}
+                {% endcall %}
+            {% endcall %}
+
+            {% call ui.form_section('Bank account', 'fa-building-columns', 'Where milk payments are sent') %}
+                {% call ui.form_grid() %}
+                    {% call ui.form_field('Bank name') %}{{ ui.input('bank_name', none, icon='fa-building-columns', placeholder='State Bank of India') }}{% endcall %}
+                    {% call ui.form_field('IFSC code') %}{{ ui.input('ifsc', none, icon='fa-hashtag', placeholder='SBIN0001234') }}{% endcall %}
+                {% endcall %}
+            {% endcall %}
+
+            {{ ui.form_actions('/ui-kit', 'Save changes') }}
+        </form>
+    {% endcall %}
+
+    {% endif %}
+
+    {# ── Modal sample (opened by the header button) ── #}
+    {% call(slot) ui.modal('kitModal', 'Add item', 'fa-box', tone='teal') %}
+        {% if slot == 'body' %}
+            {% call ui.form_grid() %}
+                {% call ui.form_field('Item name', required=true, wide=true) %}{{ ui.input('item', none, icon='fa-box', placeholder='Cattle feed 50 kg') }}{% endcall %}
+                {% call ui.form_field('Unit') %}{{ ui.select('unit', [('kg', 'Kilogram'), ('bag', 'Bag')], 'bag', icon='fa-scale-balanced') }}{% endcall %}
+                {% call ui.form_field('Status') %}{{ ui.select('active', [('true', 'Active'), ('false', 'Inactive')], 'true', icon='fa-toggle-on') }}{% endcall %}
+            {% endcall %}
+        {% else %}
+            {{ ui.button('Cancel', variant='ghost', extra='data-qt-modal-close') }}
+            {{ ui.button('Save item', 'fa-check') }}
+        {% endif %}
+    {% endcall %}
+
+</div>
+{% endblock %}

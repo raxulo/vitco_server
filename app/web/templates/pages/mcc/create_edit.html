@@ -6,40 +6,13 @@
 
 {% block content %}
 
-<div class="animate-fadeIn mcc-page">
+{% import "macros/ui.html" as ui %}
+<div class="animate-fadeIn mcc-page qt-page">
 
     <!-- =========================================================
          PAGE HEADER
     ========================================================== -->
-    <div class="page-header">
-        <div class="page-header-content">
-
-            <div class="page-header-icon">
-                <i class="fa-solid {{ 'fa-pen-to-square' if mcc else 'fa-sitemap' }}"></i>
-            </div>
-
-            <div>
-                <h2 class="page-title">
-                    {{ 'Edit MCC Master' if mcc else 'Create MCC Master' }}
-                </h2>
-
-                <p class="page-subtitle">
-                    {{ 
-                        'Update collection center profile, operational settings and permissions.'
-                        if mcc
-                        else
-                        'Configure a new Milk Collection Center and its operational settings.'
-                    }}
-                </p>
-            </div>
-
-        </div>
-
-        <a href="/mcc/" class="btn btn-ghost">
-            <i class="fa-solid fa-arrow-left"></i>
-            Back to MCC Master
-        </a>
-    </div>
+    {% call ui.page_header('Editing MCC' if mcc else 'Milk collection center', mcc.name if mcc else 'New MCC', back_url='/mcc/', back_label='Back to list') %}{% endcall %}
 
 
     <!-- =========================================================
@@ -59,6 +32,12 @@
     <!-- =========================================================
          MAIN FORM
     ========================================================== -->
+    <!-- =========================================================
+         TWO-COLUMN LAYOUT: section menu (built by js/theme.js) + form
+    ========================================================== -->
+    <div class="qt-form-layout">
+        <nav class="qt-form-nav" aria-label="Form sections" data-qt-form-nav></nav>
+        <div class="qt-form-main">
     <form
         id="mccForm"
         hx-post="/mcc/{{ 'edit/' + mcc.id|string if mcc else 'create' }}"
@@ -80,20 +59,20 @@
                     </div>
 
                     <div>
-                        <h3>MCC Profile</h3>
-                        <p>Basic identity and registration information.</p>
+                        <h3>MCC profile</h3>
+                        <p>Login details and how this center is set up</p>
                     </div>
                 </div>
 
                 {% if mcc %}
-                <span class="status-pill success">
-                    <i class="fa-solid fa-circle"></i>
-                    Existing MCC
+                <span class="status-pill neutral">
+                    <i class="fa-solid fa-pen"></i>
+                    Editing
                 </span>
                 {% else %}
                 <span class="status-pill neutral">
                     <i class="fa-solid fa-plus"></i>
-                    New Registration
+                    New registration
                 </span>
                 {% endif %}
 
@@ -105,7 +84,7 @@
                 <!-- MCC CODE -->
                 <div class="form-field">
                     <label>
-                        MCC Code
+                        MCC code
                         <span class="required">*</span>
                     </label>
 
@@ -149,7 +128,7 @@
                 <!-- NAME -->
                 <div class="form-field">
                     <label>
-                        MCC Center Name
+                        Name
                         <span class="required">*</span>
                     </label>
 
@@ -161,7 +140,7 @@
                             name="name"
                             type="text"
                             class="form-control"
-                            placeholder="MCC Collection Center"
+                            placeholder="Center name"
                             value="{{ mcc.name if mcc else '' }}"
                             required
                         />
@@ -172,7 +151,7 @@
                 <!-- MCC TYPE -->
                 <div class="form-field">
                     <label>
-                        MCC Type
+                        MCC type
                         <span class="required">*</span>
                     </label>
 
@@ -226,7 +205,7 @@
 
                 <!-- PHONE -->
                 <div class="form-field">
-                    <label>Phone Number <span class="required">*</span></label>
+                    <label>Mobile <span class="required">*</span></label>
 
                     <div class="input-wrapper">
                         <i class="fa-solid fa-phone"></i>
@@ -251,7 +230,7 @@
                 <!-- EMAIL -->
                 <div class="form-field">
                     <label>
-                        MCC Email
+                        Email
                         <span class="required">*</span>
                     </label>
 
@@ -274,7 +253,7 @@
                 <!-- PASSWORD -->
                 <div class="form-field">
                     <label>
-                        MCC Password
+                        Password
                         {% if not mcc %}
                         <span class="required">*</span>
                         {% endif %}
@@ -314,7 +293,7 @@
 
                 <!-- ROUTE -->
                 <div class="form-field">
-                    <label>Route Code</label>
+                    <label>Route</label>
 
                     <select name="route_code" class="form-control">
 
@@ -337,7 +316,7 @@
 
                 <!-- PROFILE IMAGE -->
                 <div class="form-field">
-                    <label>MCC Profile Image</label>
+                    <label>Photo</label>
 
                     <div class="file-input-wrapper">
 
@@ -397,8 +376,8 @@
                     </div>
 
                     <div>
-                        <h3>Registered Address Details</h3>
-                        <p>Physical location and pincode verification details.</p>
+                        <h3>Address</h3>
+                        <p>Where the center is</p>
                     </div>
 
                 </div>
@@ -409,7 +388,7 @@
 
                 <!-- ADDRESS -->
                 <div class="form-field field-span-2">
-                    <label>Registered Address Line</label>
+                    <label>Street</label>
 
                     <div class="input-wrapper">
                         <i class="fa-solid fa-location-dot"></i>
@@ -418,7 +397,7 @@
                             name="line"
                             type="text"
                             class="form-control"
-                            placeholder="Registered address line"
+                            placeholder="House, street, village"
                             value="{{ address.line if mcc and address and address.line else '' }}"
                         />
                     </div>
@@ -493,8 +472,8 @@
                     </div>
 
                     <div>
-                        <h3>Collection Configuration</h3>
-                        <p>Configure sample collection and measurement behavior.</p>
+                        <h3>Collection</h3>
+                        <p>Sample codes and how milk is measured</p>
                     </div>
 
                 </div>
@@ -508,7 +487,7 @@
                     class="form-field"
                     id="group-sample-start"
                 >
-                    <label>Sample Start Code <span class="required">*</span></label>
+                    <label>Sample start code <span class="required">*</span></label>
 
                     {# Weight MCC only: required, digits only, max 6 (static/js/limits_form.js) #}
                     <input
@@ -534,7 +513,7 @@
                     class="form-field"
                     id="group-sample-end"
                 >
-                    <label>Sample End Code <span class="required">*</span></label>
+                    <label>Sample end code <span class="required">*</span></label>
 
                     <input
                         id="sample-end"
@@ -557,7 +536,7 @@
                 <!-- MEASUREMENT UNIT -->
                 <div class="form-field">
 
-                    <label>Measurement Unit</label>
+                    <label>Measurement unit</label>
 
                     <select name="weight_unit" class="form-control">
 
@@ -586,7 +565,7 @@
                     id="field-cattle-type"
                 >
 
-                    <label>Cattle Type</label>
+                    <label>Cattle type</label>
 
                     <select name="cattle_type" class="form-control">
 
@@ -615,7 +594,7 @@
                     id="field-auto-tare"
                 >
 
-                    <label>Auto Tare</label>
+                    <label>Auto tare</label>
 
                     <select name="auto_tare_enabled" class="form-control">
 
@@ -644,7 +623,7 @@
                     id="field-weight-collection"
                 >
 
-                    <label>Weight Collection</label>
+                    <label>Weight collection</label>
 
                     <select
                         name="weight_collection_mode"
@@ -684,8 +663,8 @@
                     </div>
 
                     <div>
-                        <h3>Analyzer Configuration</h3>
-                        <p>Configure milk analyzer and collection behavior.</p>
+                        <h3>Analyzer and printer</h3>
+                        <p>Milk analyzer and receipt printer at the counter</p>
                     </div>
 
                 </div>
@@ -698,7 +677,7 @@
                 <!-- ANALYZER (hidden for a Weight MCC, which has no analyzer) -->
                 <div class="form-field" id="field-analyzer-type">
 
-                    <label>Analyzer Type</label>
+                    <label>Analyzer type</label>
 
                     <select
                         name="analyzer_type"
@@ -746,7 +725,7 @@
                     id="field-analyzer-collection"
                 >
 
-                    <label>Analyzer Collection</label>
+                    <label>Analyzer mode</label>
 
                     <select
                         name="analyzer_collection_mode"
@@ -771,7 +750,7 @@
                 <!-- SLIP -->
                 <div class="form-field">
 
-                    <label>Slip Size</label>
+                    <label>Slip size</label>
 
                     <select name="receipt_size" class="form-control">
 
@@ -793,7 +772,7 @@
                 <!-- PRINTER -->
                 <div class="form-field">
 
-                    <label>Printer Type</label>
+                    <label>Printer type</label>
 
                     <select name="printer_type" class="form-control">
 
@@ -852,8 +831,8 @@
                     </div>
 
                     <div>
-                        <h3>Permissions & Controls</h3>
-                        <p>Control which operations are available at this MCC.</p>
+                        <h3>Permissions</h3>
+                        <p>What operators can change at this MCC</p>
                     </div>
 
                 </div>
@@ -866,8 +845,8 @@
                 <div class="permission-item">
 
                     <div>
-                        <strong>Setting Permission</strong>
-                        <span>Allow MCC operators to modify system settings.</span>
+                        <strong>Edit settings</strong>
+                        <span>Operators can change device settings</span>
                     </div>
 
                     <select
@@ -894,8 +873,8 @@
                 >
 
                     <div>
-                        <strong>Rate Chart Permission</strong>
-                        <span>Allow rate chart management from MCC.</span>
+                        <strong>Edit rate charts</strong>
+                        <span>Operators can manage rate charts</span>
                     </div>
 
                     <select
@@ -921,8 +900,8 @@
                 >
 
                     <div>
-                        <strong>Item & Unit Masters Permission</strong>
-                        <span>Allow Unit Master and Item Master management from MCC.</span>
+                        <strong>Item and unit masters</strong>
+                        <span>Operators can manage item and unit masters</span>
                     </div>
 
                     <select
@@ -948,8 +927,8 @@
                 >
 
                     <div>
-                        <strong>Collection Date &amp; Time Edit Permission</strong>
-                        <span>Allow users to change the date and time of a collection in the mobile app.</span>
+                        <strong>Edit collection time</strong>
+                        <span>Users can change a collection's date and time in the mobile app</span>
                     </div>
 
                     <select
@@ -976,8 +955,8 @@
                 >
 
                     <div>
-                        <strong>Maximum Rate Charts</strong>
-                        <span>Maximum rate charts allowed for this MCC.</span>
+                        <strong>Max rate charts</strong>
+                        <span>How many rate charts this MCC can have</span>
                     </div>
 
                     <input
@@ -1011,8 +990,8 @@
                     </div>
 
                     <div>
-                        <h3>FAT / SNF Limits</h3>
-                        <p>Define acceptable milk quality ranges.</p>
+                        <h3>Fat and SNF limits</h3>
+                        <p>Accepted milk quality range</p>
                     </div>
 
                 </div>
@@ -1028,8 +1007,8 @@
 
                 <div class="limit-panel-header">
                     <div>
-                        <strong>Cow Limits</strong>
-                        <span>Quality range for cow milk.</span>
+                        <strong>Cow milk</strong>
+                        <span>Accepted range for cow milk</span>
                     </div>
 
                     <i class="fa-solid fa-cow"></i>
@@ -1039,7 +1018,7 @@
                 <div class="form-grid four">
 
                     <div class="form-field">
-                        <label>Minimum FAT</label>
+                        <label>Min fat</label>
 
                         <input
                             id="cow-min-fat"
@@ -1055,7 +1034,7 @@
 
 
                     <div class="form-field">
-                        <label>Maximum FAT</label>
+                        <label>Max fat</label>
 
                         <input
                             id="cow-max-fat"
@@ -1071,7 +1050,7 @@
 
 
                     <div class="form-field">
-                        <label>Minimum SNF</label>
+                        <label>Min SNF</label>
 
                         <input
                             id="cow-min-snf"
@@ -1087,7 +1066,7 @@
 
 
                     <div class="form-field">
-                        <label>Maximum SNF</label>
+                        <label>Max SNF</label>
 
                         <input
                             id="cow-max-snf"
@@ -1115,8 +1094,8 @@
                 <div class="limit-panel-header">
 
                     <div>
-                        <strong>Buffalo Limits</strong>
-                        <span>Quality range for buffalo milk.</span>
+                        <strong>Buffalo milk</strong>
+                        <span>Accepted range for buffalo milk</span>
                     </div>
 
                     <i class="fa-solid fa-bowl-food"></i>
@@ -1127,7 +1106,7 @@
                 <div class="form-grid four">
 
                     <div class="form-field">
-                        <label>Minimum FAT</label>
+                        <label>Min fat</label>
 
                         <input
                             id="buffalo-min-fat"
@@ -1144,7 +1123,7 @@
 
 
                     <div class="form-field">
-                        <label>Maximum FAT</label>
+                        <label>Max fat</label>
 
                         <input
                             id="buffalo-max-fat"
@@ -1160,7 +1139,7 @@
 
 
                     <div class="form-field">
-                        <label>Minimum SNF</label>
+                        <label>Min SNF</label>
 
                         <input
                             id="buffalo-min-snf"
@@ -1176,7 +1155,7 @@
 
 
                     <div class="form-field">
-                        <label>Maximum SNF</label>
+                        <label>Max SNF</label>
 
                         <input
                             id="buffalo-max-snf"
@@ -1211,8 +1190,8 @@
                     </div>
 
                     <div>
-                        <h3>Fixed Rate Configuration</h3>
-                        <p>Configure fixed milk rate and detection rules.</p>
+                        <h3>Fixed rate</h3>
+                        <p>One rate per litre, with detection limits</p>
                     </div>
 
                 </div>
@@ -1221,7 +1200,7 @@
             <div class="form-grid">
 
                 <div class="form-field">
-                    <label>Base Rate (₹ / Ltr)</label>
+                    <label>Base rate (₹ per litre)</label>
 
                     <input
                         name="fixed_rate"
@@ -1234,7 +1213,7 @@
                 </div>
 
                 <div class="form-field">
-                    <label>Less Detection</label>
+                    <label>Less detection</label>
 
                     <input
                         name="less_detection"
@@ -1248,7 +1227,7 @@
                 </div>
 
                 <div class="form-field">
-                    <label>High Detection</label>
+                    <label>High detection</label>
 
                     <input
                         name="high_detection"
@@ -1263,7 +1242,7 @@
 
                 <!-- FAT & SNF Limits -->
                 <div class="form-field">
-                    <label>Minimum FAT</label>
+                    <label>Min fat</label>
 
                     <input
                         id="fixed-min-fat"
@@ -1278,7 +1257,7 @@
                 </div>
 
                 <div class="form-field">
-                    <label>Maximum FAT</label>
+                    <label>Max fat</label>
 
                     <input
                         id="fixed-max-fat"
@@ -1293,7 +1272,7 @@
                 </div>
 
                 <div class="form-field">
-                    <label>Minimum SNF</label>
+                    <label>Min SNF</label>
 
                     <input
                         id="fixed-min-snf"
@@ -1308,7 +1287,7 @@
                 </div>
 
                 <div class="form-field">
-                    <label>Maximum SNF</label>
+                    <label>Max SNF</label>
 
                     <input
                         id="fixed-max-snf"
@@ -1341,8 +1320,8 @@
                     </div>
 
                     <div>
-                        <h3>Collection Shifts</h3>
-                        <p>Define morning and evening collection windows.</p>
+                        <h3>Collection shifts</h3>
+                        <p>Morning and evening collection windows</p>
                     </div>
 
                 </div>
@@ -1362,7 +1341,7 @@
                         </div>
 
                         <div>
-                            <strong>Morning Shift</strong>
+                            <strong>Morning</strong>
                             <span>Morning collection window</span>
                         </div>
 
@@ -1373,7 +1352,7 @@
 
                         <div class="form-field">
 
-                            <label>Start Time</label>
+                            <label>Start</label>
 
                             <input
                                 name="morning_collection_start"
@@ -1387,7 +1366,7 @@
 
                         <div class="form-field">
 
-                            <label>End Time</label>
+                            <label>End</label>
 
                             <input
                                 name="morning_collection_end"
@@ -1413,7 +1392,7 @@
                         </div>
 
                         <div>
-                            <strong>Evening Shift</strong>
+                            <strong>Evening</strong>
                             <span>Evening collection window</span>
                         </div>
 
@@ -1424,7 +1403,7 @@
 
                         <div class="form-field">
 
-                            <label>Start Time</label>
+                            <label>Start</label>
 
                             <input
                                 name="evening_collection_start"
@@ -1438,7 +1417,7 @@
 
                         <div class="form-field">
 
-                            <label>End Time</label>
+                            <label>End</label>
 
                             <input
                                 name="evening_collection_end"
@@ -1461,7 +1440,7 @@
 
                         <div class="form-field">
 
-                            <label for="shift-delay">Shift Delay</label>
+                            <label for="shift-delay">Shift delay</label>
 
                             <input
                                 id="shift-delay"
@@ -1512,8 +1491,8 @@
                     </div>
 
                     <div>
-                        <h3>Banking Details</h3>
-                        <p>Optional settlement and account information.</p>
+                        <h3>Bank account</h3>
+                        <p>Where milk payments are sent</p>
                     </div>
 
                 </div>
@@ -1524,54 +1503,59 @@
             <div class="form-grid">
 
                 <div class="form-field">
-                    <label>Bank Name</label>
-
-                    <input
-                        name="bank_name"
-                        type="text"
-                        class="form-control"
-                        placeholder="State Bank of India"
-                        value="{{ bank_account.bank_name if mcc else '' }}"
-                    />
+                    <label>Bank name</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-building-columns"></i>
+                        <input
+                            name="bank_name"
+                            type="text"
+                            class="form-control"
+                            placeholder="State Bank of India"
+                            value="{{ (bank_account.bank_name or '') if mcc and bank_account else '' }}"
+                        />
+                    </div>
                 </div>
-
 
                 <div class="form-field">
-                    <label>Account Holder Name</label>
-
-                    <input
-                        name="account_holder"
-                        type="text"
-                        class="form-control"
-                        placeholder="Account holder name"
-                        value="{{ bank_account.account_holder if mcc else '' }}"
-                    />
+                    <label>Account holder</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-user"></i>
+                        <input
+                            name="account_holder"
+                            type="text"
+                            class="form-control"
+                            placeholder="Name on the account"
+                            value="{{ (bank_account.account_holder or '') if mcc and bank_account else '' }}"
+                        />
+                    </div>
                 </div>
-
 
                 <div class="form-field">
-                    <label>IFSC Code</label>
-
-                    <input
-                        name="ifsc_code"
-                        type="text"
-                        class="form-control"
-                        placeholder="SBIN0001234"
-                        value="{{ bank_account.ifsc_code if mcc else '' }}"
-                    />
+                    <label>IFSC code</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-hashtag"></i>
+                        <input
+                            name="ifsc_code"
+                            type="text"
+                            class="form-control"
+                            placeholder="SBIN0001234"
+                            value="{{ (bank_account.ifsc_code or '') if mcc and bank_account else '' }}"
+                        />
+                    </div>
                 </div>
-
 
                 <div class="form-field field-span-2">
-                    <label>Account Number</label>
-
-                    <input
-                        name="account_number"
-                        type="text"
-                        class="form-control"
-                        placeholder="Bank account number"
-                        value="{{ bank_account.account_number if mcc else '' }}"
-                    />
+                    <label>Account number</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-credit-card"></i>
+                        <input
+                            name="account_number"
+                            type="text"
+                            class="form-control"
+                            placeholder="Account number"
+                            value="{{ (bank_account.account_number or '') if mcc and bank_account else '' }}"
+                        />
+                    </div>
                 </div>
 
             </div>
@@ -1582,46 +1566,46 @@
         <!-- =====================================================
              06. DEVICE APP VERSIONS
         ====================================================== -->
-        <section class="settings-card" style="padding-bottom: 12px;">
-            <div class="section-header" style="padding: 12px 16px; margin-bottom: 0; border-bottom: 1px solid var(--border-light);">
-                <div class="section-header-left" style="gap: 8px;">
-                    <div class="section-icon" style="background: var(--primary-light); color: var(--primary); width: 28px; height: 28px; min-width: 28px; font-size: 13px;">
+        <section class="settings-card">
+            <div class="section-header">
+                <div class="section-header-left">
+                    <div class="section-icon">
                         <i class="fa-solid fa-mobile-screen-button"></i>
                     </div>
                     <div>
-                        <h3 style="font-size: 14px; margin: 0;">Items Version</h3>
-                        <p style="font-size: 11px; margin: 0; color: var(--text-faint);">Configure software items and version codes.</p>
+                        <h3>Item versions</h3>
+                        <p>App and device software versions</p>
                     </div>
                 </div>
-                <button type="button" class="btn btn-ghost btn-sm" onclick="addDeviceVersionRow()" style="color: var(--primary); border: 1px solid var(--primary-light); cursor: pointer; padding: 2px 8px; border-radius: 4px; font-size: 12px; height: 28px;">
-                    <i class="fa-solid fa-plus"></i> Add Version
+                <button type="button" class="qt-btn qt-btn--ghost" onclick="addDeviceVersionRow()">
+                    <i class="fa-solid fa-plus"></i> Add version
                 </button>
             </div>
 
-            <div id="device-versions-container" style="display: flex; flex-direction: column; gap: 8px; padding: 12px 16px;">
-                <div style="display: grid; grid-template-columns: 1fr 1fr 40px; gap: 12px; font-weight: bold; font-size: 10px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.5px; padding-bottom: 4px;">
-                    <div>Item / Application Name</div>
-                    <div>Version Code</div>
-                    <div style="text-align: center;">Action</div>
+            <div id="device-versions-container" class="device-versions">
+                <div class="device-version-head">
+                    <div>App or item</div>
+                    <div>Version</div>
+                    <div>Action</div>
                 </div>
                 
-                <div id="device-versions-rows" style="display: flex; flex-direction: column; gap: 6px;">
+                <div id="device-versions-rows" class="device-versions-rows">
                     {% if device_item_versions %}
                         {% for version in device_item_versions %}
-                        <div class="device-version-row" style="display: grid; grid-template-columns: 1fr 1fr 40px; gap: 12px; align-items: center;">
-                            <input type="text" name="item_names[]" class="form-control" placeholder="e.g. Milk Collection App" value="{{ version.item_name }}" style="height: 32px; padding: 4px 10px; font-size: 13px;" required />
-                            <input type="text" name="versions[]" class="form-control" placeholder="e.g. 1.0.2" value="{{ version.version }}" style="height: 32px; padding: 4px 10px; font-size: 13px;" required />
-                            <button type="button" class="btn btn-ghost" onclick="removeDeviceVersionRow(this)" style="color: var(--danger); padding: 4px; border: none; background: transparent; cursor: pointer; text-align: center; height: 32px; display: flex; align-items: center; justify-content: center;">
-                                <i class="fa-solid fa-trash-can" style="font-size: 13px;"></i>
+                        <div class="device-version-row">
+                            <input type="text" name="item_names[]" class="form-control" placeholder="e.g. Milk Collection App" value="{{ version.item_name }}" required />
+                            <input type="text" name="versions[]" class="form-control" placeholder="e.g. 1.0.2" value="{{ version.version }}" required />
+                            <button type="button" class="qt-icon-btn qt-icon-btn--danger" onclick="removeDeviceVersionRow(this)" aria-label="Remove version">
+                                <i class="fa-solid fa-trash-can"></i>
                             </button>
                         </div>
                         {% endfor %}
                     {% else %}
-                        <div class="device-version-row" style="display: grid; grid-template-columns: 1fr 1fr 40px; gap: 12px; align-items: center;">
-                            <input type="text" name="item_names[]" class="form-control" placeholder="e.g. Milk Collection App" value="" style="height: 32px; padding: 4px 10px; font-size: 13px;" />
-                            <input type="text" name="versions[]" class="form-control" placeholder="e.g. 1.0.2" value="" style="height: 32px; padding: 4px 10px; font-size: 13px;" />
-                            <button type="button" class="btn btn-ghost" onclick="removeDeviceVersionRow(this)" style="color: var(--danger); padding: 4px; border: none; background: transparent; cursor: pointer; text-align: center; height: 32px; display: flex; align-items: center; justify-content: center;">
-                                <i class="fa-solid fa-trash-can" style="font-size: 13px;"></i>
+                        <div class="device-version-row">
+                            <input type="text" name="item_names[]" class="form-control" placeholder="e.g. Milk Collection App" value="" />
+                            <input type="text" name="versions[]" class="form-control" placeholder="e.g. 1.0.2" value="" />
+                            <button type="button" class="qt-icon-btn qt-icon-btn--danger" onclick="removeDeviceVersionRow(this)" aria-label="Remove version">
+                                <i class="fa-solid fa-trash-can"></i>
                             </button>
                         </div>
                     {% endif %}
@@ -1656,13 +1640,15 @@
 
                 <i class="fa-solid fa-check"></i>
 
-                {{ 'Save Changes' if mcc else 'Create MCC Master' }}
+                {{ 'Save changes' if mcc else 'Create MCC' }}
 
             </button>
 
         </div>
 
     </form>
+        </div>
+    </div>
 
 </div>
 
@@ -2253,14 +2239,10 @@ window.addDeviceVersionRow = function () {
     const container = document.getElementById("device-versions-rows");
     const row = document.createElement("div");
     row.className = "device-version-row";
-    row.style.display = "grid";
-    row.style.gridTemplateColumns = "1fr 1fr 50px";
-    row.style.gap = "16px";
-    row.style.alignItems = "center";
     row.innerHTML = `
         <input type="text" name="item_names[]" class="form-control" placeholder="e.g. Milk Collection App" required />
         <input type="text" name="versions[]" class="form-control" placeholder="e.g. 1.0.2" required />
-        <button type="button" class="btn btn-ghost" onclick="removeDeviceVersionRow(this)" style="color: var(--danger); padding: 8px; border: none; background: transparent; cursor: pointer; text-align: center;">
+        <button type="button" class="qt-icon-btn qt-icon-btn--danger" onclick="removeDeviceVersionRow(this)" aria-label="Remove version">
             <i class="fa-solid fa-trash-can"></i>
         </button>
     `;

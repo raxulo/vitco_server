@@ -1,119 +1,96 @@
-<style>
-    @media (max-width: 992px) {
-        .menu-toggle {
-            display: inline-flex !important;
-            align-items: center;
-            justify-content: center;
-        }
-    }
-    @media (max-width: 768px) {
-        .topbar .top-right .badge {
-            display: none !important;
-        }
-        .top-left span {
-            font-size: 13px;
-        }
-    }
-</style>
-<!-- Topbar -->
-<header class="topbar">
+{#
+  Top bar: where you are (breadcrumb taken from the sidebar navigation) and
+  the user menu. Styles: "App shell" section of static/css/theme.css.
+#}
+{% set user = request.state.user %}
+<header class="topbar qt-topbar">
     <div class="top-left">
-        <div class="menu-toggle" id="menu-toggle" onclick="toggleSidebar()">
-            <i class="fa-solid fa-bars"></i>
-        </div>
-        <span>Welcome Back</span>
+        <button type="button" class="menu-toggle" id="menu-toggle" onclick="toggleSidebar()" aria-label="Open menu" aria-controls="sidebar">
+            <i class="fa-solid fa-bars" aria-hidden="true"></i>
+        </button>
+
+        {# The menu item whose path matches this page best (longest match wins, so
+           /mcc/edit/1 lands on the MCC item and not on a shorter one) #}
+        {% set path = request.url.path %}
+        {% set here = namespace(group=none, item=none, size=0) %}
+        {% if navigation is defined and navigation %}
+            {% for group in navigation %}
+                {% for item in group.items %}
+                    {% set m = item.match %}
+                    {% if m and (path == m or path == m ~ '/' or (m|length > 1 and path.startswith(m.rstrip('/') ~ '/'))) and m|length > here.size %}
+                        {% set here.group = group %}{% set here.item = item %}{% set here.size = m|length %}
+                    {% endif %}
+                {% endfor %}
+            {% endfor %}
+        {% endif %}
+
+        {% if here.item %}
+        <nav class="qt-crumbs {{ here.group.css_class | replace('-header', '') }}" aria-label="Breadcrumb">
+            <span class="qt-crumb-group">{{ here.group.label }}</span>
+            <i class="fa-solid fa-chevron-right qt-crumb-sep" aria-hidden="true"></i>
+            <a href="{{ here.item.href }}" class="qt-crumb-page" aria-current="page"><i class="{{ here.item.icon }}" aria-hidden="true"></i>{{ here.item.label }}</a>
+        </nav>
+        {% else %}
+        <nav class="qt-crumbs general-group" aria-label="Breadcrumb">
+            <a href="/dashboard" class="qt-crumb-page"><i class="fa-solid fa-house" aria-hidden="true"></i>Dashboard</a>
+        </nav>
+        {% endif %}
     </div>
+
     <div class="top-right">
-        {% if request.state.user %}
-            {% if request.state.user.role == 1 or request.state.user.role == '1' %}
-            <span class="badge badge-purple" title="Full System Control"><i class="fa-solid fa-crown"
-                    style="font-size:10px;"></i> Super Admin</span>
-            {% elif request.state.user.role == 2 or request.state.user.role == '2' %}
-            <span class="badge badge-blue" title="Regional Controller"><i class="fa-solid fa-user-shield"
-                    style="font-size:10px;"></i> Admin</span>
-            {% elif request.state.user.role == 3 or request.state.user.role == '3' %}
-            <span class="badge badge-gray" title="VLCC Assistant"><i class="fa-solid fa-user" style="font-size:10px;"></i>
-                Sub Admin</span>
-            {% elif request.state.user.role == 5 or request.state.user.role == '5' %}
-            <span class="badge badge-green" title="Dairy Shop Owners"><i class="fa-solid fa-store"
-                    style="font-size:10px;"></i> VLCC</span>
-            {% elif request.state.user.role == 4 or request.state.user.role == '4' %}
-            <span class="badge badge-orange" title="MCC Center"><i class="fa-solid fa-sitemap" style="font-size:10px;"></i>
-                MCC</span>
-            {% else %}
-            <span class="badge badge-gray" title="User Access"><i class="fa-solid fa-user" style="font-size:10px;"></i>
-                User</span>
-            {% endif %}
-            <span class="badge badge-active"><i class="fa-solid fa-circle" style="font-size:6px;"></i>
-                Active</span>
-
-            <!-- User Profile Dropdown -->
-            <div class="user-dropdown-container"
-                style="position: relative; display: inline-flex; align-items: center; margin-left: 16px;">
-                <div onclick="toggleProfileDropdown()"
-                    style="display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 4px 8px; border-radius: 20px; transition: background 0.2s;"
-                    onmouseover="this.style.background='rgba(0,0,0,0.03)'" onmouseout="this.style.background='transparent'">
-                    <div
-                        style="position: relative; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08); border: 2px solid white; overflow: hidden;">
-                        <span
-                            style="width: 100%; height: 100%; background: linear-gradient(135deg, #059669, #10b981); color: white; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px;">
-                            {{ (request.state.user.name or 'U')[0]|upper }}
-                        </span>
-                        {# Stable avatar URL: always the user's current photo, even if the login token holds an old one.
-                           No photo -> 404 -> the image hides itself and the initial above shows. #}
-                        <img src="/api/v1/media/avatar/{{ request.state.user.id }}"
-                            onerror="this.remove()"
-                            style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" alt="Profile">
-                    </div>
-                    <span
-                        style="font-weight: 600; font-size: 14px; color: #1e293b; display: flex; align-items: center; gap: 4px;">
-                        {{ request.state.user.name or 'Account' }}
-                        <i class="fa-solid fa-chevron-down" style="font-size: 10px; color: #64748b;"></i>
+        {% if user %}
+            {% set role_labels = {1: 'Super Admin', 2: 'Admin', 3: 'Sub Admin', 4: 'MCC', 5: 'VLCC', 6: 'Farmer', 7: 'VLCC farmer', 8: 'Support'} %}
+            {% set role_id = user.role|int if (user.role|string).isdigit() else 0 %}
+            <div class="qt-user">
+                <button type="button" class="qt-user-btn" id="profile-menu-button" onclick="toggleProfileDropdown()"
+                        aria-haspopup="menu" aria-expanded="false" aria-controls="profile-dropdown-menu">
+                    <span class="qt-user-avatar">
+                        {{ (user.name or 'U')[0]|upper }}
+                        {# Stable avatar URL: always the user's current photo. No photo -> 404 -> the image removes itself and the initial shows #}
+                        <img src="/api/v1/media/avatar/{{ user.id }}" onerror="this.remove()" alt="">
                     </span>
-                </div>
+                    <span class="qt-user-text">
+                        <span class="qt-user-name">{{ user.name or 'Account' }}</span>
+                        <span class="qt-user-role">{{ role_labels.get(role_id, 'User') }}</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                </button>
 
-                <!-- Dropdown Menu -->
-                <div id="profile-dropdown-menu"
-                    style="display: none; position: absolute; top: 110%; right: 0; background: white; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05); min-width: 150px; z-index: 1000; overflow: hidden; animation: fadeIn 0.15s ease-out;">
-                    <a href="/profile"
-                        style="display: flex; align-items: center; gap: 10px; padding: 10px 16px; font-size: 13px; font-weight: 600; color: #475569; text-decoration: none; border-bottom: 1px solid #f1f5f9; transition: background 0.2s;"
-                        onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='white'">
-                        <i class="fa-solid fa-user-circle" style="color: #64748b;"></i> Profile
-                    </a>
-                    <a href="/logout"
-                        style="display: flex; align-items: center; gap: 10px; padding: 10px 16px; font-size: 13px; font-weight: 600; color: #ef4444; text-decoration: none; transition: background 0.2s;"
-                        onmouseover="this.style.background='#fef2f2'" onmouseout="this.style.background='white'">
-                        <i class="fa-solid fa-right-from-bracket"></i> Logout
-                    </a>
+                <div class="qt-user-menu" id="profile-dropdown-menu" role="menu" aria-labelledby="profile-menu-button" hidden>
+                    <a href="/profile" role="menuitem"><i class="fa-solid fa-circle-user" aria-hidden="true"></i>Profile</a>
+                    <hr>
+                    <a href="/logout" role="menuitem" class="is-danger"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>Logout</a>
                 </div>
             </div>
         {% else %}
-            <!-- Unauthenticated Visitor Guest Login Link -->
-            <div style="display: flex; align-items: center; gap: 10px;">
-                <a href="/login" style="background: linear-gradient(135deg, #059669 0%, #10b981 100%); color: white; padding: 7px 18px; border-radius: 20px; text-decoration: none; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.25);">
-                    <i class="fa-solid fa-right-to-bracket"></i> Login / Sign In
-                </a>
-            </div>
+            <a href="/login" class="qt-btn qt-btn--primary"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Log in</a>
         {% endif %}
     </div>
 </header>
 
 <script>
-    function toggleProfileDropdown() {
+    // Profile menu: the button toggles it; a click outside or Esc closes it
+    function toggleProfileDropdown(force) {
         var menu = document.getElementById("profile-dropdown-menu");
-        if (menu.style.display === "none" || menu.style.display === "") {
-            menu.style.display = "block";
-        } else {
-            menu.style.display = "none";
+        var button = document.getElementById("profile-menu-button");
+        if (!menu || !button) return;
+        var open = typeof force === "boolean" ? force : menu.hidden;
+        menu.hidden = !open;
+        button.setAttribute("aria-expanded", String(open));
+        if (open) {
+            var first = menu.querySelector("a");
+            if (first) first.focus();
         }
     }
     window.addEventListener("click", function (event) {
-        var container = document.querySelector(".user-dropdown-container");
-        if (container && !container.contains(event.target)) {
-            var menu = document.getElementById("profile-dropdown-menu");
-            if (menu) {
-                menu.style.display = "none";
-            }
+        var container = document.querySelector(".qt-user");
+        if (container && !container.contains(event.target)) toggleProfileDropdown(false);
+    });
+    document.addEventListener("keydown", function (event) {
+        var menu = document.getElementById("profile-dropdown-menu");
+        if (event.key === "Escape" && menu && !menu.hidden) {
+            toggleProfileDropdown(false);
+            document.getElementById("profile-menu-button").focus();
         }
     });
 </script>

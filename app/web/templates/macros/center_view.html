@@ -1,0 +1,11 @@
+{# Labels shared by the MCC and VLCC profile pages. Layout and styling come from macros/ui.html. #}
+
+{# Labels match the options in the MCC and VLCC create/edit forms #}
+{% set analyzer_labels = {0: "UITRA", 1: "ECO BOND", 2: "ULTRA PRO", 3: "ESSAE", 4: "LACTO SCANE", 5: "LACTOSURE EKO"} %}
+{% set mode_labels = {0: "Manual", 1: "Automatic"} %}
+{% set unit_labels = {0: "Litres", 1: "Kilograms"} %}
+{% set cattle_labels = {0: "Cow / Buffalo", 1: "Mixed"} %}
+
+{% macro label(labels, value) -%}
+{{ labels.get(value|int, '—') if value is not none else '—' }}
+{%- endmacro %}

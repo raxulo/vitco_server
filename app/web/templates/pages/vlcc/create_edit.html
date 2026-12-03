@@ -6,45 +6,24 @@
 
 {% block content %}
 
-<div class="animate-fadeIn mcc-page">
+{% import "macros/ui.html" as ui %}
+<div class="animate-fadeIn mcc-page qt-page">
 
     <!-- =========================================================
          PAGE HEADER
     ========================================================== -->
-    <div class="page-header">
-        <div class="page-header-content">
-
-            <div class="page-header-icon">
-                <i class="fa-solid {{ 'fa-pen-to-square' if vlcc else 'fa-building-ngo' }}"></i>
-            </div>
-
-            <div>
-                <h2 class="page-title">
-                    {{ 'Edit VLCC Master' if vlcc else 'Create VLCC Master' }}
-                </h2>
-
-                <p class="page-subtitle">
-                    {{ 
-                        'Update village collection center profile, operational settings and permissions.'
-                        if vlcc
-                        else
-                        'Configure a new Village Level Milk Collection Center (VLCC).'
-                    }}
-                </p>
-            </div>
-
-        </div>
-
-        <a href="/vlcc/" class="btn btn-ghost">
-            <i class="fa-solid fa-arrow-left"></i>
-            Back to VLCC Master
-        </a>
-    </div>
+    {% call ui.page_header('Editing VLCC' if vlcc else 'Village level collection center', vlcc.name if vlcc else 'New VLCC', back_url='/vlcc/', back_label='Back to list') %}{% endcall %}
 
 
     <!-- =========================================================
          FORM CONTAINER (HTMX TARGET)
     ========================================================== -->
+    <!-- =========================================================
+         TWO-COLUMN LAYOUT: section menu (built by js/theme.js) + form
+    ========================================================== -->
+    <div class="qt-form-layout">
+        <nav class="qt-form-nav" aria-label="Form sections" data-qt-form-nav></nav>
+        <div class="qt-form-main">
     <div id="vlcc-form-container">
         <!-- =========================================================
              ERROR
@@ -87,20 +66,20 @@
                     </div>
 
                     <div>
-                        <h3>VLCC Profile</h3>
-                        <p>Basic identity and registration information.</p>
+                        <h3>VLCC profile</h3>
+                        <p>Login details and how this center is set up</p>
                     </div>
                 </div>
 
                 {% if vlcc %}
-                <span class="status-pill success">
-                    <i class="fa-solid fa-circle"></i>
-                    Existing VLCC
+                <span class="status-pill neutral">
+                    <i class="fa-solid fa-pen"></i>
+                    Editing
                 </span>
                 {% else %}
                 <span class="status-pill neutral">
                     <i class="fa-solid fa-plus"></i>
-                    New Registration
+                    New registration
                 </span>
                 {% endif %}
 
@@ -112,7 +91,7 @@
                 <!-- VLCC CODE -->
                 <div class="form-field">
                     <label>
-                        VLCC Code
+                        VLCC code
                         <span class="required">*</span>
                     </label>
 
@@ -158,7 +137,7 @@
                 <!-- UIC CODE -->
                 <div class="form-field">
                     <label>
-                        UIC Code
+                        UIC code
                         <span class="required">*</span>
                     </label>
 
@@ -195,7 +174,7 @@
                 <!-- NAME -->
                 <div class="form-field">
                     <label>
-                        VLCC Center Name
+                        Name
                         <span class="required">*</span>
                     </label>
 
@@ -207,7 +186,7 @@
                             type="text"
                             name="name"
                             class="form-control"
-                            placeholder="VLCC Collection Center"
+                            placeholder="Center name"
                             value="{{ vlcc.name if vlcc else '' }}"
                             required
                         />
@@ -218,7 +197,7 @@
                 <!-- CONTACT PERSON -->
                 <div class="form-field">
                     <label>
-                        Contact Person
+                        Contact person
                     </label>
 
                     <div class="input-wrapper">
@@ -228,7 +207,7 @@
                             type="text"
                             name="contact_person"
                             class="form-control"
-                            placeholder="Authorized Representative Name"
+                            placeholder="Person in charge"
                             value="{{ vlcc.contact_person if vlcc else '' }}"
                         />
                     </div>
@@ -238,7 +217,7 @@
                 <!-- MOBILE -->
                 <div class="form-field">
                     <label>
-                        Registered Mobile
+                        Mobile
                         <span class="required">*</span>
                     </label>
 
@@ -266,7 +245,7 @@
                 <!-- EMAIL -->
                 <div class="form-field">
                     <label>
-                        Registered Email
+                        Email
                         <span class="required">*</span>
                     </label>
 
@@ -289,7 +268,7 @@
                 <!-- PASSWORD -->
                 <div class="form-field">
                     <label>
-                        VLCC Password
+                        Password
                         {% if not vlcc %}
                         <span class="required">*</span>
                         {% endif %}
@@ -328,7 +307,7 @@
                 <!-- ROUTE CODE -->
                 <div class="form-field">
                     <label>
-                        Route Assignment
+                        Route
                     </label>
 
                     <div class="input-wrapper">
@@ -353,7 +332,7 @@
 
                 <!-- ENTRY MODE -->
                 <div class="form-field vlcc-standard-field">
-                    <label>Measurement Mode</label>
+                    <label>Entry mode</label>
                     <div class="input-wrapper">
                         <i class="fa-solid fa-keyboard"></i>
                         <select name="entry_mode" class="form-control">
@@ -366,7 +345,7 @@
 
                 <!-- SOC PERCENTAGE -->
                 <div class="form-field">
-                    <label>SOC Percentage (%)</label>
+                    <label>SOC (%)</label>
                     <div class="input-wrapper">
                         <i class="fa-solid fa-percent"></i>
                         <input
@@ -384,7 +363,7 @@
 
                 <!-- FARMER ENABLED -->
                 <div class="form-field vlcc-standard-field">
-                    <label>Farmer Module Access</label>
+                    <label>Farmer module</label>
                     <div class="input-wrapper">
                         <i class="fa-solid fa-users-gear"></i>
                         <select name="farmer_enabled" class="form-control">
@@ -397,7 +376,7 @@
 
                 <!-- ACTIVE STATUS -->
                 <div class="form-field">
-                    <label>Account Status</label>
+                    <label>Account status</label>
                     <div class="input-wrapper">
                         <i class="fa-solid fa-toggle-on"></i>
                         <select name="is_active" class="form-control">
@@ -410,7 +389,7 @@
 
                 <!-- Assigned Chart Rank -->
                 <div class="form-field">
-                    <label>Assigned Chart Rank <span class="required">*</span></label>
+                    <label>Chart rank <span class="required">*</span></label>
                     <div class="input-wrapper">
                         <i class="fa-solid fa-list-ol"></i>
                         <select name="assigned_chart_rank" class="form-control" required>
@@ -426,7 +405,7 @@
 
                 <!-- VLCC TYPE -->
                 <div class="form-field">
-                    <label>VLCC Type</label>
+                    <label>VLCC type</label>
                     <div class="input-wrapper">
                         <i class="fa-solid fa-shapes"></i>
                         <select
@@ -444,7 +423,7 @@
 
                 <!-- PROFILE IMAGE -->
                 <div class="form-field full-width">
-                    <label>Profile Avatar / Seal Image</label>
+                    <label>Photo or seal</label>
 
                     <div class="file-uploader">
                         <input
@@ -512,8 +491,8 @@
                     </div>
 
                     <div>
-                        <h3>Registered Address Details</h3>
-                        <p>Verify official corporate billing address.</p>
+                        <h3>Address</h3>
+                        <p>Where the center is</p>
                     </div>
                 </div>
 
@@ -524,7 +503,7 @@
 
                 <!-- ADDRESS LINE -->
                 <div class="form-field full-width">
-                    <label>Street Address Line</label>
+                    <label>Street</label>
 
                     <div class="input-wrapper">
                         <i class="fa-solid fa-route"></i>
@@ -533,7 +512,7 @@
                             name="line"
                             type="text"
                             class="form-control"
-                            placeholder="Registered address line"
+                            placeholder="House, street, village"
                             value="{{ address.line if vlcc and address and address.line else '' }}"
                         />
                     </div>
@@ -578,7 +557,7 @@
 
                 <!-- PINCODE -->
                 <div class="form-field">
-                    <label>Area Pincode</label>
+                    <label>Pincode</label>
 
                     <div class="input-wrapper">
                         <i class="fa-solid fa-location-pin"></i>
@@ -612,8 +591,8 @@
                     </div>
 
                     <div>
-                        <h3>Settlement Bank Details</h3>
-                        <p>Settlement options for vendor collections.</p>
+                        <h3>Bank account</h3>
+                        <p>Where milk payments are sent</p>
                     </div>
 
                 </div>
@@ -624,58 +603,73 @@
             <div class="form-grid">
 
                 <div class="form-field">
-                    <label>Bank Institution Name</label>
-                    <input
-                        name="bank_name"
-                        type="text"
-                        class="form-control"
-                        placeholder="State Bank of India"
-                        value="{{ bank_account.bank_name if vlcc else '' }}"
-                    />
+                    <label>Bank name</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-building-columns"></i>
+                        <input
+                            name="bank_name"
+                            type="text"
+                            class="form-control"
+                            placeholder="State Bank of India"
+                            value="{{ (bank_account.bank_name or '') if vlcc and bank_account else '' }}"
+                        />
+                    </div>
                 </div>
 
                 <div class="form-field">
-                    <label>Account Holder Name</label>
-                    <input
-                        name="account_holder"
-                        type="text"
-                        class="form-control"
-                        placeholder="Account holder name"
-                        value="{{ bank_account.account_holder if vlcc else '' }}"
-                    />
+                    <label>Account holder</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-user"></i>
+                        <input
+                            name="account_holder"
+                            type="text"
+                            class="form-control"
+                            placeholder="Name on the account"
+                            value="{{ (bank_account.account_holder or '') if vlcc and bank_account else '' }}"
+                        />
+                    </div>
                 </div>
 
                 <div class="form-field">
-                    <label>IFSC Branch Code</label>
-                    <input
-                        name="ifsc_code"
-                        type="text"
-                        class="form-control"
-                        placeholder="SBIN0001234"
-                        value="{{ bank_account.ifsc_code if vlcc else '' }}"
-                    />
+                    <label>IFSC code</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-hashtag"></i>
+                        <input
+                            name="ifsc_code"
+                            type="text"
+                            class="form-control"
+                            placeholder="SBIN0001234"
+                            value="{{ (bank_account.ifsc_code or '') if vlcc and bank_account else '' }}"
+                        />
+                    </div>
                 </div>
 
                 <div class="form-field">
-                    <label>Bank Account Number</label>
-                    <input
-                        name="account_number"
-                        type="text"
-                        class="form-control"
-                        placeholder="Bank account number"
-                        value="{{ bank_account.account_number if vlcc else '' }}"
-                    />
+                    <label>Account number</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-credit-card"></i>
+                        <input
+                            name="account_number"
+                            type="text"
+                            class="form-control"
+                            placeholder="Account number"
+                            value="{{ (bank_account.account_number or '') if vlcc and bank_account else '' }}"
+                        />
+                    </div>
                 </div>
 
                 <div class="form-field full-width">
-                    <label>Merchant UPI ID (Optional)</label>
-                    <input
-                        name="upi_id"
-                        type="text"
-                        class="form-control"
-                        placeholder="merchant@upi"
-                        value="{{ bank_account.upi_id if vlcc else '' }}"
-                    />
+                    <label>UPI ID</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-at"></i>
+                        <input
+                            name="upi_id"
+                            type="text"
+                            class="form-control"
+                            placeholder="name@upi"
+                            value="{{ (bank_account.upi_id or '') if vlcc and bank_account else '' }}"
+                        />
+                    </div>
                 </div>
 
             </div>
@@ -697,8 +691,8 @@
                     </div>
 
                     <div>
-                        <h3>Hardware Configurations</h3>
-                        <p>Establish default settings for weighing machines and analyzers.</p>
+                        <h3>Hardware</h3>
+                        <p>Analyzer, weighing machine and printer defaults</p>
                     </div>
 
                 </div>
@@ -710,7 +704,7 @@
 
                 <!-- ANALYZER TYPE -->
                 <div class="form-field">
-                    <label>Analyzer Type</label>
+                    <label>Analyzer type</label>
 
                     <select name="analyzer_type" class="form-control">
                         <option value="0" {{ 'selected' if vlcc and setting and setting.analyzer_type == 0 else '' }}>UITRA</option>
@@ -725,7 +719,7 @@
 
                 <!-- ANALYZER MODE -->
                 <div class="form-field">
-                    <label>Analyzer Collection Mode</label>
+                    <label>Analyzer mode</label>
 
                     <select name="analyzer_collection_mode" class="form-control">
                         <option value="0" {{ 'selected' if vlcc and setting and setting.analyzer_collection_mode == 0 else '' }}>Manual</option>
@@ -736,7 +730,7 @@
 
                 <!-- MEASUREMENT UNIT -->
                 <div class="form-field">
-                    <label>Measurement Weight Unit</label>
+                    <label>Measurement unit</label>
 
                     <select name="weight_unit" class="form-control">
                         <option value="0" {{ 'selected' if vlcc and setting and setting.weight_unit|int == 0 else '' }}>Litres (Ltr)</option>
@@ -747,7 +741,7 @@
 
                 <!-- WEIGHT MODE -->
                 <div class="form-field">
-                    <label>Weighing Machine Mode</label>
+                    <label>Weighing mode</label>
 
                     <select name="weight_collection_mode" class="form-control">
                         <option value="0" {{ 'selected' if vlcc and setting and setting.weight_collection_mode == 0 else '' }}>Manual</option>
@@ -758,7 +752,7 @@
 
                 <!-- AUTO TARE -->
                 <div class="form-field">
-                    <label>Auto Tare Status</label>
+                    <label>Auto tare</label>
 
                     <select name="auto_tare_enabled" class="form-control">
                         <option value="false" {{ 'selected' if vlcc and setting and not setting.auto_tare_enabled else '' }}>Disabled</option>
@@ -769,7 +763,7 @@
 
                 <!-- RECEIPT SIZE -->
                 <div class="form-field">
-                    <label>Slip Printer Receipt Size</label>
+                    <label>Slip size</label>
                     <select name="receipt_size" class="form-control">
                         <option value="0" {{ 'selected' if vlcc and setting and setting.receipt_size == 0 else '' }}>Small</option>
                         <option value="1" {{ 'selected' if vlcc and setting and setting.receipt_size == 1 else '' }}>Medium</option>
@@ -780,7 +774,7 @@
 
                 <!-- PRINTER TYPE -->
                 <div class="form-field">
-                    <label>Printer Type</label>
+                    <label>Printer type</label>
                     <select name="printer_type" class="form-control">
                         <option value="0" {{ 'selected' if vlcc and setting and setting.printer_type == 0 else '' }}>THERMAL</option>
                         <option value="1" {{ 'selected' if vlcc and setting and setting.printer_type == 1 else '' }}>DOTMATRIX</option>
@@ -792,7 +786,7 @@
 
                 <!-- PRINTER ENABLED -->
                 <div class="form-field">
-                    <label>Printer Default Status</label>
+                    <label>Print by default</label>
                     <select name="printer_enabled" class="form-control">
                         <option value="false" {{ 'selected' if vlcc and setting and not setting.printer_enabled else '' }}>Disabled</option>
                         <option value="true" {{ 'selected' if vlcc and setting and setting.printer_enabled else '' }}>Enabled</option>
@@ -818,8 +812,8 @@
                     </div>
 
                     <div>
-                        <h3>Collection Shifts & Limits</h3>
-                        <p>Define shift timings, rate charts, and edit permissions.</p>
+                        <h3>Shifts and permissions</h3>
+                        <p>Collection windows and what operators can change</p>
                     </div>
 
                 </div>
@@ -831,7 +825,7 @@
 
                 <!-- MORNING SHIFT -->
                 <div class="form-field">
-                    <label>Morning Collection Start</label>
+                    <label>Morning start</label>
                     <input
                         name="morning_collection_start"
                         type="time"
@@ -841,7 +835,7 @@
                 </div>
 
                 <div class="form-field">
-                    <label>Morning Collection End</label>
+                    <label>Morning end</label>
                     <input
                         name="morning_collection_end"
                         type="time"
@@ -853,7 +847,7 @@
 
                 <!-- EVENING SHIFT -->
                 <div class="form-field">
-                    <label>Evening Collection Start</label>
+                    <label>Evening start</label>
                     <input
                         name="evening_collection_start"
                         type="time"
@@ -863,7 +857,7 @@
                 </div>
 
                 <div class="form-field">
-                    <label>Evening Collection End</label>
+                    <label>Evening end</label>
                     <input
                         name="evening_collection_end"
                         type="time"
@@ -875,7 +869,7 @@
 
                 <!-- PERMISSIONS -->
                 <div class="form-field">
-                    <label>Device Settings Modification</label>
+                    <label>Edit settings</label>
                     <select name="settings_edit_enabled" class="permission-select">
                         <option value="false" {{ 'selected' if vlcc and setting and not setting.settings_edit_enabled else '' }}>Disabled</option>
                         <option value="true" {{ 'selected' if vlcc and setting and setting.settings_edit_enabled else '' }}>Enabled</option>
@@ -883,7 +877,7 @@
                 </div>
 
                 <div class="form-field">
-                    <label>Edit Local Rate Charts</label>
+                    <label>Edit rate charts</label>
                     <select name="rate_chart_edit_enabled" class="permission-select">
                         <option value="false" {{ 'selected' if vlcc and setting and not setting.rate_chart_edit_enabled else '' }}>Disabled</option>
                         <option value="true" {{ 'selected' if vlcc and setting and setting.rate_chart_edit_enabled else '' }}>Enabled</option>
@@ -891,7 +885,7 @@
                 </div>
 
                 <div class="form-field">
-                    <label>Item & Unit Masters Permission</label>
+                    <label>Item and unit masters</label>
                     <select name="master_enabled" class="permission-select">
                         <option value="false" {{ 'selected' if vlcc and setting and not setting.master_enabled else '' }}>Disabled</option>
                         <option value="true" {{ 'selected' if vlcc and setting and setting.master_enabled else '' }}>Enabled</option>
@@ -899,7 +893,7 @@
                 </div>
 
                 <div class="form-field">
-                    <label>Collection Date &amp; Time Edit Permission</label>
+                    <label>Edit collection time</label>
                     <select name="datetime_edit_enabled" class="permission-select">
                         <option value="false" {{ 'selected' if vlcc and setting and not setting.datetime_edit_enabled else '' }}>Disabled</option>
                         <option value="true" {{ 'selected' if vlcc and setting and setting.datetime_edit_enabled else '' }}>Enabled</option>
@@ -907,7 +901,7 @@
                 </div>
 
                 <div class="form-field">
-                    <label>Max Rate Charts count</label>
+                    <label>Max rate charts</label>
                     <input
                         name="max_rate_chart_count"
                         type="number"
@@ -917,7 +911,7 @@
                 </div>
 
                 <div class="form-field">
-                    <label>Cattle Type Allowance</label>
+                    <label>Cattle type</label>
                     <select name="cattle_type" class="form-control">
                         <option value="0" {{ 'selected' if vlcc and setting and setting.cattle_type == 0 else '' }}>Cow / Buffalo</option>
                         <option value="1" {{ 'selected' if vlcc and setting and setting.cattle_type == 1 else '' }}>Mixed</option>
@@ -940,8 +934,8 @@
                         <i class="fa-solid fa-chart-line"></i>
                     </div>
                     <div>
-                        <h3>FAT / SNF Limits</h3>
-                        <p>Define acceptable milk quality ranges.</p>
+                        <h3>Fat and SNF limits</h3>
+                        <p>Accepted milk quality range</p>
                     </div>
                 </div>
             </div>
@@ -950,15 +944,15 @@
             <div id="cow-limits" class="limit-panel cow-panel">
                 <div class="limit-panel-header">
                     <div>
-                        <strong>Cow Limits</strong>
-                        <span>Quality range for cow milk.</span>
+                        <strong>Cow milk</strong>
+                        <span>Accepted range for cow milk</span>
                     </div>
                     <i class="fa-solid fa-cow"></i>
                 </div>
 
                 <div class="form-grid four">
                     <div class="form-field">
-                        <label>Minimum FAT</label>
+                        <label>Min fat</label>
                         <input
                             id="cow-min-fat"
                             name="cow_min_fat"
@@ -972,7 +966,7 @@
                         />
                     </div>
                     <div class="form-field">
-                        <label>Maximum FAT</label>
+                        <label>Max fat</label>
                         <input
                             id="cow-max-fat"
                             name="cow_max_fat"
@@ -986,7 +980,7 @@
                         />
                     </div>
                     <div class="form-field">
-                        <label>Minimum SNF</label>
+                        <label>Min SNF</label>
                         <input
                             id="cow-min-snf"
                             name="cow_min_snf"
@@ -1000,7 +994,7 @@
                         />
                     </div>
                     <div class="form-field">
-                        <label>Maximum SNF</label>
+                        <label>Max SNF</label>
                         <input
                             id="cow-max-snf"
                             name="cow_max_snf"
@@ -1020,15 +1014,15 @@
             <div id="buffalo-limits" class="limit-panel buffalo-panel" style="margin-top: 24px;">
                 <div class="limit-panel-header">
                     <div>
-                        <strong>Buffalo Limits</strong>
-                        <span>Quality range for buffalo milk.</span>
+                        <strong>Buffalo milk</strong>
+                        <span>Accepted range for buffalo milk</span>
                     </div>
                     <i class="fa-solid fa-cow"></i>
                 </div>
 
                 <div class="form-grid four">
                     <div class="form-field">
-                        <label>Minimum FAT</label>
+                        <label>Min fat</label>
                         <input
                             id="buffalo-min-fat"
                             name="buffalo_min_fat"
@@ -1044,7 +1038,7 @@
                         />
                     </div>
                     <div class="form-field">
-                        <label>Maximum FAT</label>
+                        <label>Max fat</label>
                         <input
                             id="buffalo-max-fat"
                             name="buffalo_max_fat"
@@ -1058,7 +1052,7 @@
                         />
                     </div>
                     <div class="form-field">
-                        <label>Minimum SNF</label>
+                        <label>Min SNF</label>
                         <input
                             id="buffalo-min-snf"
                             name="buffalo_min_snf"
@@ -1072,7 +1066,7 @@
                         />
                     </div>
                     <div class="form-field">
-                        <label>Maximum SNF</label>
+                        <label>Max SNF</label>
                         <input
                             id="buffalo-max-snf"
                             name="buffalo_max_snf"
@@ -1096,42 +1090,42 @@
         <section id="section-items-version" class="settings-card vlcc-standard-section">
             <div class="section-header">
                 <div class="section-header-left">
-                    <div class="section-icon" style="background: var(--primary-light); color: var(--primary);">
+                    <div class="section-icon">
                         <i class="fa-solid fa-mobile-screen-button"></i>
                     </div>
                     <div>
-                        <h3>Items Version</h3>
-                        <p>Configure dynamic software items and version codes for this center.</p>
+                        <h3>Item versions</h3>
+                        <p>App and device software versions</p>
                     </div>
                 </div>
-                <button type="button" class="btn btn-ghost btn-sm" onclick="addDeviceVersionRow()" style="color: var(--primary); border: 1px solid var(--primary-light); cursor: pointer; padding: 4px 8px; border-radius: 4px;">
-                    <i class="fa-solid fa-plus"></i> Add Version
+                <button type="button" class="qt-btn qt-btn--ghost" onclick="addDeviceVersionRow()">
+                    <i class="fa-solid fa-plus"></i> Add version
                 </button>
             </div>
 
-            <div id="device-versions-container" style="display: flex; flex-direction: column; gap: 12px; padding: 20px 24px;">
-                <div style="display: grid; grid-template-columns: 1fr 1fr 50px; gap: 16px; font-weight: bold; font-size: 11px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.5px;">
-                    <div>Item / Application Name</div>
-                    <div>Version Code</div>
-                    <div style="text-align: center;">Action</div>
+            <div id="device-versions-container" class="device-versions">
+                <div class="device-version-head">
+                    <div>App or item</div>
+                    <div>Version</div>
+                    <div>Action</div>
                 </div>
                 
-                <div id="device-versions-rows" style="display: flex; flex-direction: column; gap: 10px;">
+                <div id="device-versions-rows" class="device-versions-rows">
                     {% if device_item_versions %}
                         {% for version in device_item_versions %}
-                        <div class="device-version-row" style="display: grid; grid-template-columns: 1fr 1fr 50px; gap: 16px; align-items: center;">
+                        <div class="device-version-row">
                             <input type="text" name="item_names[]" class="form-control" placeholder="e.g. Milk Collection App" value="{{ version.item_name }}" required />
                             <input type="text" name="versions[]" class="form-control" placeholder="e.g. 1.0.2" value="{{ version.version }}" required />
-                            <button type="button" class="btn btn-ghost" onclick="removeDeviceVersionRow(this)" style="color: var(--danger); padding: 8px; border: none; background: transparent; cursor: pointer; text-align: center;">
+                            <button type="button" class="qt-icon-btn qt-icon-btn--danger" onclick="removeDeviceVersionRow(this)" aria-label="Remove version">
                                 <i class="fa-solid fa-trash-can"></i>
                             </button>
                         </div>
                         {% endfor %}
                     {% else %}
-                        <div class="device-version-row" style="display: grid; grid-template-columns: 1fr 1fr 50px; gap: 16px; align-items: center;">
+                        <div class="device-version-row">
                             <input type="text" name="item_names[]" class="form-control" placeholder="e.g. Milk Collection App" value="" />
                             <input type="text" name="versions[]" class="form-control" placeholder="e.g. 1.0.2" value="" />
-                            <button type="button" class="btn btn-ghost" onclick="removeDeviceVersionRow(this)" style="color: var(--danger); padding: 8px; border: none; background: transparent; cursor: pointer; text-align: center;">
+                            <button type="button" class="qt-icon-btn qt-icon-btn--danger" onclick="removeDeviceVersionRow(this)" aria-label="Remove version">
                                 <i class="fa-solid fa-trash-can"></i>
                             </button>
                         </div>
@@ -1144,7 +1138,12 @@
              SUBMIT ACTIONS
         ====================================================== -->
         <div class="form-actions">
-            
+
+            <a href="/vlcc/" class="btn btn-ghost">
+                <i class="fa-solid fa-xmark"></i>
+                Cancel
+            </a>
+
             <button
                 id="vlccSubmitBtn"
                 type="submit"
@@ -1155,15 +1154,16 @@
                 {% endif %}
             >
                 <i class="fa-solid fa-check"></i>
-                {{ 'Save Changes' if vlcc else 'Create VLCC Master' }}
+                {{ 'Save changes' if vlcc else 'Create VLCC' }}
             </button>
 
-            <a href="/vlcc/" class="btn btn-ghost">Cancel</a>
 
         </div>
 
     </form>
 </div>
+        </div>
+    </div>
 
 </div>
 
@@ -1236,14 +1236,10 @@
         const container = document.getElementById("device-versions-rows");
         const row = document.createElement("div");
         row.className = "device-version-row";
-        row.style.display = "grid";
-        row.style.gridTemplateColumns = "1fr 1fr 50px";
-        row.style.gap = "16px";
-        row.style.alignItems = "center";
         row.innerHTML = `
             <input type="text" name="item_names[]" class="form-control" placeholder="e.g. Milk Collection App" required />
             <input type="text" name="versions[]" class="form-control" placeholder="e.g. 1.0.2" required />
-            <button type="button" class="btn btn-ghost" onclick="removeDeviceVersionRow(this)" style="color: var(--danger); padding: 8px; border: none; background: transparent; cursor: pointer; text-align: center;">
+            <button type="button" class="qt-icon-btn qt-icon-btn--danger" onclick="removeDeviceVersionRow(this)" aria-label="Remove version">
                 <i class="fa-solid fa-trash-can"></i>
             </button>
         `;

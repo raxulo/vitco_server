@@ -3,214 +3,79 @@
 {% block title %}VLCC Master - VITCO{% endblock %}
 
 {% block content %}
-<div class="mcc-container animate-fadeIn">
+{% import "macros/ui.html" as ui %}
+{% from "components/pagination.html" import pager %}
 
-    <!-- =========================================================
-         PAGE HEADER
-    ========================================================== -->
-    <div class="mcc-header">
-        <div class="mcc-header-title">
-            <div class="header-icon-box" style="background: var(--primary-soft, #eef2ff); color: var(--primary);">
-                <i class="fa-solid fa-building-ngo"></i>
-            </div>
-            <div>
-                <h2>VLCC Masters</h2>
-                <p>Manage, monitor and configure all VLCCs</p>
-            </div>
-        </div>
-        <div class="mcc-header-actions" style="display: flex; gap: 8px; align-items: center;">
-            <button type="button" class="btn-action-secondary" onclick="openExcelExchangeModal('vlccs', 'export')" style="background: white; border: 1px solid #cbd5e1; color: #334155; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                <i class="fa-solid fa-file-excel" style="color: #059669;"></i> Export
-            </button>
-            {% if current_user and current_user.role|int in (1, 2, 3) %}
-            <button type="button" class="btn-action-secondary" onclick="openExcelExchangeModal('vlccs', 'import')" style="background: white; border: 1px solid #cbd5e1; color: #334155; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                <i class="fa-solid fa-file-arrow-up" style="color: #2563eb;"></i> Import
-            </button>
-            {% endif %}
-            {# A VLCC never creates another VLCC (Role: VLCC=5, FARMER=6) #}
-            {% if current_user and current_user.role|int not in (5, 6) %}
-            <a href="/vlcc/create" class="btn-action-primary">
-                <i class="fa-solid fa-plus"></i> New VLCC
-            </a>
-            {% endif %}
-        </div>
-    </div>
+<div class="qt-page animate-fadeIn">
 
-    <!-- =========================================================
-         SEARCH & FILTER BAR
-    ========================================================== -->
-    <div class="filter-card">
-        <form method="GET" action="/vlcc" class="filter-form">
-            <div class="search-input-wrapper">
-                <i class="fa-solid fa-magnifying-glass search-icon"></i>
-                <input
-                    type="search"
-                    name="search"
-                    class="filter-search-control"
-                    placeholder="Search name, code or creator..."
-                    title="Search by VLCC name, VLCC / UIC code or created by"
-                    value="{{ search or '' }}"
-                    autocomplete="off"
-                >
-            </div>
-            {% include "partials/filters/manager_selects.html" %}
-            <div class="filter-actions">
-                <button type="submit" class="btn-filter-submit">
-                    <i class="fa-solid fa-filter"></i> Apply Filter
-                </button>
-                {% if search or filters.active %}
-                <a href="/vlcc" class="btn-filter-clear">
-                    <i class="fa-solid fa-circle-xmark"></i> Clear
-                </a>
-                {% endif %}
-            </div>
-        </form>
-    </div>
+    {% call ui.page_header('Village level collection centers', 'VLCC masters') %}
+        {{ ui.button('Export', 'fa-file-excel', variant='ghost', extra='onclick="openExcelExchangeModal(\'vlccs\', \'export\')"') }}
+        {% if current_user and current_user.role|int in (1, 2, 3) %}
+            {{ ui.button('Import', 'fa-file-arrow-up', variant='ghost', extra='onclick="openExcelExchangeModal(\'vlccs\', \'import\')"') }}
+        {% endif %}
+        {# A VLCC never creates another VLCC (Role: VLCC=5, FARMER=6) #}
+        {% if current_user and current_user.role|int not in (5, 6) %}
+            {{ ui.button('New VLCC', 'fa-plus', href='/vlcc/create') }}
+        {% endif %}
+    {% endcall %}
 
-    <!-- =========================================================
-         DATATABLE CARD
-    ========================================================== -->
-    <div class="table-card">
-        <div class="table-responsive">
-            <table class="mcc-table">
+    {% call ui.filter_bar('/vlcc', search, placeholder='Search name, code or creator',
+                          title='Search by VLCC name, VLCC / UIC code or created by', active=filters.active) %}
+        {% include "partials/filters/manager_selects.html" %}
+    {% endcall %}
+
+    {% call ui.card('All centers', 'fa-house-flag', count=total) %}
+        <div class="qt-table-wrap">
+            <table class="qt-table">
                 <thead>
                     <tr>
-                        <th style="width: 70px; text-align: center;">#</th>
-                        <th>VLCC Info</th>
-                        <th>Owner Name</th>
-                        <th>Entry Mode</th>
+                        <th class="qt-col-num">#</th>
+                        <th>Center</th>
+                        <th>Owner</th>
+                        <th>Entry mode</th>
                         <th>Status</th>
-                        <th style="width: 140px; text-align: center;">Actions</th>
+                        <th class="qt-col-actions">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for vlcc in items %}
                     <tr id="row-{{ vlcc.id }}">
-                        <!-- Serial -->
-                        <td style="text-align: center;" class="col-serial">
-                            {{ ((page - 1) * limit) + loop.index }}
-                        </td>
-
-                        <!-- Center Info -->
+                        <td class="qt-col-num"><span class="qt-serial">{{ ((page - 1) * limit) + loop.index }}</span></td>
                         <td>
-                            <div class="center-meta-box">
-                                <div class="center-avatar" style="background-color: var(--primary-soft); color: var(--primary);">
-                                    {% if vlcc.profile_image %}
-                                        <img src="{{ vlcc.profile_image }}" alt="Center Logo" loading="lazy" decoding="async">
-                                    {% else %}
-                                        <i class="fa-solid fa-industry"></i>
-                                    {% endif %}
-                                </div>
-                                <div class="center-details">
-                                    <a href="/vlcc/view/{{ vlcc.id }}" class="center-title-link">{{ vlcc.name }}</a>
-                                    <div class="center-badges">
-                                        <span class="badge-code">{{ vlcc.vlcc_code }}</span>
-                                        {% if vlcc.uic_code %}
-                                        <span class="badge-type" style="background-color: #f1f5f9; color: #475569; border: 1px solid #e2e8f0;">
-                                            UIC: {{ vlcc.uic_code }}
-                                        </span>
-                                        {% endif %}
-                                        {% if vlcc.vlcc_type == 1 or vlcc.vlcc_type == 'VLCC_FARMER_TYPE' or vlcc.vlcc_type|string == '1' %}
-                                        <span class="badge-type" style="background-color: #ede9fe; color: #6d28d9; border: 1px solid #ddd6fe;">
-                                            Farmer Type
-                                        </span>
-                                        {% endif %}
-                                    </div>
-                                </div>
-                            </div>
-                        </td>
-
-                        <!-- Representative / Contact -->
-                        <td>
-                            <div class="contact-info-box">
-                                <strong style="font-size: 13px; color: var(--text-dark); display: block;">{{ vlcc.owner_name or '—' }}</strong>
-                                {% if vlcc.mobile %}
-                                <span class="contact-item font-mono" style="margin-top: 4px;">
-                                    <i class="fa-solid fa-phone"></i> {{ vlcc.mobile }}
-                                </span>
+                            {% call ui.entity(vlcc.name, href='/vlcc/view/' ~ vlcc.id, icon='fa-house-flag', image=vlcc.profile_image) %}
+                                <span class="qt-chip"><span class="qt-mono">{{ vlcc.vlcc_code }}</span></span>
+                                {% if vlcc.uic_code %}<span class="qt-chip">UIC <span class="qt-mono">{{ vlcc.uic_code }}</span></span>{% endif %}
+                                {% if vlcc.vlcc_type == 1 or vlcc.vlcc_type == 'VLCC_FARMER_TYPE' or vlcc.vlcc_type|string == '1' %}
+                                <span class="qt-chip qt-chip--dot">Farmer type</span>
                                 {% endif %}
+                            {% endcall %}
+                        </td>
+                        <td>
+                            <div class="qt-contact">
+                                <span class="qt-value">{{ vlcc.owner_name or '—' }}</span>
+                                {% if vlcc.mobile %}<span class="qt-mono"><i class="fa-solid fa-phone" aria-hidden="true"></i>{{ vlcc.mobile }}</span>{% endif %}
                             </div>
                         </td>
-
-                        <!-- Entry Mode -->
-                        <td>
-                            <span class="badge-type" style="text-transform: capitalize; background-color: #f0fdf4; color: #166534; border: 1px solid #bbf7d0;">
-                                {{ 'Automatic' if vlcc.entry_mode|int == 1 else 'Manual' }}
-                            </span>
-                        </td>
-
-                        <!-- Status -->
-                        <td>
-                            {% if vlcc.is_active %}
-                                <span class="status-pill active"><span class="dot"></span> Active</span>
-                            {% else %}
-                                <span class="status-pill inactive"><span class="dot"></span> Inactive</span>
-                            {% endif %}
-                        </td>
-
-                        <!-- Actions -->
-                        <td style="text-align: center;">
-                            <div class="actions-wrapper">
-                                <a href="/vlcc/view/{{ vlcc.id }}" class="action-btn view" title="View Profile">
-                                    <i class="fa-solid fa-eye"></i>
-                                </a>
-                                {% if vlcc.can_modify %}
-                                <a href="/vlcc/edit/{{ vlcc.id }}" class="action-btn edit" title="Edit Center">
-                                    <i class="fa-solid fa-pen-to-square"></i>
-                                </a>
-                                <button
-                                    type="button"
-                                    class="action-btn delete"
-                                    title="Delete Center"
-                                    hx-post="/vlcc/delete/{{ vlcc.id }}"
-                                    hx-confirm="Are you sure you want to delete this VLCC center?"
-                                    hx-target="#row-{{ vlcc.id }}"
-                                    hx-swap="outerHTML"
-                                >
-                                    <i class="fa-solid fa-trash-can"></i>
-                                </button>
-                                {% else %}
-                                <a class="action-btn edit disabled" title="Edit Disabled" style="opacity:0.5; pointer-events:none; cursor:not-allowed;">
-                                    <i class="fa-solid fa-pen-to-square"></i>
-                                </a>
-                                <button
-                                    type="button"
-                                    class="action-btn delete disabled"
-                                    title="Delete Disabled"
-                                    style="opacity:0.5; pointer-events:none; cursor:not-allowed;"
-                                    disabled
-                                >
-                                    <i class="fa-solid fa-trash-can"></i>
-                                </button>
-                                {% endif %}
-                            </div>
+                        <td>{{ 'Automatic' if vlcc.entry_mode|int == 1 else 'Manual' }}</td>
+                        <td>{{ ui.status(vlcc.is_active) }}</td>
+                        <td class="qt-col-actions">
+                            {{ ui.row_actions(view_url='/vlcc/view/' ~ vlcc.id, edit_url='/vlcc/edit/' ~ vlcc.id,
+                                              delete_url='/vlcc/delete/' ~ vlcc.id,
+                                              delete_confirm='Are you sure you want to delete this VLCC center?',
+                                              row_id='row-' ~ vlcc.id, can_modify=vlcc.can_modify) }}
                         </td>
                     </tr>
                     {% else %}
-                    <tr>
-                        <td colspan="6" class="table-empty-state">
-                            <i class="fa-solid fa-circle-info"></i>
-                            <p>No VLCC centers found. Please check filters or register a new center.</p>
-                        </td>
-                    </tr>
+                        {{ ui.empty_row(6, 'No VLCC centers found. Check the filters or register a new center.', 'fa-circle-info') }}
                     {% endfor %}
                 </tbody>
             </table>
         </div>
-
-        <!-- =========================================================
-             PAGINATION FOOTER
-        ========================================================== -->
-        {% from "components/pagination.html" import pager %}
         {{ pager(request, page, total_pages) }}
-
-    </div>
+    {% endcall %}
 
 </div>
 
 <!-- Delete Confirmation Modal Component -->
 {% include "components/modal.html" %}
-
-
-
 {% endblock %}
