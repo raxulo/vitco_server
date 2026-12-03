@@ -1,0 +1,49 @@
+{% extends "layouts/dashboard.html" %}
+{% import "macros/ui.html" as ui %}
+{% from "components/pagination.html" import pager %}
+
+{#
+  Unified admin page layout (one pattern for list, view, form, modal CRUD, and report pages).
+  Any change to page wrapper, spacing, header placement, alerts, or modal slots updates all pages.
+
+  Usage:
+    {% extends "layouts/page.html" %}
+    {% import "macros/ui.html" as ui %}
+
+    {% block title %}Farmers - VITCO{% endblock %}
+    {% block page_eyebrow %}Milk suppliers{% endblock %}
+    {% block page_title %}Farmers{% endblock %}
+    {% block page_actions %}
+        {{ ui.button('New farmer', 'fa-plus', href='/farmer/create') }}
+    {% endblock %}
+    {% block page_body %}
+        ...
+    {% endblock %}
+
+  Pages that need custom page_header arguments (e.g. dynamic title/back_label) can override {% block page_header %}.
+#}
+
+{% block content %}
+<div class="qt-page animate-fadeIn{% block page_class %}{% endblock %}">
+    {% block page_header %}
+        {% set _title %}{% block page_title %}{% endblock %}{% endset %}
+        {% if _title|trim %}
+            {% set _eyebrow %}{% block page_eyebrow %}{% endblock %}{% endset %}
+            {% set _back_url %}{% block page_back_url %}{% endblock %}{% endset %}
+            {% set _back_label %}{% block page_back_label %}Back{% endblock %}{% endset %}
+            {% call ui.page_header(_eyebrow|trim or none, _title|trim, back_url=_back_url|trim or none, back_label=_back_label|trim) %}
+                {% block page_actions %}{% endblock %}
+            {% endcall %}
+        {% endif %}
+    {% endblock %}
+
+    {% block page_alerts %}
+        {% if error %}
+            {% call ui.alert(error_title|default('Unable to complete action'), 'danger') %}{{ error }}{% endcall %}
+        {% endif %}
+    {% endblock %}
+
+    {% block page_body %}{% endblock %}
+    {% block page_modals %}{% endblock %}
+</div>
+{% endblock %}

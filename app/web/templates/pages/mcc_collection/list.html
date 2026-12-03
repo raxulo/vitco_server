@@ -1,287 +1,204 @@
-{% extends "layouts/dashboard.html" %}
+{% extends "layouts/page.html" %}
+{% import "macros/ui.html" as ui %}
 
-{% import "pages/collections_shared/_list_ui.html" as ui %}
+{% block title %}MCC Collections - VITCO{% endblock %}
 
-{% block title %}VLCC Collections - VITCO{% endblock %}
+{% set can_modify = can_pick_vlcc %}
+{% block page_eyebrow %}Milk collection centers{% endblock %}
+{% block page_title %}MCC milk collections{% endblock %}
 
-{% block styles %}
-<link rel="stylesheet" href="{{ url_for('static', path='css/collections.css') }}">
+{% block page_actions %}
+{{ ui.button('Export Excel', 'fa-file-excel', variant='ghost', extra='onclick="exportCollectionsToExcel(\'mcc-collections\')" title="Export all filtered collections to Excel"') }}
+{% if can_modify %}
+{{ ui.button('New collection', 'fa-plus', href='/mcc-collections/create') }}
+{% endif %}
 {% endblock %}
 
-{% block content %}
+{% block page_body %}
+{% call ui.kpi_row() %}
+    {{ ui.kpi('Total Qty (KG)', totals.total_quantity|fixed, 'fa-scale-balanced', tone='blue') }}
+    {{ ui.kpi('Total Amount', totals.total_amount|fixed|inr, 'fa-indian-rupee-sign', tone='green') }}
+    {{ ui.kpi('Avg. FAT', (totals.avg_fat|fixed) ~ '%', 'fa-droplet', tone='amber') }}
+    {{ ui.kpi('Avg. SNF', (totals.avg_snf|fixed) ~ '%', 'fa-vials', tone='violet') }}
+    {{ ui.kpi('Total Entries', totals.entries, 'fa-table-list', tone='teal', hint=(totals.deleted_entries ~ ' deleted, not counted') if totals.deleted_entries else none) }}
+{% endcall %}
 
-{# Set mapping dictionaries for resolving integer enums to labels #}
-{% set shift_names = {
-    0: "Morning",
-    1: "Evening"
-} %}
+{% call ui.filter_bar('/mcc-collections', search=search, placeholder='Search VLCC name or UIC...', active=has_filters, show_search=can_pick_vlcc, cls='qt-filter--grid qt-filter--compact', search_label='Search') %}
+    {% if limit != 10 %}<input type="hidden" name="limit" value="{{ limit }}">{% endif %}
+    {% if can_pick_mcc %}
+    {{ ui.filter_select('mcc_id', mcc_options, selected=selected_mcc, all_label='All MCCs', icon='fa-industry', aria_label='MCC', label='MCC') }}
+    {% endif %}
+    {% if can_pick_vlcc %}
+    {{ ui.filter_select('vlcc_id', vlcc_options, selected=selected_vlcc, all_label='All VLCCs', icon='fa-house-flag', aria_label='VLCC', label='VLCC') }}
+    {% endif %}
+    {{ ui.filter_select('milk_type', [('0', 'Cow'), ('1', 'Buffalo'), ('2', 'Mixed')], selected=selected_milk, all_label='All Milk', icon='fa-cow', aria_label='Milk type', label='Milk type') }}
+    {{ ui.date_filter('date_from', date_from, 'From date') }}
+    {{ ui.date_filter('date_to', date_to, 'To date') }}
+    {{ ui.filter_select('start_shift', [('0', 'Morning'), ('1', 'Evening')], selected=start_shift, all_label='Any Shift', icon='fa-clock', aria_label='From shift', label='From shift') }}
+    {{ ui.filter_select('end_shift', [('0', 'Morning'), ('1', 'Evening')], selected=end_shift, all_label='Any Shift', icon='fa-clock', aria_label='To shift', label='To shift') }}
+{% endcall %}
 
-{% set milk_types = {
-    0: "Cow",
-    1: "Buffalo",
-    2: "Mixed"
-} %}
-
-{% set is_vlcc = current_user and (current_user.is_farmer_vlcc or current_user.role_type|int == 5 or current_user.role_type|int == 7) %}
-
-<div class="mcc-container animate-fadeIn">
-
-    <!-- =========================================================
-         PAGE HEADER
-    ========================================================== -->
-    {{ ui.page_head(
-        'My Milk Collections' if current_user and current_user.is_farmer_vlcc else 'Recent MCC Collections',
-        (total_items or 0) ~ ' Collection Found',
-        none if is_vlcc else '/mcc-collections/create',
-        'mcc-collections',
-    ) }}
-
-    {{ ui.totals_row(totals) }}
-
-    <!-- =========================================================
-         SEARCH & FILTER BAR
-    ========================================================== -->
-    <form method="GET" action="/mcc-collections" class="cl-filters" role="search" aria-label="Filter collections">
-        {% if can_pick_vlcc %}
-        {{ ui.search_field('VLCC Search', search, 'fa-store') }}
-        {% endif %}
-        {% if can_pick_mcc %}
-        {{ ui.select_field('MCC', 'mcc_id', mcc_options, selected_mcc, 'All MCCs') }}
-        {% endif %}
-        {% if can_pick_vlcc %}
-        {{ ui.select_field('Supplying VLCC Shop', 'vlcc_id', vlcc_options, selected_vlcc, 'All VLCCs') }}
-        {% endif %}
-        {{ ui.milk_and_period_fields(selected_milk, date_from, date_to, start_shift, end_shift) }}
-        {{ ui.filter_actions('/mcc-collections', limit, has_filters) }}
-    </form>
-
-    <!-- =========================================================
-         DATATABLE CARD
-    ========================================================== -->
-    <div class="table-card" style="background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); overflow: hidden;">
-        {% if not is_vlcc %}
-        <!-- Bulk action bar (shown when rows are selected) -->
-        <div id="bulk-bar" style="display: none; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: #fef2f2; border-bottom: 1px solid #fecaca;">
-            <span style="font-size: 13px; font-weight: 600; color: #991b1b;">
-                <i class="fa-solid fa-square-check"></i> <span id="bulk-count">0</span> selected
-            </span>
-            <div style="display: flex; gap: 8px;">
-                <button type="button" onclick="clearSelection()" style="background: white; border: 1px solid #fecaca; color: #991b1b; padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">Clear</button>
-                <button type="button" onclick="confirmBulkDelete()" style="background: #dc2626; border: none; color: white; padding: 6px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                    <i class="fa-solid fa-trash-can"></i> Delete Selected
-                </button>
-            </div>
-        </div>
-        {% endif %}
-        <div class="table-responsive">
-            <table class="mcc-table" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
-                <thead>
-                    <tr style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 600; text-transform: uppercase; font-size: 11px;">
-                        {% if not is_vlcc %}
-                        <th style="width: 40px; padding: 12px 16px; text-align: center;"><input type="checkbox" id="select-all" title="Select all on this page" onclick="toggleAll(this)"></th>
+{% set _milk_tones = {0: 'info', 1: 'warn', 2: 'accent'} %}
+{% call(slot) ui.table_card('MCC collection register', 'fa-truck-ramp-box', count=total_items ~ ' records', request=request, page=page, total_pages=total_pages, pager_summary=total_items ~ ' collections', compact=true) %}
+    {% if slot == 'top' %}
+        {% if can_modify %}{{ ui.bulk_bar() }}{% endif %}
+    {% elif slot == 'head' %}
+        <tr>
+            {% if can_modify %}<th class="qt-col-check"><input type="checkbox" id="select-all" aria-label="Select all collections"></th>{% endif %}
+            <th class="qt-col-num">#</th>
+            <th>Date & shift</th>
+            <th>MCC</th>
+            {% if can_pick_vlcc %}<th>Supplying VLCC</th>{% endif %}
+            <th class="qt-num">Qty & milk</th>
+            <th class="qt-num">FAT / SNF</th>
+            <th class="qt-num">Rate</th>
+            <th class="qt-num">Amount</th>
+            <th class="qt-col-actions">Actions</th>
+        </tr>
+    {% elif slot == 'body' %}
+        {% for item in items %}
+        <tr id="row-{{ item.id }}"{% if item.is_deleted %} class="is-deleted"{% endif %}>
+            {% if can_modify %}
+            <td class="qt-col-check">
+                {% if not item.is_deleted %}
+                <input type="checkbox" class="row-check" value="{{ item.id }}" aria-label="Select collection">
+                {% else %}
+                <i class="fa-solid fa-ban" title="Already deleted" aria-hidden="true"></i>
+                {% endif %}
+            </td>
+            {% endif %}
+            <td class="qt-col-num qt-serial">{{ (page - 1) * limit + loop.index }}</td>
+            <td>
+                <div class="qt-cell-stack">
+                    <span class="qt-cell-title">{{ item.collected_at.strftime('%d %b %Y') }}</span>
+                    <div class="qt-cell-chips">
+                        <span class="qt-cell-sub qt-mono">{{ item.collected_at.strftime('%I:%M %p') }}</span>
+                        {% if item.shift|int == 0 %}
+                        {{ ui.badge('Morning', 'warn', 'fa-sun') }}
+                        {% else %}
+                        {{ ui.badge('Evening', 'info', 'fa-moon') }}
                         {% endif %}
-                        <th style="padding: 12px 16px;">MCC Code</th>
-                        <th style="padding: 12px 16px;">Entry Details</th>
-                        <th style="padding: 12px 16px;">VLCC Info</th>
-                        <th style="padding: 12px 16px;">Milk Specs</th>
-                        <th style="padding: 12px 16px;">Weight Info</th>
-                        <th style="padding: 12px 16px;">Billing</th>
-                        <th style="padding: 12px 16px;">Owner Info</th>
-                        {% if not is_vlcc %}
-                        <th style="width: 120px; padding: 12px 16px; text-align: center;">Actions</th>
-                        {% endif %}
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for item in items %}
-                    <tr style="border-bottom: 1px solid {{ '#fecaca' if item.is_deleted else '#f1f5f9' }}; color: {{ '#991b1b' if item.is_deleted else '#334155' }}; vertical-align: middle; background: {{ '#fef2f2' if item.is_deleted else 'transparent' }};">
-                        {% if not is_vlcc %}
-                        <!-- Checkbox -->
-                        <td style="padding: 16px; text-align: center;">
-                            {% if item.is_deleted %}
-                            <span title="Already deleted" style="color: #dc2626; font-size: 13px; opacity: 0.6;"><i class="fa-solid fa-ban"></i></span>
-                            {% else %}
-                            <input type="checkbox" class="row-check" value="{{ item.id }}" onchange="updateBulkBar()">
-                            {% endif %}
-                        </td>
-                        {% endif %}
+                    </div>
+                </div>
+            </td>
+            <td>
+                <a href="/mcc-collections/view/{{ item.id }}" class="qt-link">{{ item.mcc_name or '—' }}</a>
+            </td>
+            {% if can_pick_vlcc %}
+            <td>
+                {% if hide_member_names %}
+                <span class="qt-cell-sub qt-mono">UIC {{ item.vlcc_uic_code or '—' }}</span>
+                {% else %}
+                <div class="qt-cell-stack">
+                    <span class="qt-cell-title">{{ item.vlcc_name or '—' }}</span>
+                    {% if item.vlcc_uic_code %}<span class="qt-cell-sub qt-mono">UIC {{ item.vlcc_uic_code }}</span>{% endif %}
+                </div>
+                {% endif %}
+            </td>
+            {% endif %}
+            <td class="qt-num">
+                <div class="qt-cell-stack">
+                    <span class="qt-cell-title qt-mono">{{ item.quantity|fixed }} {{ item.weight_unit|weight_unit }}</span>
+                    <div class="qt-cell-chips qt-cell-chips--end">
+                        {{ ui.badge(item.milk_type|milk_type_name, _milk_tones.get(item.milk_type|int, 'neutral'), dot=true) }}
+                    </div>
+                </div>
+            </td>
+            <td class="qt-num qt-mono">
+                {% if item.fat_percent is not none %}
+                <div class="qt-cell-stack">
+                    <span class="qt-cell-title">{{ item.fat_percent|fixed }}% FAT</span>
+                    <span class="qt-cell-sub">{{ (item.snf_percent or 0)|fixed }}% SNF</span>
+                </div>
+                {% else %}—{% endif %}
+            </td>
+            <td class="qt-num qt-mono">{{ item.rate_per_unit|fixed|inr }}</td>
+            <td class="qt-num">
+                <div class="qt-cell-stack">
+                    <span class="qt-amount-val">{{ item.total_amount|fixed|inr }}</span>
+                    {% if item.is_deleted %}
+                    <div class="qt-cell-chips qt-cell-chips--end">{{ ui.badge('Deleted', 'danger') }}</div>
+                    {% endif %}
+                </div>
+            </td>
+            <td class="qt-col-actions">
+                <div class="qt-icon-actions">
+                    <a href="/mcc-collections/view/{{ item.id }}" class="qt-icon-btn" title="View slip" aria-label="View"><i class="fa-solid fa-eye" aria-hidden="true"></i></a>
+                    {% if can_modify and not item.is_deleted %}
+                    <a href="/mcc-collections/edit/{{ item.id }}" class="qt-icon-btn" title="Edit" aria-label="Edit"><i class="fa-solid fa-pen" aria-hidden="true"></i></a>
+                    <button type="button" class="qt-icon-btn qt-icon-btn--danger" title="Delete" aria-label="Delete"
+                            onclick="confirmDeleteRow('{{ item.id }}')">
+                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                    </button>
+                    {% endif %}
+                </div>
+            </td>
+        </tr>
+        {% else %}
+        {{ ui.empty_row(10 if can_modify else 8, 'No MCC collection records found', 'fa-truck-ramp-box') }}
+        {% endfor %}
+    {% endif %}
+{% endcall %}
+{% endblock %}
 
-                        <!-- MCC Code -->
-                        <td style="padding: 16px; font-weight: 700;">
-                            {{ item.mcc_code or '—' }}
-                        </td>
-
-                        <!-- Entry Details -->
-                        <td style="padding: 16px; line-height: 1.4;">
-                            <div style="font-weight: 600; display: flex; align-items: center; gap: 6px;">
-                                <span>{{ item.collected_at.strftime('%d %b %Y') if item.collected_at else '—' }}</span>
-                                {% if item.is_deleted %}
-                                <span style="background: #fee2e2; color: #dc2626; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 3px; border: 1px solid #fca5a5;">
-                                    <i class="fa-solid fa-trash-can" style="font-size: 9px;"></i> DELETED
-                                </span>
-                                {% endif %}
-                            </div>
-                            <div style="color: {{ '#b91c1c' if item.is_deleted else '#94a3b8' }}; font-size: 11px;">{{ item.collected_at.strftime('%I:%M %p') if item.collected_at else '' }} • {{ shift_names[item.shift|int] }}</div>
-                        </td>
-
-                        <!-- Supplying VLCC Shop -->
-                        <td style="padding: 16px; line-height: 1.4;">
-                            <a href="/vlcc/view/{{ item.vlcc_id }}" style="font-weight: 700; color: {{ '#b91c1c' if item.is_deleted else '#2563eb' }}; text-decoration: none;">
-                                {{ item.vlcc_name or '—' }}
-                            </a>
-                            <div style="color: {{ '#b91c1c' if item.is_deleted else '#94a3b8' }}; font-size: 11px;">UIC: {{ item.vlcc_uic_code or '—' }}</div>
-                        </td>
-
-                        <!-- Milk Specs -->
-                        <td style="padding: 16px; line-height: 1.4;">
-                            <div style="font-weight: 600;">{{ milk_types[item.milk_type|int] if item.milk_type is not none else '—' }}</div>
-                            {% if (item.fat_percent and item.fat_percent|float > 0) or (item.snf_percent and item.snf_percent|float > 0) %}
-                            <div style="color: {{ '#b91c1c' if item.is_deleted else '#64748b' }}; font-size: 11px;">FAT {{ item.fat_percent|fixed }}% • SNF {{ item.snf_percent|fixed }}%</div>
-                            {% else %}
-                            <div style="color: {{ '#b91c1c' if item.is_deleted else '#64748b' }}; font-size: 11px;">—</div>
-                            {% endif %}
-                        </td>
-
-                        <!-- Weight Info -->
-                        <td style="padding: 16px; line-height: 1.4;">
-                            <div style="font-weight: 600;">
-                                {{ item.quantity }} <span style="color: {{ '#b91c1c' if item.is_deleted else '#94a3b8' }}; font-size: 10px; font-weight: 700;">{{ item.weight_unit|weight_unit }}</span>
-                            </div>
-                            {% if item.fat_percent and item.fat_percent|float > 0 %}
-                            <div style="color: {{ '#b91c1c' if item.is_deleted else '#94a3b8' }}; font-size: 11px;">Rate: ₹{{ item.rate_per_unit }}</div>
-                            {% else %}
-                            <div style="color: {{ '#b91c1c' if item.is_deleted else '#94a3b8' }}; font-size: 11px;">Samples: {{ item.sample_number }} • Cans: {{ item.can_count }}</div>
-                            {% endif %}
-                        </td>
-
-                        <!-- Billing -->
-                        <td style="padding: 16px; font-weight: 700;">
-                            {% if item.fat_percent and item.fat_percent|float > 0 %}
-                            ₹{{ item.total_amount }}
-                            {% else %}
-                            —
-                            {% endif %}
-                        </td>
-
-                        <!-- MCC Origin -->
-                        <td style="padding: 16px;">
-                            <div style="display: inline-flex; align-items: center; gap: 6px; color: {{ '#b91c1c' if item.is_deleted else '#64748b' }};">
-                                <i class="fa-solid fa-circle-nodes" style="color: {{ '#dc2626' if item.is_deleted else '#94a3b8' }};"></i>
-                                {{item.mcc_name or '—'}}
-                            </div>
-                        </td>
-
-                        {% if not is_vlcc %}
-                        <!-- Actions -->
-                        <td style="padding: 16px; text-align: center;">
-                            <div class="actions-wrapper" style="display: flex; gap: 8px; justify-content: center; align-items: center;">
-                                {% if item.is_deleted %}
-                                <span style="color: #dc2626; font-size: 11px; font-weight: 700; background: #fee2e2; padding: 4px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; border: 1px solid #fca5a5;">
-                                    <i class="fa-solid fa-trash-can"></i> Deleted
-                                </span>
-                                {% else %}
-                                <button
-                                    type="button"
-                                    class="action-btn delete"
-                                    title="Delete Record"
-                                    onclick="confirmDelete('{{ item.id }}', '{{ item.id }}')"
-                                    style="color: #ef4444; border: none; background: none; cursor: pointer; font-size: 14px;"
-                                >
-                                    <i class="fa-solid fa-trash-can"></i>
-                                </button>
-                                {% endif %}
-                            </div>
-                        </td>
-                        {% endif %}
-                    </tr>
-                    {% else %}
-                    <tr>
-                        <td colspan="{{ '7' if is_vlcc else '9' }}" class="table-empty-state" style="text-align: center; padding: 32px; color: #64748b;">
-                            <i class="fa-solid fa-circle-info" style="font-size: 24px; margin-bottom: 8px;"></i>
-                            <p>No bulk collection records found. Please adjust filters or record a new supply.</p>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-        <!-- =========================================================
-             PAGINATION FOOTER
-        ========================================================== -->
-        {% from "components/pagination.html" import pager %}
-        {{ pager(request, page, total_pages) }}
-
-    </div>
-
-</div>
-
-<!-- Delete Confirmation Modal Component -->
-{% include "components/modal.html" %}
-
+{% block scripts %}
 <script>
-    function confirmDelete(id, number) {
-        openModal({
-            title: "Confirm Deletion",
-            body: `Are you sure you want to delete bulk collection record <strong>${number}</strong>? This action cannot be undone.`,
-            confirmText: "Delete Record",
-            confirmClass: "btn-danger",
-            onConfirm: function() {
-                fetch(`/mcc-collections/delete/${id}`, {
-                    method: 'POST',
-                    headers: {
-                        'HX-Request': 'true'
-                    }
-                }).then(response => {
-                    window.location.reload();
-                });
-            }
-        });
-    }
-
-    // ---------- Multi-select delete ----------
-    function selectedIds() {
-        return Array.from(document.querySelectorAll('.row-check:checked')).map(cb => cb.value);
-    }
+    const selectAll = document.getElementById('select-all');
+    const rowChecks = () => Array.from(document.querySelectorAll('.row-check'));
 
     function updateBulkBar() {
-        const ids = selectedIds();
-        const all = document.querySelectorAll('.row-check');
-        document.getElementById('bulk-count').textContent = ids.length;
-        document.getElementById('bulk-bar').style.display = ids.length ? 'flex' : 'none';
-        const selectAll = document.getElementById('select-all');
-        selectAll.checked = all.length > 0 && ids.length === all.length;
-        selectAll.indeterminate = ids.length > 0 && ids.length < all.length;
-    }
-
-    function toggleAll(source) {
-        document.querySelectorAll('.row-check').forEach(cb => { cb.checked = source.checked; });
-        updateBulkBar();
+        const selected = rowChecks().filter((c) => c.checked);
+        const bar = document.getElementById('bulk-bar');
+        const count = document.getElementById('bulk-count');
+        if (!bar) return;
+        bar.hidden = selected.length === 0;
+        if (count) count.textContent = String(selected.length);
+        if (selectAll) {
+            const all = rowChecks();
+            selectAll.checked = all.length > 0 && selected.length === all.length;
+        }
     }
 
     function clearSelection() {
-        document.querySelectorAll('.row-check').forEach(cb => { cb.checked = false; });
+        rowChecks().forEach((c) => { c.checked = false; });
+        if (selectAll) selectAll.checked = false;
         updateBulkBar();
     }
 
-    function confirmBulkDelete() {
-        const ids = selectedIds();
-        if (!ids.length) return;
-        openModal({
-            title: "Delete Selected Records",
-            body: `Are you sure you want to delete <strong>${ids.length}</strong> selected collection record(s)? This action cannot be undone.`,
-            confirmText: `Delete ${ids.length} Record(s)`,
-            confirmClass: "btn-danger",
-            onConfirm: function() {
-                fetch('/mcc-collections/delete-bulk', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'HX-Request': 'true' },
-                    body: JSON.stringify({ ids: ids })
-                }).then(() => window.location.reload());
-            }
+    if (selectAll) {
+        selectAll.addEventListener('change', () => {
+            rowChecks().forEach((c) => { c.checked = selectAll.checked; });
+            updateBulkBar();
         });
     }
+    rowChecks().forEach((c) => c.addEventListener('change', updateBulkBar));
+
+    function confirmDeleteRow(id) {
+        openModal(
+            'Delete collection',
+            'Are you sure you want to delete this MCC collection? You can restore it from the recycle bin later.',
+            async function () {
+                const res = await fetch(`/mcc-collections/delete/${id}`, { method: 'POST' });
+                if (res.ok) window.location.reload();
+            }
+        );
+    }
+
+    function confirmBulkDelete() {
+        const ids = rowChecks().filter((c) => c.checked).map((c) => c.value);
+        if (!ids.length) return;
+        openModal(
+            'Delete selected collections',
+            `Delete ${ids.length} selected collection record(s)? Deleted entries can be restored from the recycle bin.`,
+            async function () {
+                const res = await fetch('/mcc-collections/delete-bulk', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ids }),
+                });
+                if (res.ok) window.location.reload();
+            }
+        );
+    }
 </script>
-
 {% endblock %}
-

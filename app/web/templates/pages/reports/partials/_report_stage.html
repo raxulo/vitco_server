@@ -1,0 +1,25 @@
+{% import "macros/ui.html" as ui %}
+
+<div id="loading-indicator" class="htmx-indicator qt-report-loading">
+    <div class="qt-report-spinner" aria-hidden="true"></div>
+    <p>Generating report details, please wait...</p>
+</div>
+
+<div id="report-result-container" class="qt-report-stage">
+    <div class="qt-report-placeholder">
+        <i class="fa-solid fa-file-invoice" aria-hidden="true"></i>
+        <h3>No report generated</h3>
+        <p>{{ report_empty_hint }}</p>
+    </div>
+</div>
+
+{% call(slot) ui.modal('mccReportPreviewModal', 'Report print preview', 'fa-print', size='xl') %}
+    {% if slot == 'body' %}
+    <div id="mcc-report-preview-content" class="qt-report-preview-body"></div>
+    {% else %}
+    <button type="button" class="qt-btn qt-btn--ghost" onclick="closeReportPreviewModal()">Close</button>
+    <button type="button" class="qt-btn qt-btn--primary" onclick="printReportPreview()">
+        <i class="fa-solid fa-print" aria-hidden="true"></i> Print
+    </button>
+    {% endif %}
+{% endcall %}

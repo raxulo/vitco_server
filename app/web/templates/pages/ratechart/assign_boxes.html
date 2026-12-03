@@ -1,48 +1,77 @@
+{% import "macros/ui.html" as ui %}
+
 <!-- Left: Available Charts Pool -->
-<div class="info-card" style="background:white; border-radius:8px; border:1px solid #e2e8f0; padding:20px; min-height:400px; display:flex; flex-direction:column;">
-    <div class="box-header" style="margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;">
-        <div style="font-size:15px; font-weight:700; color:#1e293b;">
-            <i class="fa-solid fa-layer-group" style="color:#2563eb; margin-right:6px; font-size:13px;"></i> Available Charts
+<section class="qt-card qt-tone--blue">
+    <header class="qt-card-head">
+        <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+        <h4>Available charts</h4>
+        <div class="qt-card-head-tools">
+            <span class="qt-count" id="pool-count">{{ pool_charts|length }}</span>
+            <button type="button" onclick="assignAllCharts()" class="qt-btn qt-btn--ghost qt-btn--sm">
+                <i class="fa-solid fa-angles-right" aria-hidden="true"></i> Assign all
+            </button>
         </div>
-        <span class="count-pill" id="pool-count" style="background:#f1f5f9; color:#475569; padding:2px 8px; border-radius:10px; font-size:12px; font-weight:700;">{{ pool_charts|length }}</span>
+    </header>
+
+    <div class="qt-search qt-drag-search">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="text" class="qt-input" placeholder="Search available charts..." oninput="filterPoolCharts(this.value)">
     </div>
-    <div class="drag-box" id="pool-box" ondragover="onDragOver(event)" ondragleave="onDragLeave('pool-box')" ondrop="onDrop(event, 'pool-box')" style="border:2px dashed #cbd5e1; border-radius:8px; padding:15px; flex:1; display:flex; flex-direction:column; gap:10px; background:#f8fafc; min-height:300px;">
+
+    <div class="drag-box" id="pool-box" ondragover="onDragOver(event)" ondragleave="onDragLeave('pool-box')" ondrop="onDrop(event, 'pool-box')">
         {% for chart in pool_charts %}
-        <div class="chart-item" id="chart-{{ chart.id }}" data-id="{{ chart.id }}" draggable="true" ondragstart="onDragStart(event)" style="background:white; padding:12px; border-radius:8px; border:1px solid #cbd5e1; display:flex; align-items:center; gap:10px; cursor:grab;">
-            <i class="fa-solid fa-grip-vertical grip" style="color:#94a3b8; cursor:grab;"></i>
-            <span class="name" style="font-size:13px; font-weight:600; color:#1e293b;">{{ chart.chart_name }}</span>
+        <div class="chart-item" id="chart-{{ chart.id }}" data-id="{{ chart.id }}" data-name="{{ chart.chart_name|lower }}" draggable="true" ondragstart="onDragStart(event)">
+            <div class="qt-chart-item-lead">
+                <i class="fa-solid fa-grip-vertical grip" aria-hidden="true"></i>
+                <span class="name">{{ chart.chart_name }}</span>
+            </div>
+            <button type="button" onclick="assignSingleChart('chart-{{ chart.id }}')" class="qt-btn qt-btn--ghost qt-btn--sm btn-tap-action" title="Assign chart">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i> Assign
+            </button>
         </div>
         {% endfor %}
-        <div class="empty-state" id="pool-empty" style="padding:40px; text-align:center; color:#94a3b8; margin:auto; {{ 'display:none;' if pool_charts|length > 0 else '' }}">
-            <i class="fa-solid fa-inbox" style="font-size:36px; margin-bottom:10px; display:block;"></i>
-            <div class="title" style="font-weight:600;">No available charts</div>
+        <div class="qt-drag-empty" id="pool-empty"{{ ' hidden' if pool_charts|length > 0 else '' }}>
+            {{ ui.empty('No available charts', 'fa-inbox') }}
         </div>
     </div>
-</div>
+</section>
 
 <!-- Right: Assigned Charts -->
-<div class="info-card" style="background:white; border-radius:8px; border:1px solid #e2e8f0; padding:20px; min-height:400px; display:flex; flex-direction:column;">
-    <div class="box-header" style="margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;">
-        <div style="font-size:15px; font-weight:700; color:#1e293b;">
-            <i class="fa-solid fa-check-double" style="color:#10b981; margin-right:6px; font-size:13px;"></i> Assigned Charts
+<section class="qt-card qt-tone--green">
+    <header class="qt-card-head">
+        <i class="fa-solid fa-check-double" aria-hidden="true"></i>
+        <h4>Assigned charts</h4>
+        <div class="qt-card-head-tools">
+            <span class="qt-count" id="assigned-count">{{ assigned_charts|length }}</span>
+            <button type="button" onclick="removeAllCharts()" class="qt-btn qt-btn--danger qt-btn--sm">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i> Clear all
+            </button>
         </div>
-        <span class="count-pill" id="assigned-count" style="background:#f1f5f9; color:#475569; padding:2px 8px; border-radius:10px; font-size:12px; font-weight:700;">{{ assigned_charts|length }}</span>
-    </div>
-    <div class="drag-box" id="assigned-box" ondragover="onDragOver(event)" ondragleave="onDragLeave('assigned-box')" ondrop="onDrop(event, 'assigned-box')" style="border:2px dashed #cbd5e1; border-radius:8px; padding:15px; flex:1; display:flex; flex-direction:column; gap:10px; background:#f8fafc; min-height:300px;">
+    </header>
+
+    <div class="drag-box" id="assigned-box" ondragover="onDragOver(event)" ondragleave="onDragLeave('assigned-box')" ondrop="onDrop(event, 'assigned-box')">
         {% for chart in assigned_charts %}
-        <div class="chart-item" id="chart-{{ chart.id }}" data-id="{{ chart.id }}" draggable="true" ondragstart="onDragStart(event)" style="background:white; padding:12px; border-radius:8px; border:1px solid #cbd5e1; display:flex; align-items:center; gap:10px; cursor:grab;">
-            <i class="fa-solid fa-grip-vertical grip" style="color:#94a3b8; cursor:grab;"></i>
-            <span class="type-chip" style="background:#f1f5f9; color:#475569; font-size:10px; padding:2px 6px; border-radius:4px; font-weight:700;">{{ loop.index }}</span>
-            <span class="name" style="font-size:13px; font-weight:600; color:#1e293b;">{{ chart.chart_name }}</span>
+        <div class="chart-item" id="chart-{{ chart.id }}" data-id="{{ chart.id }}" data-name="{{ chart.chart_name|lower }}" draggable="true" ondragstart="onDragStart(event)">
+            <div class="qt-chart-item-lead">
+                <i class="fa-solid fa-grip-vertical grip" aria-hidden="true"></i>
+                <span class="type-chip">{{ loop.index }}</span>
+                <span class="name">{{ chart.chart_name }}</span>
+            </div>
+            <div class="qt-chart-item-actions">
+                <button type="button" onclick="moveChartOrder('chart-{{ chart.id }}', 'up')" class="qt-icon-btn" title="Move up" aria-label="Move up"><i class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>
+                <button type="button" onclick="moveChartOrder('chart-{{ chart.id }}', 'down')" class="qt-icon-btn" title="Move down" aria-label="Move down"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+                <button type="button" onclick="removeSingleChart('chart-{{ chart.id }}')" class="qt-icon-btn qt-icon-btn--danger btn-tap-action" title="Remove chart" aria-label="Remove chart"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
         </div>
         {% endfor %}
-        <div class="empty-state" id="assigned-empty" style="padding:40px; text-align:center; color:#94a3b8; margin:auto; {{ 'display:none;' if assigned_charts|length > 0 else '' }}">
-            <i class="fa-solid fa-clipboard-list" style="font-size:36px; margin-bottom:10px; display:block;"></i>
-            <div class="title" style="font-weight:600;">No charts assigned yet</div>
+        <div class="qt-drag-empty" id="assigned-empty"{{ ' hidden' if assigned_charts|length > 0 else '' }}>
+            {{ ui.empty('No charts assigned yet', 'fa-clipboard-list') }}
         </div>
     </div>
 
-    <button onclick="saveAssignments()" class="btn btn-primary" style="width:100%; margin-top:16px; background:#2563eb; color:white; border:none; padding:12px; border-radius:8px; font-weight:600; cursor:pointer;">
-        <i class="fa-solid fa-check"></i> Save Assignments
-    </button>
-</div>
+    <div class="qt-box-foot">
+        <button type="button" onclick="saveAssignments()" class="qt-btn qt-btn--primary">
+            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save assignments
+        </button>
+    </div>
+</section>

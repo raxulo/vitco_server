@@ -1,614 +1,173 @@
-{% extends "layouts/dashboard.html" %}
-
-{% block title %}
-    {{ 'Edit' if farmer else 'Create' }} Farmer Master - VITCO
-{% endblock %}
-
-{% block content %}
+{% extends "layouts/page.html" %}
 {% import "macros/ui.html" as ui %}
 
-<div class="animate-fadeIn mcc-page qt-page">
+{% block title %}{{ 'Edit' if farmer else 'Create' }} Farmer Master - VITCO{% endblock %}
 
-    <!-- =========================================================
-         PAGE HEADER
-    ========================================================== -->
-    {% call ui.page_header('Milk supplier', 'Edit farmer' if farmer else 'New farmer', back_url='/farmer/', back_label='Back to farmer list') %}{% endcall %}
+{% block page_eyebrow %}{{ 'Editing farmer' if farmer else 'Milk supplier' }}{% endblock %}
+{% block page_title %}{{ farmer.name if farmer else 'New farmer' }}{% endblock %}
+{% block page_back_url %}/farmer/{% endblock %}
+{% block page_back_label %}Back to farmer list{% endblock %}
 
+{% block page_body %}
+{% set is_edit = farmer is defined and farmer is not none %}
+{% set lock_vlcc = current_user and current_user.role|int == 5 %}
+{% set vlcc_options = [] %}
+{% set ns = namespace(selected_vlcc='') %}
+{% for center in vlccs %}
+    {% set _ = vlcc_options.append((center.id, center.name ~ ' (' ~ center.vlcc_code ~ ')')) %}
+    {% if (farmer and farmer.vlcc_id|string == center.id|string) or (not farmer and lock_vlcc and center.user_id|string == current_user.id|string) %}
+        {% set ns.selected_vlcc = center.id %}
+    {% endif %}
+{% endfor %}
+{% set rank_options = [] %}
+{% for r in range(1, 16) %}{% set _ = rank_options.append((r, 'R' ~ r)) %}{% endfor %}
+{% set current_rank = (farmer.assigned_chart_rank if farmer and farmer.assigned_chart_rank else 1)|int %}
+{% set current_milk = (farmer.milk_type|int if farmer and farmer.milk_type is not none else 2) %}
+{% set current_sms = 'false' if (farmer and not farmer.sms_enabled) else 'true' %}
+{% set current_active = 'false' if (farmer and not farmer.is_active) else 'true' %}
 
-    <!-- =========================================================
-         FORM CONTAINER (HTMX TARGET)
-    ========================================================== -->
-    <div id="farmer-form-container">
-        <!-- =========================================================
-             ERROR
-        ========================================================== -->
-        {% if error %}
-        <div class="alert alert-danger mcc-alert">
-            <i class="fa-solid fa-circle-exclamation"></i>
-            <div>
-                <strong>Unable to save farmer details</strong>
-                <div>{{ error }}</div>
-            </div>
-        </div>
-        {% endif %}
+<div id="farmer-form-container">
+    {% if error %}
+        {% call ui.alert('Unable to save farmer details', 'danger') %}{{ error }}{% endcall %}
+    {% endif %}
 
+    {% call ui.form_layout() %}
+        <form id="farmerForm"
+              hx-post="/farmer/{{ 'edit/' + farmer.id|string if farmer else 'create' }}"
+              hx-target="#farmer-form-container"
+              hx-select="#farmer-form-container"
+              hx-swap="outerHTML"
+              hx-encoding="multipart/form-data"
+              enctype="multipart/form-data"
+              novalidate>
 
-        <!-- =========================================================
-             MAIN FORM
-        ========================================================== -->
-        <form
-            id="farmerForm"
-            hx-post="/farmer/{{ 'edit/' + farmer.id|string if farmer else 'create' }}"
-            hx-target="#farmer-form-container"
-            hx-select="#farmer-form-container"
-            hx-swap="outerHTML"
-            hx-encoding="multipart/form-data"
-            enctype="multipart/form-data"
-            novalidate
-        >
+            {% call ui.form_section('Farmer profile', 'fa-id-card', 'Login details and how this farmer is set up', badge=('Editing' if farmer else 'New registration')) %}
+                {% call ui.form_grid() %}
+                    {% call ui.form_field('VLCC', required=true, for_id='vlcc-select') %}
+                        {{ ui.select(
+                            'vlcc_id', vlcc_options, selected=ns.selected_vlcc,
+                            icon='fa-building-ngo',
+                            placeholder=(none if lock_vlcc else 'Select VLCC'),
+                            required=true, locked=lock_vlcc, id='vlcc-select',
+                            extra='onchange="toggleFormFields(this.value)"'
+                        ) }}
+                    {% endcall %}
 
-        <!-- =====================================================
-             01. FARMER SUPPLIER PROFILE
-        ====================================================== -->
-        <section class="settings-card">
-
-            <div class="section-header">
-
-                <div class="section-header-left">
-                    <div class="section-icon">
-                        <i class="fa-solid fa-id-card"></i>
-                    </div>
-
-                    <div>
-                        <h3>Farmer profile</h3>
-                        <p>Login details and how this farmer is set up</p>
-                    </div>
-                </div>
-
-                {% if farmer %}
-                <span class="status-pill neutral">
-                    <i class="fa-solid fa-pen"></i>
-                    Editing
-                </span>
-                {% else %}
-                <span class="status-pill neutral">
-                    <i class="fa-solid fa-plus"></i>
-                    New registration
-                </span>
-                {% endif %}
-
-            </div>
-
-
-            <div class="form-grid">
-
-                <!-- Assigned VLCC -->
-                <div class="form-field">
-                    <label>VLCC <span class="required">*</span></label>
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-building-ngo"></i>
-                        {# VLCC login: its own VLCC comes pre-selected and cannot be changed #}
-                        {% set lock_vlcc = current_user and current_user.role|int == 5 %}
-                        <select id="vlcc-select" name="vlcc_id" class="form-control" required
-                            {% if lock_vlcc %}tabindex="-1" aria-disabled="true"{% endif %}
-                            onchange="toggleFormFields(this.value)"
-                        >
-                            {% if not lock_vlcc %}
-                            <option value="">Select VLCC</option>
-                            {% endif %}
-                            {% for center in vlccs %}
-                            <option
-                                value="{{ center.id }}"
-                                {{ 'selected' if (farmer and farmer.vlcc_id|string == center.id|string) or (not farmer and lock_vlcc and center.user_id|string == current_user.id|string) else '' }}
-                            >
-                                {{ center.name }} ({{ center.vlcc_code }})
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                </div>
-
-                <!-- FARMER CODE -->
-                <div class="form-field">
-                    <label>
-                        Farmer code
-                        <span class="required">*</span>
-                    </label>
-
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-barcode"></i>
-
-                        <input
-                            id="farmer-code"
-                            name="farmer_code"
-                            type="text"
-                            class="form-control"
-                            placeholder="101"
-                            value="{{ farmer.farmer_code if farmer else '' }}"
-                            {% if farmer %} readonly {% else %}
-                            required
-                            {# Digits only, at most 6 #}
-                            inputmode="numeric"
-                            maxlength="6"
-                            pattern="[0-9]{1,6}"
-                            title="Farmer code: digits only, at most 6"
-                            oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6)"
-                            hx-get="/farmer/validation-code"
-                            hx-trigger="keyup changed delay:400ms"
-                            hx-target="#farmer-code-validation-message"
-                            hx-swap="innerHTML"
-                            hx-select="unset"
-                            hx-indicator="#farmer-code-loading"
-                            hx-include="#vlcc-select"
-                            {% endif %}
-                        />
-                    </div>
-
-                    <div class="qt-field-status">
-                        <div id="farmer-code-validation-message" class="field-feedback"></div>
-                        <span id="farmer-code-loading" class="htmx-indicator qt-checking"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Checking...</span>
-                    </div>
-                </div>
-
-
-                <!-- NAME -->
-                <div class="form-field">
-                    <label>
-                        Name
-                        <span class="required">*</span>
-                    </label>
-
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-user"></i>
-
-                        <input
-                            type="text"
-                            name="name"
-                            class="form-control"
-                            placeholder="Full name"
-                            value="{{ farmer.name if farmer else '' }}"
-                            required
-                        />
-                    </div>
-                </div>
-
-
-                <!-- EMAIL -->
-                <div class="form-field">
-                    <label>
-                        Email
-                        <span class="required">*</span>
-                    </label>
-
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-envelope"></i>
-
-                        <input
-                            name="email"
-                            type="email"
-                            class="form-control"
-                            placeholder="farmer@example.com"
-                            value="{{ user.email if farmer else '' }}"
-                            required
-                        />
-                    </div>
-                </div>
-
-
-                <!-- MOBILE -->
-                <div class="form-field">
-                    <label>
-                        Mobile
-                        <span class="required">*</span>
-                    </label>
-
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-phone"></i>
-
-                        <input
-                            name="mobile"
-                            type="tel"
-                            class="form-control"
-                            placeholder="9999988888"
-                            inputmode="numeric"
-                            maxlength="10"
-                            pattern="[0-9]{10}"
-                            title="Mobile number must be exactly 10 digits"
-                            oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10)"
-                            required
-                            value="{{ user.mobile if farmer else '' }}"
-                        />
-                    </div>
-                </div>
-
-
-                <!-- PASSWORD -->
-                <div class="form-field">
-                    <label>
-                        Password
-                        {% if not farmer %}
-                        <span class="required">*</span>
+                    {% call ui.form_field('Farmer code', required=not is_edit, for_id='farmer-code') %}
+                        {% set code_extra = 'inputmode="numeric" maxlength="6" pattern="[0-9]{1,6}" title="Farmer code: digits only, at most 6" oninput="this.value = this.value.replace(/[^0-9]/g, \'\').slice(0, 6)" hx-get="/farmer/validation-code" hx-trigger="keyup changed delay:400ms" hx-target="#farmer-code-validation-message" hx-swap="innerHTML" hx-select="unset" hx-indicator="#farmer-code-loading" hx-include="#vlcc-select"' if not is_edit else '' %}
+                        {{ ui.input(
+                            'farmer_code', farmer.farmer_code if farmer else '',
+                            icon='fa-barcode', placeholder='101',
+                            required=not is_edit, locked=is_edit, id='farmer-code', extra=code_extra
+                        ) }}
+                        {% if not is_edit %}
+                        <div class="qt-field-status">
+                            <div id="farmer-code-validation-message" class="field-feedback"></div>
+                            <span id="farmer-code-loading" class="htmx-indicator qt-checking"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Checking...</span>
+                        </div>
                         {% endif %}
-                    </label>
-
-                    <div class="password-wrapper">
-                        <i class="fa-solid fa-lock"></i>
-
-                        <input
-                            id="farmer-password"
-                            name="password"
-                            type="password"
-                            class="form-control"
-                            placeholder="{{
-                                'Leave blank to keep existing password'
-                                if farmer
-                                else
-                                'Enter secure password'
-                            }}"
-                            {% if not farmer %}required{% endif %}
-                        />
-
-                        <button
-                            type="button"
-                            class="password-toggle"
-                            onclick="togglePasswordVisibility('farmer-password', this)"
-                        >
-                            <i class="fa-solid fa-eye"></i>
-                        </button>
-                    </div>
-                </div>
-
-
-
-
-
-                <!-- Assigned Chart Rank: R<n> picks the VLCC's n-th assigned rate chart at collection -->
-                <div class="form-field">
-                    <label>Chart rank</label>
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-file-invoice-dollar"></i>
-                        <select id="rate-chart-select" name="assigned_chart_rank" class="form-control">
-                            {% set current_rank = (farmer.assigned_chart_rank if farmer and farmer.assigned_chart_rank else 1)|int %}
-                            {% for rank in range(1, 16) %}
-                            <option value="{{ rank }}" {{ 'selected' if current_rank == rank else '' }}>R{{ rank }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                </div>
-
-
-                <!-- MILK TYPE -->
-                <div class="form-field">
-                    <label>Milk type</label>
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-cow"></i>
-                        <select name="milk_type" class="form-control">
-                            <option value="0" {{ 'selected' if farmer and farmer.milk_type|int == 0 else '' }}>Cow</option>
-                            <option value="1" {{ 'selected' if farmer and farmer.milk_type|int == 1 else '' }}>Buffalo</option>
-                            <option value="2" {{ 'selected' if farmer and not farmer or (farmer and farmer.milk_type|int == 2) else '' }}>Mixed</option>
-                        </select>
-                    </div>
-                </div>
-
-
-                <!-- SMS ENABLED -->
-                <div class="form-field">
-                    <label>SMS alerts</label>
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-message"></i>
-                        <select name="sms_enabled" class="form-control">
-                            <option value="false" {{ 'selected' if farmer and not farmer.sms_enabled else '' }}>Disabled</option>
-                            <option value="true" {{ 'selected' if not farmer or farmer.sms_enabled else '' }}>Enabled</option>
-                        </select>
-                    </div>
-                </div>
-
-
-                <!-- ACTIVE STATUS -->
-                <div class="form-field">
-                    <label>Account status</label>
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-toggle-on"></i>
-                        <select name="is_active" class="form-control">
-                            <option value="true" {{ 'selected' if not farmer or farmer.is_active else '' }}>Active</option>
-                            <option value="false" {{ 'selected' if farmer and not farmer.is_active else '' }}>Inactive</option>
-                        </select>
-                    </div>
-                </div>
-
-
-                <!-- PROFILE IMAGE -->
-                <div class="form-field full-width">
-                    <label>Photo</label>
-
-                    <div class="file-uploader">
-                        <input
-                            type="file"
-                            name="profile_image"
-                            id="profile-image-input"
-                            accept="image/*"
-                            onchange="handleFileSelect(this)"
-                        />
-
-                        <label for="profile-image-input" class="uploader-box">
-                            <i class="fa-solid fa-cloud-arrow-up"></i>
-
-                            <div>
-                                <strong>Click to upload</strong>
-                                <span>or drag and drop</span>
-                            </div>
-
-                            <small>SVG, PNG, JPG or GIF (max. 800x400px)</small>
-                        </label>
-
-                    </div>
-
-                    {% if farmer and farmer.profile_image %}
-                    <div class="current-file">
-                        <i class="fa-solid fa-paperclip"></i>
-
-                        {% if '/' in farmer.profile_image %}
-                        <a
-                            href="{{ farmer.profile_image }}"
-                            target="_blank"
-                        >
-                            View image
-                        </a>
-                        {% else %}
-                        <a
-                            href="/image/{{ farmer.profile_image }}"
-                            target="_blank"
-                        >
-                            View image
-                        </a>
-                        {% endif %}
-                    </div>
-                    {% endif %}
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- =====================================================
-             02. SUPPLIER ADDRESS DETAILS
-        ====================================================== -->
-        <section class="settings-card">
-
-            <div class="section-header">
-
-                <div class="section-header-left">
-                    <div class="section-icon teal">
-                        <i class="fa-solid fa-map-location-dot"></i>
-                    </div>
-
-                    <div>
-                        <h3>Address</h3>
-                        <p>Where the farmer lives</p>
-                    </div>
-                </div>
-
-            </div>
-
-
-            <div class="form-grid">
-
-                <!-- ADDRESS LINE -->
-                <div class="form-field full-width">
-                    <label>Street</label>
-
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-route"></i>
-
-                        <input
-                            name="line"
-                            type="text"
-                            class="form-control"
-                            placeholder="House, street, village"
-                            value="{{ address.line if farmer and address and address.line else '' }}"
-                        />
-                    </div>
-                </div>
-
-
-                <!-- CITY -->
-                <div class="form-field">
-                    <label>City</label>
-
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-city"></i>
-
-                        <input
-                            name="city"
-                            type="text"
-                            class="form-control"
-                            placeholder="City"
-                            value="{{ address.city if farmer and address and address.city else '' }}"
-                        />
-                    </div>
-                </div>
-
-
-                <!-- STATE -->
-                <div class="form-field">
-                    <label>State</label>
-
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-map"></i>
-
-                        <input
-                            name="state"
-                            type="text"
-                            class="form-control"
-                            placeholder="State"
-                            value="{{ address.state if farmer and address and address.state else '' }}"
-                        />
-                    </div>
-                </div>
-
-
-                <!-- PINCODE -->
-                <div class="form-field">
-                    <label>Pincode</label>
-
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-location-pin"></i>
-
-                        <input
-                            name="pincode"
-                            type="text"
-                            class="form-control"
-                            placeholder="Pincode"
-                            value="{{ address.pincode if farmer and address and address.pincode else '' }}"
-                        />
-                    </div>
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- =====================================================
-             03. SETTLEMENT BANK DETAILS
-        ====================================================== -->
-        <section class="settings-card">
-
-            <div class="section-header">
-
-                <div class="section-header-left">
-
-                    <div class="section-icon green">
-                        <i class="fa-solid fa-building-columns"></i>
-                    </div>
-
-                    <div>
-                        <h3>Bank account</h3>
-                        <p>Where milk payments are sent</p>
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            <div class="form-grid">
-
-                <div class="form-field">
-                    <label>Bank name</label>
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-building-columns"></i>
-                        <input
-                            name="bank_name"
-                            type="text"
-                            class="form-control"
-                            placeholder="State Bank of India"
-                            value="{{ (bank_account.bank_name or '') if farmer and bank_account else '' }}"
-                        />
-                    </div>
-                </div>
-
-                <div class="form-field">
-                    <label>Account holder</label>
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-user"></i>
-                        <input
-                            name="account_holder"
-                            type="text"
-                            class="form-control"
-                            placeholder="Name on the account"
-                            value="{{ (bank_account.account_holder or '') if farmer and bank_account else '' }}"
-                        />
-                    </div>
-                </div>
-
-                <div class="form-field">
-                    <label>IFSC code</label>
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-hashtag"></i>
-                        <input
-                            name="ifsc_code"
-                            type="text"
-                            class="form-control"
-                            placeholder="SBIN0001234"
-                            value="{{ (bank_account.ifsc_code or '') if farmer and bank_account else '' }}"
-                        />
-                    </div>
-                </div>
-
-                <div class="form-field">
-                    <label>Account number</label>
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-credit-card"></i>
-                        <input
-                            name="account_number"
-                            type="text"
-                            class="form-control"
-                            placeholder="Account number"
-                            value="{{ (bank_account.account_number or '') if farmer and bank_account else '' }}"
-                        />
-                    </div>
-                </div>
-
-                <div class="form-field full-width">
-                    <label>UPI ID</label>
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-at"></i>
-                        <input
-                            name="upi_id"
-                            type="text"
-                            class="form-control"
-                            placeholder="name@upi"
-                            value="{{ (bank_account.upi_id or '') if farmer and bank_account else '' }}"
-                        />
-                    </div>
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- =====================================================
-             SUBMIT ACTIONS
-        ====================================================== -->
-        <div class="form-actions">
-
-            <a href="/farmer/" class="btn btn-ghost">
-                <i class="fa-solid fa-xmark"></i>
-                Cancel
-            </a>
-
-            <button
-                id="submit-btn"
-                type="submit"
-                class="btn btn-primary"
-            >
-                <i class="fa-solid fa-check"></i>
-                {{ 'Save changes' if farmer else 'Register farmer' }}
-            </button>
-
-        </div>
-
-    </form>
+                    {% endcall %}
+
+                    {% call ui.form_field('Name', required=true, for_id='farmer-name') %}
+                        {{ ui.input('name', farmer.name if farmer else '', icon='fa-user', placeholder='Full name', required=true, id='farmer-name') }}
+                    {% endcall %}
+
+                    {% call ui.form_field('Email', required=true, for_id='farmer-email') %}
+                        {{ ui.input('email', user.email if farmer and user else '', icon='fa-envelope', type='email', placeholder='farmer@example.com', required=true, id='farmer-email') }}
+                    {% endcall %}
+
+                    {% call ui.form_field('Mobile', required=true, for_id='farmer-mobile') %}
+                        {{ ui.input(
+                            'mobile', user.mobile if farmer and user else '',
+                            icon='fa-phone', type='tel', placeholder='9999988888', required=true, id='farmer-mobile',
+                            extra='inputmode="numeric" maxlength="10" pattern="[0-9]{10}" title="Mobile number must be exactly 10 digits" oninput="this.value = this.value.replace(/[^0-9]/g, \'\').slice(0, 10)"'
+                        ) }}
+                    {% endcall %}
+
+                    {% call ui.form_field('Password', required=not is_edit, for_id='farmer-password') %}
+                        {{ ui.password(
+                            'password', id='farmer-password',
+                            placeholder=('Leave blank to keep existing password' if is_edit else 'Enter secure password'),
+                            required=not is_edit,
+                            autocomplete=('new-password' if is_edit else 'new-password')
+                        ) }}
+                    {% endcall %}
+
+                    {% call ui.form_field('Chart rank', for_id='rate-chart-select', help="Picks the VLCC's n-th assigned rate chart at collection") %}
+                        {{ ui.select('assigned_chart_rank', rank_options, selected=current_rank, icon='fa-file-invoice-dollar', id='rate-chart-select') }}
+                    {% endcall %}
+
+                    {% call ui.form_field('Milk type', for_id='milk-type-select') %}
+                        {{ ui.select('milk_type', [('0', 'Cow'), ('1', 'Buffalo'), ('2', 'Mixed')], selected=current_milk, icon='fa-cow', id='milk-type-select') }}
+                    {% endcall %}
+
+                    {% call ui.form_field('SMS alerts', for_id='sms-enabled-select') %}
+                        {{ ui.select('sms_enabled', [('false', 'Disabled'), ('true', 'Enabled')], selected=current_sms, icon='fa-message', id='sms-enabled-select') }}
+                    {% endcall %}
+
+                    {% call ui.form_field('Account status', for_id='active-status-select') %}
+                        {{ ui.select('is_active', [('true', 'Active'), ('false', 'Inactive')], selected=current_active, icon='fa-toggle-on', id='active-status-select') }}
+                    {% endcall %}
+
+                    {% call ui.form_field('Photo', wide=true, for_id='profile-image-input') %}
+                        {{ ui.file_input('profile_image', id='profile-image-input', max_kb=100, current_url=farmer.profile_image if farmer and farmer.profile_image else none) }}
+                    {% endcall %}
+                {% endcall %}
+            {% endcall %}
+
+            {% call ui.form_section('Address', 'fa-location-dot', 'Where the farmer lives') %}
+                {% call ui.form_grid() %}
+                    {% call ui.form_field('Street', wide=true, for_id='addr-line') %}
+                        {{ ui.input('line', address.line if farmer and address and address.line else '', icon='fa-route', placeholder='House, street, village', id='addr-line') }}
+                    {% endcall %}
+                    {% call ui.form_field('City', for_id='addr-city') %}
+                        {{ ui.input('city', address.city if farmer and address and address.city else '', icon='fa-city', placeholder='City', id='addr-city') }}
+                    {% endcall %}
+                    {% call ui.form_field('State', for_id='addr-state') %}
+                        {{ ui.input('state', address.state if farmer and address and address.state else '', icon='fa-map', placeholder='State', id='addr-state') }}
+                    {% endcall %}
+                    {% call ui.form_field('Pincode', for_id='addr-pincode') %}
+                        {{ ui.input('pincode', address.pincode if farmer and address and address.pincode else '', icon='fa-location-pin', placeholder='Pincode', id='addr-pincode') }}
+                    {% endcall %}
+                {% endcall %}
+            {% endcall %}
+
+            {% call ui.form_section('Bank account', 'fa-building-columns', 'Where milk payments are sent') %}
+                {% call ui.form_grid() %}
+                    {% call ui.form_field('Bank name', for_id='bank-name') %}
+                        {{ ui.input('bank_name', (bank_account.bank_name or '') if farmer and bank_account else '', icon='fa-building-columns', placeholder='State Bank of India', id='bank-name') }}
+                    {% endcall %}
+                    {% call ui.form_field('Account holder', for_id='bank-holder') %}
+                        {{ ui.input('account_holder', (bank_account.account_holder or '') if farmer and bank_account else '', icon='fa-user', placeholder='Name on the account', id='bank-holder') }}
+                    {% endcall %}
+                    {% call ui.form_field('IFSC code', for_id='bank-ifsc') %}
+                        {{ ui.input('ifsc_code', (bank_account.ifsc_code or '') if farmer and bank_account else '', icon='fa-hashtag', placeholder='SBIN0001234', id='bank-ifsc') }}
+                    {% endcall %}
+                    {% call ui.form_field('Account number', for_id='bank-account-no') %}
+                        {{ ui.input('account_number', (bank_account.account_number or '') if farmer and bank_account else '', icon='fa-credit-card', placeholder='Account number', id='bank-account-no') }}
+                    {% endcall %}
+                    {% call ui.form_field('UPI ID', wide=true, for_id='bank-upi') %}
+                        {{ ui.input('upi_id', (bank_account.upi_id or '') if farmer and bank_account else '', icon='fa-at', placeholder='name@upi', id='bank-upi') }}
+                    {% endcall %}
+                {% endcall %}
+            {% endcall %}
+
+            {{ ui.form_actions('/farmer/', 'Save changes' if is_edit else 'Register farmer', submit_id='submit-btn') }}
+        </form>
+    {% endcall %}
 </div>
+{% endblock %}
 
-</div>
-
-<!-- =========================================================
-     COMPATIBLE SCRIPTS & HELPER ACTIONS
-========================================================== -->
+{% block scripts %}
 <script>
     function toggleFormFields(vlccId) {
         const form = document.getElementById("farmerForm");
         if (!form) return;
-        
+
         const elements = form.querySelectorAll("input, select, button, textarea");
         const shouldDisable = !vlccId;
-        
-        elements.forEach(el => {
+
+        elements.forEach((el) => {
             if (el.id === "vlcc-select" || el.classList.contains("btn-ghost") || el.tagName === "A" || el.getAttribute("href") === "/farmer/" || el.id === "submit-btn") {
                 return;
             }
@@ -623,41 +182,25 @@
         submitBtn.disabled = !form.checkValidity();
     }
 
-    // Call on DOMContentLoaded or immediate execution
-    document.addEventListener("DOMContentLoaded", function() {
+    function initFarmerForm() {
         const selectEl = document.getElementById("vlcc-select");
         if (selectEl) {
             toggleFormFields(selectEl.value);
         }
+        validateForm();
+    }
 
-        const form = document.getElementById("farmerForm");
-        if (form) {
-            form.addEventListener("input", validateForm);
-            form.addEventListener("change", validateForm);
-            validateForm();
+    document.addEventListener("DOMContentLoaded", initFarmerForm);
+    document.body.addEventListener("htmx:afterSwap", function (evt) {
+        if (evt.detail.target && evt.detail.target.id === "farmer-form-container") {
+            initFarmerForm();
         }
     });
-
-    function togglePasswordVisibility(fieldId, button) {
-        const input = document.getElementById(fieldId);
-        const icon = button.querySelector('i');
-        if (input.type === 'password') {
-            input.type = 'text';
-            icon.classList.replace('fa-eye', 'fa-eye-slash');
-        } else {
-            input.type = 'password';
-            icon.classList.replace('fa-eye-slash', 'fa-eye');
-        }
-    }
-
-    function handleFileSelect(input) {
-        const file = input.files[0];
-        const uploaderBox = input.nextElementSibling;
-        if (file) {
-            uploaderBox.querySelector('span').textContent = file.name;
-            uploaderBox.querySelector('small').textContent = `Size: ${(file.size / 1024).toFixed(1)} KB`;
-        }
-    }
+    document.addEventListener("input", function (e) {
+        if (e.target && e.target.closest("#farmerForm")) validateForm();
+    });
+    document.addEventListener("change", function (e) {
+        if (e.target && e.target.closest("#farmerForm")) validateForm();
+    });
 </script>
-
 {% endblock %}

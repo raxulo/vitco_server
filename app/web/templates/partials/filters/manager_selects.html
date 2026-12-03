@@ -49,21 +49,3 @@
     </select>
 </div>
 {% endif %}
-
-{% if filters and (filters.show_admin or filters.show_sub_admin) %}
-<script>
-    // Dropdown filters apply at once; changing the Admin clears the Sub Admin (it may not belong to it)
-    document.querySelectorAll('select[data-filter-auto]').forEach(function (select) {
-        if (select.dataset.bound) return;
-        select.dataset.bound = '1';
-        select.addEventListener('change', function () {
-            const reset = select.dataset.filterReset;
-            if (reset) {
-                const other = select.form.querySelector('[name="' + reset + '"]');
-                if (other) other.value = '';
-            }
-            select.form.submit();
-        });
-    });
-</script>
-{% endif %}

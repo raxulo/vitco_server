@@ -21,6 +21,14 @@
 #}
 
 
+{% from "components/pagination.html" import pager %}
+
+{# ── Internal image URL helper: accepts /path or filename -> /image/filename ── #}
+{% macro _img_src(image) -%}
+{% if image %}{{ image if '/' in (image|string) else '/image/' ~ image }}{% endif %}
+{%- endmacro %}
+
+
 {# ── Page header; the call body holds the action buttons ── #}
 {% macro page_header(eyebrow, title, back_url=none, back_label='Back') -%}
 <div class="qt-head">
@@ -41,11 +49,12 @@
 
 
 {# ── Button: a link when href is given, else a <button>; extra holds raw attributes such as hx-post ── #}
-{% macro button(text, icon=none, href=none, variant='primary', extra='') -%}
+{% macro button(text, icon=none, href=none, variant='primary', size=none, type='button', extra='') -%}
+{% set cls = 'qt-btn qt-btn--' ~ variant ~ (' qt-btn--' ~ size if size else '') %}
 {% if href %}
-<a href="{{ href }}" class="qt-btn qt-btn--{{ variant }}" {{ extra|safe }}>{% if icon %}<i class="fa-solid {{ icon }}" aria-hidden="true"></i> {% endif %}{{ text }}</a>
+<a href="{{ href }}" class="{{ cls }}" {{ extra|safe }}>{% if icon %}<i class="fa-solid {{ icon }}" aria-hidden="true"></i> {% endif %}{{ text }}</a>
 {% else %}
-<button type="button" class="qt-btn qt-btn--{{ variant }}" {{ extra|safe }}>{% if icon %}<i class="fa-solid {{ icon }}" aria-hidden="true"></i> {% endif %}{{ text }}</button>
+<button type="{{ type }}" class="{{ cls }}" {{ extra|safe }}>{% if icon %}<i class="fa-solid {{ icon }}" aria-hidden="true"></i> {% endif %}{{ text }}</button>
 {% endif %}
 {%- endmacro %}
 
@@ -73,13 +82,30 @@
     'fa-users': 'blue',
     'fa-cow': 'sky',
     'fa-message': 'violet',
+    'fa-route': 'indigo',
+    'fa-scale-balanced': 'teal',
+    'fa-boxes-stacked': 'blue',
+    'fa-boxes-packing': 'violet',
+    'fa-user-gear': 'indigo',
+    'fa-wallet': 'green',
+    'fa-chart-bar': 'sky',
+    'fa-truck-ramp-box': 'orange',
+    'fa-trash-can': 'rose',
+    'fa-droplet': 'sky',
+    'fa-tags': 'violet',
+    'fa-file-invoice-dollar': 'green',
+    'fa-sliders': 'indigo',
+    'fa-chart-area': 'blue',
+    'fa-bolt': 'orange',
+    'fa-clock-rotate-left': 'violet',
+    'fa-palette': 'fuchsia',
 } %}
 
 {# ── Card with an icon title; the call body is the content.
        tone: one of _TONES to override the header color. ── #}
-{% macro card(title, icon, span=none, count=none, tone=none) -%}
+{% macro card(title, icon, span=none, count=none, tone=none, cls=none) -%}
 {% set t = tone or _ICON_TONES.get(icon) or _TONES[(title|length + icon|length) % _TONES|length] %}
-<section class="qt-card qt-tone--{{ t }}{{ ' qt-span-' ~ span if span else '' }}">
+<section class="qt-card qt-tone--{{ t }}{{ ' qt-span-' ~ span if span else '' }}{{ ' ' ~ cls if cls else '' }}">
     <header class="qt-card-head">
         <i class="fa-solid {{ icon }}" aria-hidden="true"></i>
         <h4>{{ title }}</h4>
@@ -206,21 +232,31 @@
 {%- endmacro %}
 
 
-{# ── Filter bar: a GET form with a search box; the call body adds extra
-       controls (dropdowns) before the buttons. `active` shows the Clear link. ── #}
-{% macro filter_bar(action, search=none, placeholder='Search', title=none, active=false) -%}
-<form method="GET" action="{{ action }}" class="qt-filter">
+{# ── Filter bar: a GET form with an optional search box; the call body adds extra
+       controls (dropdowns, date_filter) before the buttons. `active` shows the Clear link. ── #}
+{% macro filter_bar(action, search=none, placeholder='Search', title=none, active=false, show_search=true, clear_url=none, cls=none, search_label=none) -%}
+<form method="GET" action="{{ action }}" class="qt-filter{{ ' ' ~ cls if cls else '' }}">
+    {% if show_search %}
+    {% set search_box %}
     <div class="qt-search">
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
         <input type="search" name="search" class="qt-input" placeholder="{{ placeholder }}"
                {% if title %}title="{{ title }}"{% endif %} aria-label="{{ title or placeholder }}"
                value="{{ search or '' }}" autocomplete="off">
     </div>
+    {% endset %}
+    {% if search_label %}
+    <label class="qt-filter-field qt-filter-field--search">
+        <span>{{ search_label }}</span>
+        {{ search_box }}
+    </label>
+    {% else %}{{ search_box }}{% endif %}
+    {% endif %}
     {% if caller %}{{ caller() }}{% endif %}
     <div class="qt-filter-actions">
         <button type="submit" class="qt-btn qt-btn--primary"><i class="fa-solid fa-filter" aria-hidden="true"></i> Apply</button>
         {% if search or active %}
-        <a href="{{ action }}" class="qt-btn qt-btn--ghost"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Clear</a>
+        <a href="{{ clear_url or action }}" class="qt-btn qt-btn--ghost"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Clear</a>
         {% endif %}
     </div>
 </form>
@@ -231,7 +267,7 @@
 {% macro entity(name, href=none, icon='fa-circle', image=none) -%}
 <div class="qt-entity">
     <div class="qt-entity-avatar">
-        {% if image %}<img src="{{ image }}" alt="" loading="lazy" decoding="async">{% else %}<i class="fa-solid {{ icon }}" aria-hidden="true"></i>{% endif %}
+        {% if image %}<img src="{{ _img_src(image) }}" alt="" loading="lazy" decoding="async">{% else %}<i class="fa-solid {{ icon }}" aria-hidden="true"></i>{% endif %}
     </div>
     <div>
         {% if href %}<a href="{{ href }}" class="qt-link">{{ name }}</a>{% else %}<span class="qt-link">{{ name }}</span>{% endif %}
@@ -328,9 +364,9 @@
 
 
 {# ── Switch and checkbox (real checkboxes, so forms post them as usual) ── #}
-{% macro switch(name, checked=false, label=none, value='true', extra='') -%}
+{% macro switch(name, checked=false, label=none, value='true', id=none, extra='') -%}
 <label class="qt-switch">
-    <input type="checkbox" name="{{ name }}" value="{{ value }}"{% if checked %} checked{% endif %} {{ extra|safe }}>
+    <input type="checkbox"{% if id %} id="{{ id }}"{% endif %} name="{{ name }}" value="{{ value }}"{% if checked %} checked{% endif %} {{ extra|safe }}>
     <span class="qt-switch-track" aria-hidden="true"></span>
     {% if label %}<span>{{ label }}</span>{% endif %}
 </label>
@@ -411,9 +447,9 @@
 {%- endmacro %}
 
 {# A form section with a colored icon header; tone defaults from the icon like ui.card #}
-{% macro form_section(title, icon, subtitle=none, tone=none, id=none, badge=none) -%}
+{% macro form_section(title, icon, subtitle=none, tone=none, id=none, badge=none, cls=none) -%}
 {% set t = tone or _ICON_TONES.get(icon) or _TONES[(title|length + icon|length) % _TONES|length] %}
-<section class="settings-card qt-tone--{{ t }}"{% if id %} id="{{ id }}"{% endif %}>
+<section class="settings-card qt-tone--{{ t }}{{ ' ' ~ cls if cls else '' }}"{% if id %} id="{{ id }}"{% endif %}>
     <div class="section-header">
         <div class="section-header-left">
             <div class="section-icon"><i class="fa-solid {{ icon }}" aria-hidden="true"></i></div>
@@ -433,8 +469,8 @@
 {%- endmacro %}
 
 {# Label + control (the call body) + optional help text; wide spans the full row #}
-{% macro form_field(label, required=false, help=none, wide=false, for_id=none) -%}
-<div class="form-field{{ ' full-width' if wide else '' }}">
+{% macro form_field(label, required=false, help=none, wide=false, for_id=none, id=none, cls=none) -%}
+<div class="form-field{{ ' full-width' if wide else '' }}{{ ' ' ~ cls if cls else '' }}"{% if id %} id="{{ id }}"{% endif %}>
     <label{% if for_id %} for="{{ for_id }}"{% endif %}>{{ label }}{% if required %} <span class="required">*</span>{% endif %}</label>
     {{ caller() }}
     {% if help %}<small class="field-help">{{ help }}</small>{% endif %}
@@ -447,6 +483,60 @@
 <input name="{{ name }}" type="{{ type }}" class="form-control" value="{{ value if value is not none else '' }}"{% if id %} id="{{ id }}"{% endif %}{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{% if required %} required{% endif %}{% if locked %} readonly{% endif %} {{ extra|safe }}>
 {%- endset %}
 {% if icon %}<div class="input-wrapper"><i class="fa-solid {{ icon }}" aria-hidden="true"></i>{{ control }}</div>{% else %}{{ control }}{% endif %}
+{%- endmacro %}
+
+{# Password input with show/hide eye button (handled by js/theme.js) #}
+{% macro password(name, id=none, placeholder='Enter password', required=false, locked=false, autocomplete='new-password', extra='') -%}
+{% set field_id = id or ('field-' ~ name) %}
+<div class="password-wrapper">
+    <i class="fa-solid fa-lock" aria-hidden="true"></i>
+    <input id="{{ field_id }}" name="{{ name }}" type="password" class="form-control" autocomplete="{{ autocomplete }}"{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{% if required %} required{% endif %}{% if locked %} readonly{% endif %} {{ extra|safe }}>
+    <button type="button" class="password-toggle" data-qt-password-toggle="{{ field_id }}" aria-label="Show password">
+        <i class="fa-solid fa-eye" aria-hidden="true"></i>
+    </button>
+</div>
+{%- endmacro %}
+
+{# Multiline textarea #}
+{% macro textarea(name, value=none, placeholder=none, required=false, locked=false, rows=3, id=none, extra='') -%}
+<textarea name="{{ name }}" rows="{{ rows }}" class="form-control"{% if id %} id="{{ id }}"{% endif %}{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{% if required %} required{% endif %}{% if locked %} readonly{% endif %} {{ extra|safe }}>{{ value if value is not none else '' }}</textarea>
+{%- endmacro %}
+
+{# File upload input with optional max size check (data-qt-max-kb) and current file link #}
+{% macro file_input(name, accept='image/*', id=none, locked=false, max_kb=none, current_url=none, current_label='View image', extra='') -%}
+<div class="file-input-wrapper">
+    <i class="fa-solid fa-image" aria-hidden="true"></i>
+    <input name="{{ name }}" type="file" accept="{{ accept }}" class="form-control"{% if id %} id="{{ id }}"{% endif %}{% if locked %} disabled{% endif %}{% if max_kb %} data-qt-max-kb="{{ max_kb }}"{% endif %} {{ extra|safe }}>
+</div>
+{% if current_url %}
+<div class="current-file">
+    <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
+    Current image: <a href="{{ _img_src(current_url) }}" target="_blank" rel="noopener">{{ current_label }}</a>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{# HTMX live validation status slot under a form input #}
+{% macro field_status(id, checking_text='Checking...') -%}
+<div class="qt-field-status">
+    <div id="{{ id }}" class="field-feedback"></div>
+    <span class="qt-checking"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> {{ checking_text }}</span>
+</div>
+{%- endmacro %}
+
+{# Permission toggle card; on/off colors handled automatically by js/theme.js #}
+{% macro permission_item(name, title, help=none, options=[('true', 'Enabled'), ('false', 'Disabled')], selected=none, disabled=false, id=none, extra='') -%}
+<div class="permission-item">
+    <div>
+        <strong>{{ title }}</strong>
+        {% if help %}<span>{{ help }}</span>{% endif %}
+    </div>
+    <select class="permission-select" name="{{ name }}"{% if id %} id="{{ id }}"{% endif %}{% if disabled %} disabled{% endif %} {{ extra|safe }}>
+        {% for value, text in options %}
+        <option value="{{ value }}"{% if selected is not none and value|string == selected|string %} selected{% endif %}>{{ text }}</option>
+        {% endfor %}
+    </select>
+</div>
 {%- endmacro %}
 
 {# Dropdown; options: list of (value, label) pairs. On/off option pairs get their colors from js/theme.js #}
@@ -468,4 +558,88 @@
     <a href="{{ cancel_url }}" class="btn btn-ghost"><i class="fa-solid fa-xmark" aria-hidden="true"></i> {{ cancel_label }}</a>
     <button type="submit" class="btn btn-primary"{% if submit_id %} id="{{ submit_id }}"{% endif %}{% if disabled %} disabled{% endif %}><i class="fa-solid fa-check" aria-hidden="true"></i> {{ submit_label }}</button>
 </div>
+{%- endmacro %}
+
+
+{# ══ Composite View & List Blocks ══════════════════════════════════════ #}
+
+{# Identity hero card for detail / profile pages.
+   Slots: 'chips' (under name), 'fields' (bottom detail tiles). #}
+{% macro hero(name, icon='fa-circle', image=none, watermark=none, span=6, row_span=2) -%}
+{% set chips = caller('chips') %}
+{% set fields = caller('fields') %}
+<section class="qt-hero{{ ' qt-span-' ~ span if span else '' }}{{ ' qt-row-' ~ row_span if row_span else '' }}">
+    <div class="qt-ident">
+        <i class="fa-solid {{ watermark or icon }} qt-ident-mark" aria-hidden="true"></i>
+        <div class="qt-avatar">
+            {% if image %}<img src="{{ _img_src(image) }}" alt="" loading="lazy" decoding="async">{% else %}<i class="fa-solid {{ icon }}" aria-hidden="true"></i>{% endif %}
+        </div>
+        <div>
+            <h3>{{ name }}</h3>
+            {% if chips|trim %}<div class="qt-chips">{{ chips }}</div>{% endif %}
+        </div>
+    </div>
+    {% if fields|trim %}<div class="qt-fields">{{ fields }}</div>{% endif %}
+</section>
+{%- endmacro %}
+
+
+{# Card + responsive table + optional top bar, footer totals, and pager.
+   Slots: 'top' (optional), 'head' (<tr>), 'body' (rows), 'foot' (optional <tr>). #}
+{% macro table_card(title, icon, count=none, span=none, tone=none, request=none, page=1, total_pages=1, pager_summary='', compact=false) -%}
+{% set top = caller('top') %}
+{% set head = caller('head') %}
+{% set body = caller('body') %}
+{% set foot = caller('foot') %}
+{% call card(title, icon, span=span, count=count, tone=tone) %}
+    {% if top|trim %}{{ top }}{% endif %}
+    <div class="qt-table-wrap">
+        <table class="qt-table{{ ' qt-table--compact' if compact else '' }}">
+            {% if head|trim %}<thead>{{ head }}</thead>{% endif %}
+            <tbody>{{ body }}</tbody>
+            {% if foot|trim %}<tfoot>{{ foot }}</tfoot>{% endif %}
+        </table>
+    </div>
+    {% if request is not none %}{{ pager(request, page, total_pages, pager_summary) }}{% endif %}
+{% endcall %}
+{%- endmacro %}
+
+
+{# Bulk selection bar above a table #}
+{% macro bulk_bar(bar_id='bulk-bar', count_id='bulk-count', clear_onclick='clearSelection()', delete_onclick='confirmBulkDelete()', delete_label='Delete selected') -%}
+<div id="{{ bar_id }}" class="qt-bulk-bar" hidden>
+    <span class="qt-bulk-count"><i class="fa-solid fa-square-check" aria-hidden="true"></i> <span id="{{ count_id }}">0</span> selected</span>
+    <div class="qt-actions">
+        <button type="button" class="qt-btn qt-btn--ghost qt-btn--sm" onclick="{{ clear_onclick }}">Clear</button>
+        <button type="button" class="qt-btn qt-btn--danger qt-btn--sm" onclick="{{ delete_onclick }}"><i class="fa-solid fa-trash-can" aria-hidden="true"></i> {{ delete_label }}</button>
+    </div>
+</div>
+{%- endmacro %}
+
+
+{# Auto-fit KPI row (for 4 or 5 summary cards like collection totals) #}
+{% macro kpi_row() -%}
+<div class="qt-kpi-row">{{ caller() }}</div>
+{%- endmacro %}
+
+
+{# Filter dropdown inside ui.filter_bar (auto-submits via js/theme.js when auto_submit=true) #}
+{% macro filter_select(name, options, selected=none, all_label='All', icon='fa-filter', aria_label=none, auto_submit=true, locked=false, id=none, extra='', label=none) -%}
+{% set select_box %}
+<div class="filter-select-wrapper">
+    <i class="fa-solid {{ icon }} filter-select-icon" aria-hidden="true"></i>
+    <select name="{{ name }}"{% if id %} id="{{ id }}"{% endif %} class="filter-select-control" aria-label="{{ aria_label or all_label or name }}"{% if auto_submit %} data-filter-auto{% endif %}{% if locked %} tabindex="-1" aria-disabled="true"{% endif %} {{ extra|safe }}>
+        {% if all_label is not none %}<option value="">{{ all_label }}</option>{% endif %}
+        {% for value, text in options %}
+        <option value="{{ value }}"{% if selected is not none and value|string == selected|string %} selected{% endif %}>{{ text }}</option>
+        {% endfor %}
+    </select>
+</div>
+{% endset %}
+{% if label %}
+<label class="qt-filter-field">
+    <span>{{ label }}</span>
+    {{ select_box }}
+</label>
+{% else %}{{ select_box }}{% endif %}
 {%- endmacro %}
