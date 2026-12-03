@@ -1,296 +1,129 @@
-{% extends "layouts/dashboard.html" %}
+{% extends "layouts/page.html" %}
+{% import "macros/ui.html" as ui %}
 
 {% block title %}VLCC Reports - VITCO{% endblock %}
 
-{% block content %}
-<div class="mcc-container animate-fadeIn" style="width: 100%; box-sizing: border-box; padding: 20px;">
-    <!-- Page Header -->
-    <div class="mcc-header" style="margin-bottom: 24px;">
-        <h2 style="font-size: 24px; font-weight: 700; color: #1e293b; margin: 0;">VLCC Reports</h2>
-        <p style="color: #64748b; font-size: 14px; margin: 4px 0 0 0;">Generate and analyze shift, quality, and billing reports for VLCCs.</p>
-    </div>
+{% block page_eyebrow %}Reports & analytics{% endblock %}
+{% block page_title %}VLCC reports{% endblock %}
+{% set report_empty_hint = 'Select a VLCC and click "Generate" to fetch report data.' %}
 
-    <!-- Filter Card -->
-    <div class="filter-card" style="background: white; padding: 24px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 24px; width: 100%; box-sizing: border-box;">
-        <form id="report-filter-form" hx-post="/reports/generate" hx-target="#report-result-container" hx-indicator="#loading-indicator" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: end; width: 100%;">
-            <!-- Select VLCC -->
-            <div>
-                <label for="vlcc_id" style="display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px;">Select VLCC</label>
-                {# VLCC login: its own VLCC comes pre-selected and cannot be changed #}
-                {% set lock_vlcc = current_user and current_user.role|int == 5 %}
-                <select name="vlcc_id" id="vlcc_id" {% if lock_vlcc %}tabindex="-1" aria-disabled="true"{% endif %} style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; color: #1e293b; {% if lock_vlcc %}background: #f1f5f9; pointer-events: none; cursor: not-allowed;{% else %}background: white; cursor: pointer;{% endif %}">
-                    {% if not lock_vlcc and vlccs|length != 1 %}
-                    <option value="">— Select VLCC —</option>
-                    {% endif %}
-                    {% for vlcc in vlccs %}
-                    <option value="{{ vlcc.id }}" {% if lock_vlcc and vlcc.user_id|string == current_user.id|string %}selected{% endif %}>{{ vlcc.name }} ({{ vlcc.vlcc_code }})</option>
-                    {% endfor %}
-                </select>
-            </div>
+{% block page_body %}
+{% call ui.card('Report parameters', 'fa-gears') %}
+    <form id="report-filter-form" class="qt-report-form" hx-post="/reports/generate" hx-target="#report-result-container" hx-indicator="#loading-indicator">
+        <div class="form-field">
+            <label for="vlcc_id">Select VLCC</label>
+            {# VLCC login: its own VLCC comes pre-selected and cannot be changed #}
+            {% set lock_vlcc = current_user and current_user.role|int == 5 %}
+            <select name="vlcc_id" id="vlcc_id" class="form-control" {% if lock_vlcc %}tabindex="-1" aria-disabled="true"{% endif %}>
+                {% if not lock_vlcc and vlccs|length != 1 %}
+                <option value="">— Select VLCC —</option>
+                {% endif %}
+                {% for vlcc in vlccs %}
+                <option value="{{ vlcc.id }}" {% if lock_vlcc and vlcc.user_id|string == current_user.id|string %}selected{% endif %}>{{ vlcc.name }} ({{ vlcc.vlcc_code }})</option>
+                {% endfor %}
+            </select>
+        </div>
 
-            <!-- Every filter below stays disabled until a VLCC is selected -->
-            <fieldset id="report-filter-fields" class="report-filter-fields">
-
-            <!-- Report Type -->
-            <div>
-                <label for="report_type" style="display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px;">Report Type</label>
-                <select name="report_type" id="report_type" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; color: #1e293b; background: white; cursor: pointer;">
+        <!-- Every filter below stays disabled until a VLCC is selected -->
+        <fieldset id="report-filter-fields" class="report-filter-fields">
+            <div class="form-field">
+                <label for="report_type">Report type</label>
+                <select name="report_type" id="report_type" class="form-control">
                     {% for report in reports %}
                     <option value="{{ report.value }}">{{ report.label }}</option>
                     {% endfor %}
                 </select>
             </div>
 
-            <!-- Start Date -->
-            <div id="start-date-container">
-                <label for="start_date" id="start-date-label" style="display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px;">Start Date</label>
+            <div id="start-date-container" class="form-field">
+                <label for="start_date" id="start-date-label">Start date</label>
                 <div class="date-field">
                     <input type="text" name="start_date" id="start_date" value="{{ today }}" placeholder="dd/mm/yyyy" inputmode="numeric" maxlength="10" autocomplete="off" data-date-input>
-                    <button type="button" class="date-picker-btn" title="Pick date"><i class="fa-regular fa-calendar"></i></button>
+                    <button type="button" class="date-picker-btn" title="Pick date" aria-label="Pick start date"><i class="fa-regular fa-calendar" aria-hidden="true"></i></button>
                     <input type="date" class="date-picker-native" tabindex="-1" aria-hidden="true">
                 </div>
             </div>
 
-            <!-- End Date -->
-            <div id="end-date-container">
-                <label for="end_date" style="display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px;">End Date</label>
+            <div id="end-date-container" class="form-field">
+                <label for="end_date">End date</label>
                 <div class="date-field">
                     <input type="text" name="end_date" id="end_date" value="{{ today }}" placeholder="dd/mm/yyyy" inputmode="numeric" maxlength="10" autocomplete="off" data-date-input>
-                    <button type="button" class="date-picker-btn" title="Pick date"><i class="fa-regular fa-calendar"></i></button>
+                    <button type="button" class="date-picker-btn" title="Pick date" aria-label="Pick end date"><i class="fa-regular fa-calendar" aria-hidden="true"></i></button>
                     <input type="date" class="date-picker-native" tabindex="-1" aria-hidden="true">
                 </div>
             </div>
 
-            <!-- Start Shift -->
-            <div id="start-shift-container">
-                <label for="start_shift" style="display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px;">Start Shift</label>
-                <select name="start_shift" id="start_shift" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; color: #1e293b; background: white; cursor: pointer;">
+            <div id="start-shift-container" class="form-field">
+                <label for="start_shift">Start shift</label>
+                <select name="start_shift" id="start_shift" class="form-control">
                     <option value="0">Morning</option>
                     <option value="1">Evening</option>
                 </select>
             </div>
 
-            <!-- End Shift -->
-            <div id="end-shift-container">
-                <label for="end_shift" style="display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px;">End Shift</label>
-                <select name="end_shift" id="end_shift" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; color: #1e293b; background: white; cursor: pointer;">
+            <div id="end-shift-container" class="form-field">
+                <label for="end_shift">End shift</label>
+                <select name="end_shift" id="end_shift" class="form-control">
                     <option value="0">Morning</option>
                     <option value="1">Evening</option>
                 </select>
             </div>
 
-            <!-- Member Code (farmer code) -->
-            <div id="member-code-container" style="display: none;">
-                <label for="member_code" style="display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px;">Farmer Code</label>
-                <input type="text" name="member_code" id="member_code" inputmode="numeric" pattern="[0-9]*" data-digits-only placeholder="e.g. 001" disabled style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; color: #1e293b;">
+            <div id="milk-type-container" class="form-field">
+                <label for="milk_type">Milk type</label>
+                <select name="milk_type" id="milk_type" class="form-control">
+                    <option value="">All Milk Types</option>
+                    <option value="0">Cow</option>
+                    <option value="1">Buffalo</option>
+                    <option value="2">Mixed</option>
+                </select>
             </div>
 
-            <!-- Code From -->
-            <div id="code-from-container" style="display: none;">
-                <label for="code_from" style="display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px;">Code From</label>
-                <input type="text" name="code_from" id="code_from" inputmode="numeric" pattern="[0-9]*" data-digits-only placeholder="e.g. 001" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; color: #1e293b;">
+            <div id="member-code-container" class="form-field" hidden>
+                <label for="member_code">Farmer code</label>
+                <input type="text" name="member_code" id="member_code" class="form-control" inputmode="numeric" pattern="[0-9]*" data-digits-only placeholder="e.g. 001" disabled>
             </div>
 
-            <!-- Code To -->
-            <div id="code-to-container" style="display: none;">
-                <label for="code_to" style="display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px;">Code To</label>
-                <input type="text" name="code_to" id="code_to" inputmode="numeric" pattern="[0-9]*" data-digits-only placeholder="e.g. 100" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; color: #1e293b;">
+            <div id="code-from-container" class="form-field" hidden>
+                <label for="code_from">Code from</label>
+                <input type="text" name="code_from" id="code_from" class="form-control" inputmode="numeric" pattern="[0-9]*" data-digits-only placeholder="e.g. 001">
             </div>
 
-            <!-- Route From -->
-            <div id="route-from-container" style="display: none;">
-                <label for="route_from" style="display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px;">Route From</label>
-                <input type="text" name="route_from" id="route_from" inputmode="numeric" pattern="[0-9]*" data-digits-only placeholder="e.g. 1" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; color: #1e293b;">
+            <div id="code-to-container" class="form-field" hidden>
+                <label for="code_to">Code to</label>
+                <input type="text" name="code_to" id="code_to" class="form-control" inputmode="numeric" pattern="[0-9]*" data-digits-only placeholder="e.g. 100">
             </div>
 
-            <!-- Route To -->
-            <div id="route-to-container" style="display: none;">
-                <label for="route_to" style="display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px;">Route To</label>
-                <input type="text" name="route_to" id="route_to" inputmode="numeric" pattern="[0-9]*" data-digits-only placeholder="e.g. 10" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; color: #1e293b;">
+            <div id="route-from-container" class="form-field" hidden>
+                <label for="route_from">Route from</label>
+                <input type="text" name="route_from" id="route_from" class="form-control" inputmode="numeric" pattern="[0-9]*" data-digits-only placeholder="e.g. 1">
             </div>
 
-            <!-- Actions -->
+            <div id="route-to-container" class="form-field" hidden>
+                <label for="route_to">Route to</label>
+                <input type="text" name="route_to" id="route_to" class="form-control" inputmode="numeric" pattern="[0-9]*" data-digits-only placeholder="e.g. 10">
+            </div>
+
             <div class="report-actions-wrapper">
-                <button type="submit" class="btn-generate">
-                    <i class="fa-solid fa-gears"></i> Generate
+                <button type="submit" class="qt-btn qt-btn--primary btn-generate">
+                    <i class="fa-solid fa-gears" aria-hidden="true"></i> Generate
                 </button>
                 <button type="button"
                     hx-post="/reports/preview"
                     hx-target="#mcc-report-preview-content"
                     onclick="openReportPreview(this)"
-                    class="btn-preview">
-                    <i class="fa-solid fa-eye"></i> Preview
+                    class="qt-btn qt-btn--ghost btn-preview">
+                    <i class="fa-solid fa-eye" aria-hidden="true"></i> Preview
                 </button>
             </div>
-            </fieldset>
-        </form>
-    </div>
+        </fieldset>
+    </form>
+{% endcall %}
 
-    <!-- Loading Indicator -->
-    <div id="loading-indicator" class="htmx-indicator" style="text-align: center; padding: 40px 0;">
-        <div style="display: inline-block; width: 32px; height: 32px; border: 3px solid #e2e8f0; border-radius: 50%; border-top-color: #2563eb; animation: spin 1s linear infinite;"></div>
-        <p style="color: #64748b; font-size: 14px; margin-top: 12px; font-weight: 500;">Generating report details, please wait...</p>
-    </div>
+{% include "pages/reports/partials/_report_stage.html" %}
+{% endblock %}
 
-    <!-- Report Result Container -->
-    <div id="report-result-container" style="background: white; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); min-height: 200px; display: flex; align-items: center; justify-content: center; border: 1px dashed #cbd5e1; background: #f8fafc; margin-bottom: 24px; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;">
-        <div style="text-align: center; padding: 48px; color: #64748b;">
-            <i class="fa-solid fa-file-invoice" style="font-size: 48px; color: #94a3b8; margin-bottom: 16px;"></i>
-            <h3 style="font-size: 16px; font-weight: 600; color: #475569; margin: 0 0 8px 0;">No Report Generated</h3>
-            <p style="margin: 0; font-size: 14px;">Select a VLCC and click "Generate" to fetch report data.</p>
-        </div>
-    </div>
-
-    <!-- Report Preview Modal -->
-    <div id="mccReportPreviewModal" class="modal-overlay"
-        style="display:none; position: fixed; inset:0; background:rgba(0,0,0,0.5); backdrop-filter: blur(8px); z-index:9999; align-items:center; justify-content:center; padding: 20px;">
-        <div class="modal-container"
-            style="background:white; width: 100%; max-width: 1000px; border-radius:16px; overflow:hidden; display:flex; flex-direction:column; box-shadow: 0 20px 60px rgba(0,0,0,0.15); max-height: 90vh;">
-            <div class="modal-header"
-                style="padding:16px 20px; border-bottom:1px solid #edf2f7; display:flex; justify-content:space-between; align-items:center;">
-                <h3 style="margin:0; font-size:16px; font-weight:800; color: #1e293b;">Report Print Preview</h3>
-                <div style="display:flex; align-items:center; gap:12px;">
-                    <button type="button" onclick="printReportPreview()"
-                        style="padding:6px 16px; font-size:13px; font-weight:bold; background:#000; color:#fff; border:none; border-radius:6px; cursor:pointer;">
-                        <i class="fa-solid fa-print" style="margin-right:6px;"></i> Print
-                    </button>
-                    <button type="button" onclick="closeReportPreviewModal()"
-                        style="border:none; background:none; font-size:24px; cursor:pointer; line-height:1; color:#94a3b8;">&times;</button>
-                </div>
-            </div>
-            <div class="modal-body" id="mcc-report-preview-content"
-                style="padding:20px; overflow-y:auto; flex-grow: 1; background: #f8fafc;">
-                <!-- HTML content will be injected here -->
-            </div>
-        </div>
-    </div>
-</div>
-
-<style>
-    @keyframes spin {
-        to { transform: rotate(360deg); }
-    }
-    @media print {
-        body.printing-preview #report-result-container {
-            display: none !important;
-        }
-    }
-    .htmx-indicator {
-        display: none;
-    }
-    .htmx-request .htmx-indicator {
-        display: block;
-    }
-    .htmx-request#report-result-container {
-        display: none;
-    }
-    /* The fieldset only groups the filters for disabling; it must not break the form grid */
-    .report-filter-fields {
-        display: contents;
-    }
-    .report-filter-fields:disabled select,
-    .report-filter-fields:disabled input {
-        background: #f1f5f9 !important;
-        color: #94a3b8 !important;
-        cursor: not-allowed !important;
-    }
-    .report-actions-wrapper {
-        display: flex;
-        gap: 10px;
-        align-items: center;
-        width: 100%;
-        min-width: 240px;
-    }
-    .btn-generate {
-        flex: 1;
-        height: 42px;
-        background: #2563eb;
-        color: white;
-        padding: 0 16px;
-        border: none;
-        border-radius: 8px;
-        font-size: 14px;
-        font-weight: 600;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
-        white-space: nowrap;
-        transition: all 0.2s;
-    }
-    .btn-generate:hover:not(:disabled) {
-        background: #1d4ed8;
-    }
-    .btn-generate:disabled {
-        background: #94a3b8 !important;
-        color: #f1f5f9 !important;
-        cursor: not-allowed !important;
-        box-shadow: none !important;
-        opacity: 0.65;
-    }
-    .btn-preview {
-        flex: 1;
-        height: 42px;
-        border: 1.5px solid #cbd5e1;
-        color: #475569;
-        padding: 0 16px;
-        border-radius: 8px;
-        font-size: 14px;
-        font-weight: 700;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        background: white;
-        white-space: nowrap;
-        transition: all 0.2s;
-    }
-    .btn-preview:hover:not(:disabled) {
-        background: #f8fafc;
-        border-color: #94a3b8;
-    }
-    .btn-preview:disabled {
-        background: #f1f5f9 !important;
-        color: #94a3b8 !important;
-        border-color: #cbd5e1 !important;
-        cursor: not-allowed !important;
-        box-shadow: none !important;
-        opacity: 0.65;
-    }
-    @media (max-width: 768px) {
-        .mcc-container {
-            padding: 12px !important;
-        }
-        .filter-card {
-            padding: 16px !important;
-        }
-        #report-filter-form {
-            grid-template-columns: 1fr !important;
-        }
-        .report-actions-wrapper {
-            grid-column: 1 / -1 !important;
-            flex-direction: row !important;
-            width: 100% !important;
-            margin-top: 4px;
-        }
-        .btn-generate, .btn-preview {
-            width: 50% !important;
-            flex: 1 !important;
-        }
-    }
-    @media (max-width: 480px) {
-        .report-actions-wrapper {
-            flex-direction: column !important;
-        }
-        .btn-generate, .btn-preview {
-            width: 100% !important;
-        }
-    }
-</style>
-
+{% block scripts %}
 <script>
     function updateButtonStates() {
         const reportTypeSelect = document.getElementById('report_type');
@@ -304,29 +137,17 @@
 
         let shouldDisable = false;
 
-        // 1. Member Ledger or VLCC Milk Bill Summary: Code range empty -> disable
         if (reportType === 'vlcc_member_ledger' || reportType === 'vlcc_milk_bill_summary') {
-            if (!codeFrom || !codeTo) {
-                shouldDisable = true;
-            }
-        } 
-        // 2. VLCC Duplicate Receipt: Farmer Code (member_code) empty -> disable
-        else if (reportType === 'vlcc_duplicate_receipt') {
-            if (!memberCode) {
-                shouldDisable = true;
-            }
+            if (!codeFrom || !codeTo) shouldDisable = true;
+        } else if (reportType === 'vlcc_duplicate_receipt') {
+            if (!memberCode) shouldDisable = true;
         }
 
-        if (btnGenerate) {
-            btnGenerate.disabled = shouldDisable;
-        }
-        if (btnPreview) {
-            btnPreview.disabled = shouldDisable;
-        }
+        if (btnGenerate) btnGenerate.disabled = shouldDisable;
+        if (btnPreview) btnPreview.disabled = shouldDisable;
     }
 
     function toggleFilterFields(reportType) {
-        const startDateContainer = document.getElementById('start-date-container');
         const startDateLabel = document.getElementById('start-date-label');
         const endDateContainer = document.getElementById('end-date-container');
         const startShiftContainer = document.getElementById('start-shift-container');
@@ -337,63 +158,50 @@
         const routeToContainer = document.getElementById('route-to-container');
         const milkTypeContainer = document.getElementById('milk-type-container');
 
-        // Member code (the farmer code) only for Duplicate Receipt; disabled when hidden so it is not submitted
         const needsMember = reportType === 'vlcc_duplicate_receipt';
         const memberContainer = document.getElementById('member-code-container');
         const memberInput = document.getElementById('member_code');
-        if (memberContainer) memberContainer.style.display = needsMember ? 'block' : 'none';
+        if (memberContainer) memberContainer.hidden = !needsMember;
         if (memberInput) memberInput.disabled = !needsMember;
 
+        const setVis = (el, show) => { if (el) el.hidden = !show; };
+
         if (reportType === 'dispatch_summary') {
-            if (startDateLabel) startDateLabel.textContent = 'Start Date';
-            if (endDateContainer) endDateContainer.style.display = 'block';
-            if (startShiftContainer) startShiftContainer.style.display = 'none';
-            if (endShiftContainer) endShiftContainer.style.display = 'none';
-            if (codeFromContainer) codeFromContainer.style.display = 'none';
-            if (codeToContainer) codeToContainer.style.display = 'none';
-            if (routeFromContainer) routeFromContainer.style.display = 'none';
-            if (routeToContainer) routeToContainer.style.display = 'none';
-            if (milkTypeContainer) milkTypeContainer.style.display = 'none';
+            if (startDateLabel) startDateLabel.textContent = 'Start date';
+            setVis(endDateContainer, true);
+            setVis(startShiftContainer, false);
+            setVis(endShiftContainer, false);
+            setVis(codeFromContainer, false);
+            setVis(codeToContainer, false);
+            setVis(routeFromContainer, false);
+            setVis(routeToContainer, false);
+            setVis(milkTypeContainer, false);
         } else if (reportType === 'vlcc_shift_summary' || reportType === 'vlcc_duplicate_receipt') {
-            // Single date, single shift
             if (startDateLabel) startDateLabel.textContent = 'Date';
-            if (endDateContainer) endDateContainer.style.display = 'none';
-            if (startShiftContainer) startShiftContainer.style.display = 'block';
-            if (endShiftContainer) endShiftContainer.style.display = 'none';
-            
-            if (reportType === 'vlcc_duplicate_receipt') {
-                if (codeFromContainer) codeFromContainer.style.display = 'none';
-                if (codeToContainer) codeToContainer.style.display = 'none';
-                if (routeFromContainer) routeFromContainer.style.display = 'none';
-                if (routeToContainer) routeToContainer.style.display = 'none';
-                if (milkTypeContainer) milkTypeContainer.style.display = 'none';
-            } else {
-                if (codeFromContainer) codeFromContainer.style.display = 'none';
-                if (codeToContainer) codeToContainer.style.display = 'none';
-                if (routeFromContainer) routeFromContainer.style.display = 'none';
-                if (routeToContainer) routeToContainer.style.display = 'none';
-                if (milkTypeContainer) milkTypeContainer.style.display = 'block';
-            }
+            setVis(endDateContainer, false);
+            setVis(startShiftContainer, true);
+            setVis(endShiftContainer, false);
+            setVis(codeFromContainer, false);
+            setVis(codeToContainer, false);
+            setVis(routeFromContainer, false);
+            setVis(routeToContainer, false);
+            setVis(milkTypeContainer, reportType !== 'vlcc_duplicate_receipt');
         } else {
-            // Date range, shift range
-            if (startDateLabel) startDateLabel.textContent = 'Start Date';
-            if (endDateContainer) endDateContainer.style.display = 'block';
-            if (startShiftContainer) startShiftContainer.style.display = 'block';
-            if (endShiftContainer) endShiftContainer.style.display = 'block';
-            
+            if (startDateLabel) startDateLabel.textContent = 'Start date';
+            setVis(endDateContainer, true);
+            setVis(startShiftContainer, true);
+            setVis(endShiftContainer, true);
+
             if (reportType === 'vlcc_member_ledger' || reportType === 'vlcc_milk_bill_summary') {
-                if (codeFromContainer) codeFromContainer.style.display = 'block';
-                if (codeToContainer) codeToContainer.style.display = 'block';
-                if (routeFromContainer) routeFromContainer.style.display = 'none';
-                if (routeToContainer) routeToContainer.style.display = 'none';
-                if (milkTypeContainer) milkTypeContainer.style.display = 'block';
+                setVis(codeFromContainer, true);
+                setVis(codeToContainer, true);
             } else {
-                if (codeFromContainer) codeFromContainer.style.display = 'none';
-                if (codeToContainer) codeToContainer.style.display = 'none';
-                if (routeFromContainer) routeFromContainer.style.display = 'none';
-                if (routeToContainer) routeToContainer.style.display = 'none';
-                if (milkTypeContainer) milkTypeContainer.style.display = 'block';
+                setVis(codeFromContainer, false);
+                setVis(codeToContainer, false);
             }
+            setVis(routeFromContainer, false);
+            setVis(routeToContainer, false);
+            setVis(milkTypeContainer, true);
         }
 
         updateButtonStates();
@@ -401,28 +209,23 @@
 
     function openReportPreview(btn) {
         if (btn && btn.disabled) return;
-        const modal = document.getElementById('mccReportPreviewModal');
-        if (modal) {
-            document.body.appendChild(modal);
-            modal.style.display = 'flex';
-            const content = document.getElementById('mcc-report-preview-content');
-            if (content) {
-                content.innerHTML = '<div style="text-align: center; padding: 40px;"><div style="display: inline-block; width: 32px; height: 32px; border: 3px solid #e2e8f0; border-radius: 50%; border-top-color: #2563eb; animation: spin 1s linear infinite;"></div><p style="margin-top: 12px; color: #64748b; font-size: 14px;">Loading preview...</p></div>';
-            }
+        const dialog = document.getElementById('mccReportPreviewModal');
+        if (dialog) dialog.style.removeProperty('--qt-preview-w');
+        const content = document.getElementById('mcc-report-preview-content');
+        if (content) {
+            content.innerHTML = '<div class="qt-report-loading"><div class="qt-report-spinner" aria-hidden="true"></div><p>Loading preview...</p></div>';
         }
+        window.qtModal.open('mccReportPreviewModal');
     }
 
-    // "No Report Generated" placeholder, restored whenever the selection changes
     let reportPlaceholderHtml = null;
 
-    // Filters are usable only once a VLCC is selected
     function syncUnitLock() {
         const fields = document.getElementById('report-filter-fields');
         const unitId = (document.getElementById('vlcc_id')?.value || '').trim();
         if (fields) fields.disabled = !unitId;
     }
 
-    // Clears the generated report and puts every filter (except Report Type) back to its default
     function resetReportFilters() {
         const fields = document.getElementById('report-filter-fields');
         if (fields) {
@@ -443,19 +246,15 @@
         if (preview) preview.innerHTML = '';
     }
 
-    // Toggle fields and button states on initial load
     document.addEventListener('DOMContentLoaded', function() {
         const result = document.getElementById('report-result-container');
         if (result) reportPlaceholderHtml = result.innerHTML;
         syncUnitLock();
         const reportTypeSelect = document.getElementById('report_type');
-        if (reportTypeSelect) {
-            toggleFilterFields(reportTypeSelect.value);
-        }
+        if (reportTypeSelect) toggleFilterFields(reportTypeSelect.value);
         updateButtonStates();
     });
 
-    // Toggle fields when dropdown manually changes
     document.addEventListener('change', function(e) {
         if (e.target && e.target.id === 'vlcc_id') {
             syncUnitLock();
@@ -467,21 +266,16 @@
         }
     });
 
-    // Listen for inputs on code fields to toggle button disabled state dynamically
     document.addEventListener('input', function(e) {
         if (e.target && (e.target.id === 'code_from' || e.target.id === 'code_to' || e.target.id === 'member_code')) {
             updateButtonStates();
         }
     });
 
-    // Intercept HTMX if button is disabled
     document.body.addEventListener('htmx:beforeRequest', function(evt) {
         if (evt.detail.elt && (evt.detail.elt.classList.contains('btn-preview') || evt.detail.elt.classList.contains('btn-generate'))) {
-            if (evt.detail.elt.disabled) {
-                evt.preventDefault();
-            }
+            if (evt.detail.elt.disabled) evt.preventDefault();
         }
-        // No report requests while the filters are locked (no VLCC selected)
         const fields = document.getElementById('report-filter-fields');
         if (fields && fields.disabled && evt.detail.elt && fields.closest('form')?.contains(evt.detail.elt)) {
             evt.preventDefault();
@@ -489,11 +283,9 @@
     });
 
     function closeReportPreviewModal() {
-        document.getElementById('mccReportPreviewModal').style.display = 'none';
+        window.qtModal.close('mccReportPreviewModal');
     }
-
-    // printReportPreview(): static/js/report_print.js (prints only the preview, each member on its own page)
 </script>
-<script src="{{ url_for('static', path='js/report_print.js') }}?v=1"></script>
+<script src="{{ url_for('static', path='js/report_print.js') }}?v=3"></script>
 {% include "pages/reports/partials/filter_inputs.html" %}
 {% endblock %}

@@ -172,8 +172,14 @@
     function showError(msg) {
         const alertBox = document.getElementById("excel-error-alert");
         if (alertBox) {
-            alertBox.innerText = msg;
-            alertBox.style.display = "block";
+            const textEl = document.getElementById("excel-error-alert-text");
+            if (textEl) {
+                textEl.innerText = msg;
+                alertBox.style.display = "flex";
+            } else {
+                alertBox.innerText = msg;
+                alertBox.style.display = "block";
+            }
         }
     }
 

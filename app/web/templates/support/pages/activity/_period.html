@@ -1,13 +1,19 @@
 {# Period switch shared by the activity pages. Needs: periods, view.period (or period_key), query, extra (hidden fields) #}
+{% import "macros/ui.html" as ui %}
 {% set current = view.period.key if view else 'week' %}
-<form class="sp-filters sp-period" method="get" action="{{ action }}">
+<form class="qt-filter sp-period" method="get" action="{{ action }}">
     {% for name, value in (extra or {}).items() %}{% if value %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}{% endfor %}
-    <div class="sp-seg" role="radiogroup" aria-label="Period">
-        {% for key, label in periods.items() %}
-        <label><input type="radio" name="period" value="{{ key }}"{% if key == current %} checked{% endif %} data-autosubmit><span>{{ label }}</span></label>
-        {% endfor %}
+    <div class="qt-filter-field">
+        <span>Period</span>
+        <div class="sp-seg" role="radiogroup" aria-label="Period">
+            {% for key, label in periods.items() %}
+            <label><input type="radio" name="period" value="{{ key }}"{% if key == current %} checked{% endif %} data-autosubmit><span>{{ label }}</span></label>
+            {% endfor %}
+        </div>
     </div>
-    <input class="sp-input" type="date" name="from" value="{{ query.from }}" aria-label="From" title="From">
-    <input class="sp-input" type="date" name="to" value="{{ query.to }}" aria-label="To" title="To">
-    <button class="sp-btn" type="submit">Show</button>
+    {{ ui.date_filter('from', query.from, 'From') }}
+    {{ ui.date_filter('to', query.to, 'To') }}
+    <div class="qt-filter-actions">
+        <button class="qt-btn qt-btn--primary" type="submit"><i class="fa-solid fa-filter" aria-hidden="true"></i> Show</button>
+    </div>
 </form>

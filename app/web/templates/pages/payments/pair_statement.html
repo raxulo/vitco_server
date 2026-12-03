@@ -1,145 +1,106 @@
-{% extends "layouts/dashboard.html" %}
+{% extends "layouts/page.html" %}
+{% import "macros/ui.html" as ui %}
 
 {% block title %}Pair Ledger Statement - VITCO{% endblock %}
 
-{% block content %}
-<div class="animate-fadeIn subadmin-container" style="width: 100%; box-sizing: border-box; padding: 20px;">
-    <!-- Page Header -->
-    <div class="page-header" style="margin-bottom: 24px; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; background: white; padding: 20px 24px; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-        <div class="page-title">
-            <h2 style="margin:0; font-size: 22px; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 10px;">
-                <i class="fa-solid fa-people-arrows" style="color: #2563eb;"></i> Pair Ledger Statement
-            </h2>
-            <p style="margin: 4px 0 0 0; color: #64748b; font-size: 14px;">Side-by-side dual audit trail between From User and To User</p>
+{% block page_eyebrow %}Payments & ledger{% endblock %}
+{% block page_title %}Pair ledger statement{% endblock %}
+
+{% block page_actions %}
+{% if selected_counterparty %}
+{{ ui.button('Change user', 'fa-arrows-spin', href='/payments/pair-statement', variant='ghost') }}
+{% endif %}
+{% endblock %}
+
+{% block page_body %}
+<form method="GET" action="/payments/pair-statement" class="qt-filter">
+    <div class="qt-filter-field qt-autocomplete" id="searchable-from-user-container">
+        <span>From user</span>
+        <div class="qt-search">
+            <i class="fa-solid fa-circle-user" aria-hidden="true"></i>
+            <input type="text" id="from-user-search-input" class="qt-input"
+                value="{% if from_user %}{{ from_user.name }}{% endif %}"
+                placeholder="Search from user..."
+                onfocus="showFromDropdown()"
+                onblur="setTimeout(hideFromDropdown, 200)"
+                oninput="filterFromUsers()"
+                autocomplete="off">
         </div>
-        {% if selected_counterparty %}
-        <a href="/payments/pair-statement" class="btn" style="background: #f1f5f9; border: 1px solid #cbd5e1; color: #475569; padding: 10px 16px; border-radius: 8px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s;">
-            <i class="fa-solid fa-arrows-spin"></i> Change User
-        </a>
-        {% endif %}
-    </div>
+        <input type="hidden" id="from_user_id" name="from_user_id" value="{% if from_user %}{{ from_user.id }}{% endif %}" required>
 
-    <!-- Unified Search and Filter Panel (Always Present) -->
-    <div style="background: white; border-radius: 20px; border: 1px solid #e2e8f0; padding: 24px; margin-bottom: 24px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02), 0 2px 4px -1px rgba(0,0,0,0.01);">
-        <form method="GET" action="/payments/pair-statement" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; align-items: end;">
-            
-            <!-- 1. Search From User (Defaults to Logged-in User) -->
-            <div style="position: relative;" id="searchable-from-user-container">
-                <label style="font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; display: block;">From User</label>
-                <div style="position: relative;">
-                    <i class="fa-solid fa-circle-user" style="position: absolute; left: 16px; top: 14px; color: #2563eb; font-size: 15px; z-index: 2;"></i>
-                    <input type="text" id="from-user-search-input" value="{% if from_user %}{{ from_user.name }}{% endif %}" placeholder="Search From User..." style="width: 100%; border: 1px solid #cbd5e1; border-radius: 12px; height: 44px; padding: 0 16px 0 42px; font-size: 14px; color: #1e293b; outline: none; background: #f8fafc; transition: all 0.2s;" onfocus="showFromDropdown(); this.style.borderColor='#2563eb'; this.style.background='white';" onblur="setTimeout(hideFromDropdown, 200); this.style.borderColor='#cbd5e1'; this.style.background='#f8fafc';" oninput="filterFromUsers()" autocomplete="off">
-                    
-                    <!-- Hidden input to hold the actual selected from_user ID -->
-                    <input type="hidden" id="from_user_id" name="from_user_id" value="{% if from_user %}{{ from_user.id }}{% endif %}" required>
-
-                    <!-- Dropdown list -->
-                    <div id="from-user-dropdown-list" style="position: absolute; left: 0; right: 0; top: 48px; max-height: 220px; overflow-y: auto; background: white; border: 1px solid #cbd5e1; border-radius: 12px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); z-index: 10; display: none;">
-                        <div id="no-from-users-found" style="padding: 16px; text-align: center; color: #94a3b8; font-size: 13px; display: none;">
-                            No users found
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 2. Search Counterparty User (To User) -->
-            <div style="position: relative;" id="searchable-user-container">
-                <label style="font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; display: block;">To User</label>
-                <div style="position: relative;">
-                    <i class="fa-solid fa-user-tag" style="position: absolute; left: 16px; top: 14px; color: #dc2626; font-size: 15px; z-index: 2;"></i>
-                    <input type="text" id="user-search-input" value="{% if selected_counterparty %}{{ selected_counterparty.name }}{% endif %}" placeholder="Search To User..." style="width: 100%; border: 1px solid #cbd5e1; border-radius: 12px; height: 44px; padding: 0 16px 0 42px; font-size: 14px; color: #1e293b; outline: none; background: #f8fafc; transition: all 0.2s;" onfocus="showDropdown(); this.style.borderColor='#2563eb'; this.style.background='white';" onblur="setTimeout(hideDropdown, 200); this.style.borderColor='#cbd5e1'; this.style.background='#f8fafc';" oninput="filterUsers()" autocomplete="off">
-                    
-                    <!-- Hidden input to hold the actual selected user ID -->
-                    <input type="hidden" id="counterparty_id" name="counterparty_id" value="{% if selected_counterparty %}{{ selected_counterparty.id }}{% endif %}" required>
-
-                    <!-- Dropdown list -->
-                    <div id="user-dropdown-list" style="position: absolute; left: 0; right: 0; top: 48px; max-height: 220px; overflow-y: auto; background: white; border: 1px solid #cbd5e1; border-radius: 12px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); z-index: 10; display: none;">
-                        <div id="no-users-found" style="padding: 16px; text-align: center; color: #94a3b8; font-size: 13px; display: none;">
-                            No users found
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 3. From Date -->
-            <div>
-                <label for="start_date" style="font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; display: block;">From Date</label>
-                <input type="date" id="start_date" name="start_date" value="{{ start_date }}" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 12px; height: 44px; padding: 0 16px; font-size: 14px; color: #1e293b; outline: none; background: #f8fafc; transition: all 0.2s;" onfocus="this.style.borderColor='#2563eb'; this.style.background='white';" onblur="this.style.borderColor='#cbd5e1'; this.style.background='#f8fafc';">
-            </div>
-
-            <!-- 4. To Date -->
-            <div>
-                <label for="end_date" style="font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; display: block;">To Date</label>
-                <input type="date" id="end_date" name="end_date" value="{{ end_date }}" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 12px; height: 44px; padding: 0 16px; font-size: 14px; color: #1e293b; outline: none; background: #f8fafc; transition: all 0.2s;" onfocus="this.style.borderColor='#2563eb'; this.style.background='white';" onblur="this.style.borderColor='#cbd5e1'; this.style.background='#f8fafc';">
-            </div>
-
-            <!-- 5. Action Buttons -->
-            <div style="display: flex; gap: 8px; height: 44px;">
-                <button type="submit" style="background: linear-gradient(135deg, #1e3a8a, #2563eb); color: white; border: none; padding: 0 20px; border-radius: 12px; font-weight: 700; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1; transition: all 0.2s;" onmouseover="this.style.opacity='0.95'" onmouseout="this.style.opacity='1'">
-                    <i class="fa-solid fa-filter"></i> Apply
-                </button>
-                <a href="/payments/pair-statement" style="background: #f1f5f9; border: 1px solid #cbd5e1; color: #475569; padding: 0 16px; border-radius: 12px; font-weight: 700; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s;" onmouseover="this.style.background='#e2e8f0'" onmouseout="this.style.background='#f1f5f9'">
-                    <i class="fa-solid fa-arrow-rotate-left"></i> Reset
-                </a>
-            </div>
-
-        </form>
-    </div>
-
-    {% if not selected_counterparty %}
-    <!-- Empty Guide Card when no user is selected -->
-    <div style="background: white; border-radius: 20px; border: 1px solid #e2e8f0; padding: 60px 24px; text-align: center; color: #64748b; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02);">
-        <div style="font-size: 56px; color: #cbd5e1; margin-bottom: 20px; display: inline-flex; align-items: center; justify-content: center; width: 96px; height: 96px; border-radius: 50%; background: #f8fafc;">
-            <i class="fa-solid fa-people-arrows" style="color: #94a3b8;"></i>
+        <div id="from-user-dropdown-list" class="qt-dropdown" hidden>
+            <div id="no-from-users-found" class="qt-dropdown-empty" hidden>No users found</div>
         </div>
-        <h3 style="margin: 0 0 8px 0; font-size: 18px; font-weight: 700; color: #475569;">Generate Pair Ledger Statement</h3>
-        <p style="margin: 0; font-size: 14px; color: #94a3b8; max-width: 480px; margin: 0 auto; line-height: 1.5;">Select From User &amp; To User in the panel above to generate a side-by-side transaction audit trail.</p>
     </div>
-    {% else %}
-    <!-- Active Pair Overview & Summary Header -->
+
+    <div class="qt-filter-field qt-autocomplete" id="searchable-user-container">
+        <span>To user</span>
+        <div class="qt-search">
+            <i class="fa-solid fa-user-tag" aria-hidden="true"></i>
+            <input type="text" id="user-search-input" class="qt-input"
+                value="{% if selected_counterparty %}{{ selected_counterparty.name }}{% endif %}"
+                placeholder="Search to user..."
+                onfocus="showDropdown()"
+                onblur="setTimeout(hideDropdown, 200)"
+                oninput="filterUsers()"
+                autocomplete="off">
+        </div>
+        <input type="hidden" id="counterparty_id" name="counterparty_id" value="{% if selected_counterparty %}{{ selected_counterparty.id }}{% endif %}" required>
+
+        <div id="user-dropdown-list" class="qt-dropdown" hidden>
+            <div id="no-users-found" class="qt-dropdown-empty" hidden>No users found</div>
+        </div>
+    </div>
+
+    {{ ui.date_filter('start_date', start_date, 'From date') }}
+    {{ ui.date_filter('end_date', end_date, 'To date') }}
+
+    <div class="qt-filter-actions">
+        <button type="submit" class="qt-btn qt-btn--primary"><i class="fa-solid fa-filter" aria-hidden="true"></i> Apply</button>
+        <a href="/payments/pair-statement" class="qt-btn qt-btn--ghost"><i class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i> Reset</a>
+    </div>
+</form>
+
+{% if not selected_counterparty %}
+    {% call ui.card('Generate pair ledger statement', 'fa-people-arrows') %}
+        {{ ui.empty('Select From User and To User above to generate a side-by-side transaction audit trail.', 'fa-people-arrows') }}
+    {% endcall %}
+{% else %}
     {% set from_name = from_user.name if from_user else 'From User' %}
     {% set to_name = selected_counterparty.name %}
-    
-    <div class="pair-card-header" style="background: white; border-radius: 16px; border: 1px solid #e2e8f0; padding: 22px 24px; margin-bottom: 20px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.03); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px;">
-        <!-- Parties Profile Box -->
-        <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <div style="display: flex; align-items: center; gap: 10px; background: #eff6ff; border: 1px solid #bfdbfe; padding: 8px 14px; border-radius: 12px;">
-                    <div style="width: 38px; height: 38px; border-radius: 10px; background: #2563eb; color: white; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; flex-shrink: 0;">
-                        {{ from_name[0]|upper }}
-                    </div>
-                    <div>
-                        <div style="font-size: 11px; font-weight: 700; color: #2563eb; text-transform: uppercase; letter-spacing: 0.05em;">From User</div>
-                        <div style="font-size: 14px; font-weight: 800; color: #1e293b;">{{ from_name }}</div>
-                        {% if from_user and from_user.mobile %}
-                        <div style="font-size: 12px; color: #64748b;"><i class="fa-solid fa-phone" style="font-size: 10px;"></i> {{ from_user.mobile }}</div>
-                        {% endif %}
-                    </div>
-                </div>
 
-                <div style="width: 32px; height: 32px; border-radius: 50%; background: #f1f5f9; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 13px;">
-                    <i class="fa-solid fa-arrow-right-arrow-left"></i>
+    <div class="qt-pair-card">
+        <div class="qt-pair-parties">
+            <div class="qt-party-pill qt-tone--blue">
+                <div class="qt-party-avatar">{{ from_name[0]|upper }}</div>
+                <div>
+                    <div class="qt-party-role">From user</div>
+                    <div class="qt-party-name">{{ from_name }}</div>
+                    {% if from_user and from_user.mobile %}
+                    <div class="qt-party-meta"><i class="fa-solid fa-phone" aria-hidden="true"></i> {{ from_user.mobile }}</div>
+                    {% endif %}
                 </div>
+            </div>
 
-                <div style="display: flex; align-items: center; gap: 10px; background: #fef2f2; border: 1px solid #fecaca; padding: 8px 14px; border-radius: 12px;">
-                    <div style="width: 38px; height: 38px; border-radius: 10px; background: #dc2626; color: white; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; flex-shrink: 0;">
-                        {{ to_name[0]|upper }}
-                    </div>
-                    <div>
-                        <div style="font-size: 11px; font-weight: 700; color: #dc2626; text-transform: uppercase; letter-spacing: 0.05em;">To User</div>
-                        <div style="font-size: 14px; font-weight: 800; color: #1e293b;">{{ to_name }}</div>
-                        {% if selected_counterparty and selected_counterparty.mobile %}
-                        <div style="font-size: 12px; color: #64748b;"><i class="fa-solid fa-phone" style="font-size: 10px;"></i> {{ selected_counterparty.mobile }}</div>
-                        {% endif %}
-                    </div>
+            <div class="qt-party-arrow" aria-hidden="true">
+                <i class="fa-solid fa-arrow-right-arrow-left"></i>
+            </div>
+
+            <div class="qt-party-pill qt-tone--rose">
+                <div class="qt-party-avatar">{{ to_name[0]|upper }}</div>
+                <div>
+                    <div class="qt-party-role">To user</div>
+                    <div class="qt-party-name">{{ to_name }}</div>
+                    {% if selected_counterparty and selected_counterparty.mobile %}
+                    <div class="qt-party-meta"><i class="fa-solid fa-phone" aria-hidden="true"></i> {{ selected_counterparty.mobile }}</div>
+                    {% endif %}
                 </div>
             </div>
         </div>
 
-        <!-- Statement Window Scope -->
-        <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 8px 14px; border-radius: 10px; text-align: right;">
-            <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">Statement Window</div>
-            <div style="font-size: 13px; font-weight: 700; color: #1e293b;">
+        <div class="qt-party-window">
+            <div class="qt-party-window-label">Statement window</div>
+            <div class="qt-party-window-value">
                 {% if start_date and end_date %}
                     {{ start_date }} to {{ end_date }}
                 {% elif start_date %}
@@ -147,317 +108,118 @@
                 {% elif end_date %}
                     Till {{ end_date }}
                 {% else %}
-                    Recent Transactions
+                    Recent transactions
                 {% endif %}
             </div>
         </div>
     </div>
 
-    <!-- 4-Card Summary Metrics Bar -->
     {% if summary %}
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px;">
-        <div class="stat-card" style="background: white; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); display: flex; align-items: center; gap: 14px;">
-            <div style="width: 46px; height: 46px; border-radius: 12px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;">
-                <i class="fa-solid fa-receipt"></i>
-            </div>
-            <div>
-                <div style="font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">Total Transactions</div>
-                <div style="font-size: 20px; font-weight: 800; color: #1e293b; margin-top: 2px;">{{ summary.total_count }}</div>
-            </div>
-        </div>
-
-        <div class="stat-card" style="background: white; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); display: flex; align-items: center; gap: 14px;">
-            <div style="width: 46px; height: 46px; border-radius: 12px; background: #ecfdf5; color: #059669; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;">
-                <i class="fa-solid fa-arrow-down-left"></i>
-            </div>
-            <div>
-                <div style="font-size: 11px; font-weight: 700; color: #059669; text-transform: uppercase; letter-spacing: 0.05em;">Credited to To-User</div>
-                <div style="font-size: 20px; font-weight: 800; color: #059669; margin-top: 2px;">+ ₹{{ "{:,.2f}".format(summary.total_to_user_credit) }}</div>
-            </div>
-        </div>
-
-        <div class="stat-card" style="background: white; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); display: flex; align-items: center; gap: 14px;">
-            <div style="width: 46px; height: 46px; border-radius: 12px; background: #fef2f2; color: #dc2626; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;">
-                <i class="fa-solid fa-arrow-up-right"></i>
-            </div>
-            <div>
-                <div style="font-size: 11px; font-weight: 700; color: #dc2626; text-transform: uppercase; letter-spacing: 0.05em;">Debited from To-User</div>
-                <div style="font-size: 20px; font-weight: 800; color: #dc2626; margin-top: 2px;">- ₹{{ "{:,.2f}".format(summary.total_to_user_debit) }}</div>
-            </div>
-        </div>
-
-        <div class="stat-card" style="background: white; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); display: flex; align-items: center; gap: 14px;">
-            <div style="width: 46px; height: 46px; border-radius: 12px; background: #f8fafc; color: #0f172a; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; border: 1px solid #e2e8f0;">
-                <i class="fa-solid fa-wallet"></i>
-            </div>
-            <div>
-                <div style="font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.05em;">{{ to_name }} Closing Balance</div>
-                <div style="font-size: 20px; font-weight: 800; color: #0f172a; margin-top: 2px;">₹{{ "{:,.2f}".format(summary.latest_to_user_balance) }}</div>
-            </div>
-        </div>
-    </div>
+    {% call ui.kpi_row() %}
+        {{ ui.kpi('Total transactions', summary.total_count, 'fa-receipt', tone='blue') }}
+        {{ ui.kpi('Credited to To-User', '+ ₹' ~ ('{:,.2f}'.format(summary.total_to_user_credit)), 'fa-arrow-down-left', tone='success') }}
+        {{ ui.kpi('Debited from To-User', '- ₹' ~ ('{:,.2f}'.format(summary.total_to_user_debit)), 'fa-arrow-up-right', tone='danger') }}
+        {{ ui.kpi(to_name ~ ' closing balance', '₹' ~ ('{:,.2f}'.format(summary.latest_to_user_balance)), 'fa-wallet', tone='indigo') }}
+    {% endcall %}
     {% endif %}
 
-    <!-- Main Ledger Table Container -->
-    <div style="background: white; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.03); overflow: hidden;">
-        <!-- Table Toolbar -->
-        <div style="padding: 16px 22px; border-bottom: 1px solid #e2e8f0; background: #ffffff; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;">
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 8px;">
-                    <i class="fa-solid fa-list-check" style="color: #2563eb;"></i>
-                    <span>Statement Ledger</span>
-                </h3>
-                <span style="background: #f1f5f9; color: #475569; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px;">
-                    {{ pair_history|length }} entries
-                </span>
-            </div>
-        </div>
-
-        <div class="table-container" style="overflow-x: auto; width: 100%; -webkit-overflow-scrolling: touch;">
-            <div style="min-width: 800px;">
-                {% if pair_history %}
-                <table class="pair-ledger" id="pair-ledger-table">
-                    <thead>
-                        <tr class="header-main-row">
-                            <th style="width: 50px; text-align: center;">#</th>
-                            <th style="min-width: 150px;">Date &amp; Time</th>
-                            <th style="min-width: 170px;">Transaction Type</th>
-                            <th class="num to-user-header" style="min-width: 140px;">
-                                <div class="col-sup">{{ to_name }}</div>
-                                <div>Before</div>
-                            </th>
-                            <th class="to-user-header" style="min-width: 150px; text-align: center;">
-                                <div class="col-sup">{{ to_name }}</div>
-                                <div>Type</div>
-                            </th>
-                            <th class="num to-user-header" style="min-width: 140px;">
-                                <div class="col-sup">{{ to_name }}</div>
-                                <div>After</div>
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for item in pair_history %}
-                        {% set to_credit = item.to_user_is_credit %}
-                        <tr>
-                            <!-- 1. Serial Number -->
-                            <td style="text-align: center; color: #94a3b8; font-weight: 600; font-size: 12px;">
-                                {{ loop.index }}
-                            </td>
-
-                            <!-- 2. Date & Time -->
-                            <td>
-                                <div style="display: flex; align-items: center; gap: 8px;">
-                                    <div style="width: 32px; height: 32px; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 13px; flex-shrink: 0;">
-                                        <i class="fa-regular fa-calendar-days"></i>
-                                    </div>
-                                    <div>
-                                        <div style="font-weight: 700; color: #0f172a; font-size: 13px;">
-                                            {{ item.created_at.strftime('%d %b %Y') if item.created_at else 'N/A' }}
-                                        </div>
-                                        <div style="color: #64748b; font-size: 11px; margin-top: 2px;">
-                                            <i class="fa-regular fa-clock" style="font-size: 10px;"></i>
-                                            {{ item.created_at.strftime('%I:%M %p') if item.created_at else '' }}
-                                        </div>
-                                    </div>
-                                </div>
-                            </td>
-
-                            <!-- 3. Transaction Type (Milk / Advance / Cash / UPI / etc. - NO ID) -->
-                            <td>
-                                <div style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 8px; background: {{ item.badge_bg }}; border: 1px solid {{ item.badge_border }}; color: {{ item.badge_color }}; font-weight: 700; font-size: 12px;">
-                                    <i class="fa-solid {{ item.icon_class }}" style="font-size: 12px;"></i>
-                                    <span>{{ item.payment_type_label }}</span>
-                                </div>
-                            </td>
-
-                            <!-- 4. To User Before Balance -->
-                            <td class="num">
-                                <div style="font-size: 13px; color: #475569; font-weight: 600;">
-                                    ₹{{ "{:,.2f}".format(item.to_user_before) }}
-                                </div>
-                            </td>
-
-                            <!-- 5. To User Credit / Debit Balance -->
-                            <td style="text-align: center;">
-                                <div style="display: inline-flex; flex-direction: column; align-items: center; gap: 3px;">
-                                    <div class="amount-val {{ 'credit' if to_credit else 'debit' }}" style="font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; color: {{ '#059669' if to_credit else '#dc2626' }};">
-                                        {{ '+' if to_credit else '-' }} ₹{{ "{:,.2f}".format(item.amount) }}
-                                    </div>
-                                    <span class="type-pill {{ 'credit' if to_credit else 'debit' }}" style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; background: {{ '#ecfdf5' if to_credit else '#fef2f2' }}; color: {{ '#047857' if to_credit else '#b91c1c' }}; border: 1px solid {{ '#a7f3d0' if to_credit else '#fecaca' }};">
-                                        <i class="fa-solid {{ 'fa-arrow-down-left' if to_credit else 'fa-arrow-up-right' }}" style="font-size: 9px;"></i>
-                                        {{ 'Credit' if to_credit else 'Debit' }}
-                                    </span>
-                                </div>
-                            </td>
-
-                            <!-- 6. To User After Balance -->
-                            <td class="num">
-                                <div style="font-size: 14px; font-weight: 800; color: #0f172a;">
-                                    ₹{{ "{:,.2f}".format(item.to_user_after) }}
-                                </div>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-                {% else %}
-                <!-- Empty Ledger State -->
-                <div style="padding: 60px 24px; text-align: center; color: #64748b;">
-                    <div style="font-size: 48px; color: #cbd5e1; margin-bottom: 16px;">
-                        <i class="fa-solid fa-folder-open"></i>
+    {% call(slot) ui.table_card('Statement ledger', 'fa-list-check', count=(pair_history|length) ~ ' entries') %}
+        {% if slot == 'head' %}
+            <tr>
+                <th class="qt-col-num">#</th>
+                <th>Date & Time</th>
+                <th>Transaction type</th>
+                <th class="qt-num"><span class="qt-th-sup">{{ to_name }}</span>Before</th>
+                <th><span class="qt-th-sup">{{ to_name }}</span>Type</th>
+                <th class="qt-num"><span class="qt-th-sup">{{ to_name }}</span>After</th>
+            </tr>
+        {% elif slot == 'body' %}
+            {% for item in pair_history %}
+            {% set to_credit = item.to_user_is_credit %}
+            <tr>
+                <td class="qt-col-num qt-serial">{{ loop.index }}</td>
+                <td class="qt-mono">
+                    <div><strong>{{ item.created_at.strftime('%d %b %Y') if item.created_at else 'N/A' }}</strong></div>
+                    {% if item.created_at %}<div class="qt-item-meta">{{ item.created_at.strftime('%I:%M %p') }}</div>{% endif %}
+                </td>
+                <td>
+                    <span class="qt-pay-pill" style="--qt-pill-bg: {{ item.badge_bg }}; --qt-pill-fg: {{ item.badge_color }}; --qt-pill-bd: {{ item.badge_border }};">
+                        <i class="fa-solid {{ item.icon_class }}" aria-hidden="true"></i>
+                        <span>{{ item.payment_type_label }}</span>
+                    </span>
+                </td>
+                <td class="qt-num qt-mono">₹{{ "{:,.2f}".format(item.to_user_before) }}</td>
+                <td>
+                    <div class="qt-amt-stack">
+                        <span class="qt-mono {{ 'qt-amt-credit' if to_credit else 'qt-amt-debit' }}">
+                            {{ '+' if to_credit else '-' }} ₹{{ "{:,.2f}".format(item.amount) }}
+                        </span>
+                        {% if to_credit %}
+                        {{ ui.badge('Credit', 'success', 'fa-arrow-down-left') }}
+                        {% else %}
+                        {{ ui.badge('Debit', 'danger', 'fa-arrow-up-right') }}
+                        {% endif %}
                     </div>
-                    <h4 style="margin: 0 0 8px 0; font-size: 16px; font-weight: 700; color: #475569;">No transaction history found</h4>
-                    <p style="margin: 0; font-size: 14px; color: #94a3b8; max-width: 420px; margin: 0 auto; line-height: 1.5;">
-                        There are no ledger transactions recorded between {{ from_name }} and {{ to_name }} for the specified period.
-                    </p>
-                </div>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-    {% endif %}
-</div>
+                </td>
+                <td class="qt-num qt-mono"><strong>₹{{ "{:,.2f}".format(item.to_user_after) }}</strong></td>
+            </tr>
+            {% else %}
+            {{ ui.empty_row(6, 'No ledger transactions recorded between ' ~ from_name ~ ' and ' ~ to_name ~ ' for the specified period.', 'fa-folder-open') }}
+            {% endfor %}
+        {% endif %}
+    {% endcall %}
+{% endif %}
+{% endblock %}
 
+{% block scripts %}
 <script>
     let searchDebounceTimeout = null;
     let fromSearchDebounceTimeout = null;
 
-    // --- FROM USER SEARCH ---
-    async function filterFromUsers() {
+    function filterFromUsers() {
         const input = document.getElementById('from-user-search-input');
         const filter = input.value.trim();
-        
+
         clearTimeout(fromSearchDebounceTimeout);
         fromSearchDebounceTimeout = setTimeout(async () => {
-            await fetchAndPopulateFromUsers(filter);
+            await fetchAndPopulateUsersList(filter, 'from-user-dropdown-list', 'no-from-users-found', selectFromUser);
         }, 300);
     }
 
-    async function fetchAndPopulateFromUsers(query = "") {
-        const dropdownList = document.getElementById('from-user-dropdown-list');
-        const noUsers = document.getElementById('no-from-users-found');
-        
-        if (query.trim().length < 3) {
-            return;
-        }
-        
-        try {
-            const response = await fetch(`/payments/api/users?q=${encodeURIComponent(query)}`);
-            const data = await response.json();
-            const users = data.users || [];
-            
-            const options = dropdownList.querySelectorAll('.user-option');
-            options.forEach(opt => opt.remove());
-            
-            if (users.length === 0) {
-                noUsers.style.display = 'block';
-            } else {
-                noUsers.style.display = 'none';
-                users.forEach(u => {
-                    const optionDiv = document.createElement('div');
-                    optionDiv.className = 'user-option';
-                    optionDiv.style.padding = '12px 16px';
-                    optionDiv.style.cursor = 'pointer';
-                    optionDiv.style.fontSize = '14px';
-                    optionDiv.style.borderBottom = '1px solid #f1f5f9';
-                    optionDiv.style.transition = 'background 0.2s';
-                    const safeName = (u.name || '').replace(/'/g, "\\'");
-                    optionDiv.setAttribute('onmousedown', `selectFromUser('${u.id}', '${safeName}')`);
-                    
-                    optionDiv.innerHTML = `
-                        <div style="font-weight: 700; color: #1e293b;">${u.name}</div>
-                    `;
-                    
-                    optionDiv.addEventListener('mouseover', () => {
-                        optionDiv.style.backgroundColor = '#f1f5f9';
-                    });
-                    optionDiv.addEventListener('mouseout', () => {
-                        optionDiv.style.backgroundColor = 'transparent';
-                    });
-
-                    dropdownList.appendChild(optionDiv);
-                });
-            }
-        } catch (err) {
-            console.error("Failed to fetch from users", err);
-        }
-    }
-
-    async function showFromDropdown() {
-        const dropdownList = document.getElementById('from-user-dropdown-list');
-        dropdownList.style.display = 'block';
-        
-        const input = document.getElementById('from-user-search-input');
-        if (input.value.trim().length >= 3) {
-            await fetchAndPopulateFromUsers(input.value.trim());
-        }
-    }
-
-    function hideFromDropdown() {
-        document.getElementById('from-user-dropdown-list').style.display = 'none';
-    }
-
-    function selectFromUser(id, text) {
-        document.getElementById('from_user_id').value = id;
-        document.getElementById('from-user-search-input').value = text;
-        hideFromDropdown();
-    }
-
-
-    // --- TO USER SEARCH ---
-    async function filterUsers() {
+    function filterUsers() {
         const input = document.getElementById('user-search-input');
         const filter = input.value.trim();
-        
+
         clearTimeout(searchDebounceTimeout);
         searchDebounceTimeout = setTimeout(async () => {
-            await fetchAndPopulateUsers(filter);
+            await fetchAndPopulateUsersList(filter, 'user-dropdown-list', 'no-users-found', selectUser);
         }, 300);
     }
 
-    async function fetchAndPopulateUsers(query = "") {
-        const dropdownList = document.getElementById('user-dropdown-list');
-        const noUsers = document.getElementById('no-users-found');
-        
-        if (query.trim().length < 3) {
-            return;
-        }
-        
+    async function fetchAndPopulateUsersList(query, dropdownId, emptyId, onPick) {
+        const dropdownList = document.getElementById(dropdownId);
+        const noUsers = document.getElementById(emptyId);
+        if (!dropdownList || query.trim().length < 3) return;
+
         try {
             const response = await fetch(`/payments/api/users?q=${encodeURIComponent(query)}`);
             const data = await response.json();
             const users = data.users || [];
-            
-            const options = dropdownList.querySelectorAll('.user-option');
-            options.forEach(opt => opt.remove());
-            
+
+            dropdownList.querySelectorAll('.qt-dropdown-option').forEach(opt => opt.remove());
+
             if (users.length === 0) {
-                noUsers.style.display = 'block';
+                if (noUsers) noUsers.hidden = false;
             } else {
-                noUsers.style.display = 'none';
+                if (noUsers) noUsers.hidden = true;
                 users.forEach(u => {
                     const optionDiv = document.createElement('div');
-                    optionDiv.className = 'user-option';
-                    optionDiv.style.padding = '12px 16px';
-                    optionDiv.style.cursor = 'pointer';
-                    optionDiv.style.fontSize = '14px';
-                    optionDiv.style.borderBottom = '1px solid #f1f5f9';
-                    optionDiv.style.transition = 'background 0.2s';
-                    const safeName = (u.name || '').replace(/'/g, "\\'");
-                    optionDiv.setAttribute('onmousedown', `selectUser('${u.id}', '${safeName}')`);
-                    
-                    optionDiv.innerHTML = `
-                        <div style="font-weight: 700; color: #1e293b;">${u.name}</div>
-                    `;
-                    
-                    optionDiv.addEventListener('mouseover', () => {
-                        optionDiv.style.backgroundColor = '#f1f5f9';
-                    });
-                    optionDiv.addEventListener('mouseout', () => {
-                        optionDiv.style.backgroundColor = 'transparent';
-                    });
-
+                    optionDiv.className = 'qt-dropdown-option';
+                    const titleDiv = document.createElement('div');
+                    titleDiv.className = 'qt-dropdown-option-title';
+                    titleDiv.textContent = u.name || '';
+                    optionDiv.appendChild(titleDiv);
+                    optionDiv.addEventListener('mousedown', () => onPick(u.id, u.name || ''));
                     dropdownList.appendChild(optionDiv);
                 });
             }
@@ -466,18 +228,36 @@
         }
     }
 
+    async function showFromDropdown() {
+        const dropdownList = document.getElementById('from-user-dropdown-list');
+        dropdownList.hidden = false;
+        const input = document.getElementById('from-user-search-input');
+        if (input.value.trim().length >= 3) {
+            await fetchAndPopulateUsersList(input.value.trim(), 'from-user-dropdown-list', 'no-from-users-found', selectFromUser);
+        }
+    }
+
+    function hideFromDropdown() {
+        document.getElementById('from-user-dropdown-list').hidden = true;
+    }
+
+    function selectFromUser(id, text) {
+        document.getElementById('from_user_id').value = id;
+        document.getElementById('from-user-search-input').value = text;
+        hideFromDropdown();
+    }
+
     async function showDropdown() {
         const dropdownList = document.getElementById('user-dropdown-list');
-        dropdownList.style.display = 'block';
-        
+        dropdownList.hidden = false;
         const input = document.getElementById('user-search-input');
         if (input.value.trim().length >= 3) {
-            await fetchAndPopulateUsers(input.value.trim());
+            await fetchAndPopulateUsersList(input.value.trim(), 'user-dropdown-list', 'no-users-found', selectUser);
         }
     }
 
     function hideDropdown() {
-        document.getElementById('user-dropdown-list').style.display = 'none';
+        document.getElementById('user-dropdown-list').hidden = true;
     }
 
     function selectUser(id, text) {
@@ -486,92 +266,4 @@
         hideDropdown();
     }
 </script>
-
-<style>
-    .user-option:hover {
-        background-color: #f1f5f9 !important;
-    }
-    
-    /* Modern Pair Ledger Table */
-    .pair-ledger {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 13px;
-        color: #0f172a;
-    }
-    
-    .pair-ledger th {
-        background: #f8fafc;
-        color: #475569;
-        font-size: 11px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        padding: 13px 16px;
-        text-align: left;
-        border-bottom: 1px solid #e2e8f0;
-        white-space: nowrap;
-    }
-    
-    .pair-ledger th .col-sup {
-        font-size: 10px;
-        color: #94a3b8;
-        font-weight: 600;
-        margin-bottom: 2px;
-        text-transform: none;
-    }
-
-    .pair-ledger th.to-user-header {
-        background: #fdfefe;
-    }
-    
-    .pair-ledger td {
-        padding: 14px 16px;
-        border-bottom: 1px solid #f1f5f9;
-        vertical-align: middle;
-        background: white;
-    }
-    
-    .pair-ledger tbody tr {
-        transition: background-color 0.15s ease-in-out;
-    }
-    
-    .pair-ledger tbody tr:hover {
-        background-color: #f8fafc;
-    }
-    
-    .pair-ledger tbody tr:hover td {
-        background-color: #f8fafc;
-    }
-    
-    .pair-ledger .num {
-        text-align: right;
-        white-space: nowrap;
-        font-variant-numeric: tabular-nums;
-    }
-    
-    .stat-card {
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-    
-    .stat-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 12px -2px rgba(0, 0, 0, 0.05) !important;
-    }
-
-    @keyframes fadeIn {
-        from { opacity: 0; transform: translateY(4px); }
-        to { opacity: 1; transform: translateY(0); }
-    }
-    
-    .animate-fadeIn {
-        animation: fadeIn 0.35s ease-out forwards;
-    }
-
-    @media (max-width: 768px) {
-        .subadmin-container { padding: 12px !important; }
-        .page-header { flex-direction: column; align-items: flex-start !important; }
-        .pair-card-header { flex-direction: column; align-items: flex-start !important; }
-    }
-</style>
 {% endblock %}

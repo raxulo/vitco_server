@@ -4,28 +4,33 @@
   default_mode, closed, error, last_message_id.
 #}
 {% from "support/components/ui.html" import alert %}
-<section class="sp-card sp-conversation" id="sp-thread" data-ticket-id="{{ ticket.id }}" data-last-id="{{ last_message_id }}">
-    <div class="sp-card-head"><h3 class="sp-card-title">Conversation</h3>{% set count = thread|rejectattr('kind', 'equalto', 'system')|list|length %}<span class="sp-muted">{{ count }} {{ 'message' if count == 1 else 'messages' }}</span></div>
+{% set count = thread|rejectattr('kind', 'equalto', 'system')|list|length %}
+<section class="qt-card sp-conversation" id="sp-thread" data-ticket-id="{{ ticket.id }}" data-last-id="{{ last_message_id }}">
+    <header class="qt-card-head">
+        <i class="fa-solid fa-comments" aria-hidden="true"></i>
+        <h4>Conversation</h4>
+        <span class="qt-count">{{ count }} {{ 'message' if count == 1 else 'messages' }}</span>
+    </header>
 
-    <div class="sp-card-body sp-chat sp-thread" role="log" aria-live="polite" aria-label="Conversation">
+    <div class="sp-chat sp-thread" role="log" aria-live="polite" aria-label="Conversation">
         {% for item in thread %}
             {% if item.kind == 'system' %}
             <div class="sp-bubble is-system">{{ item.body }} · {{ item.when }}</div>
             {% else %}
             <div class="sp-bubble{% if item.kind == 'staff' %} is-staff{% elif item.kind == 'note' %} is-note{% endif %}{% if item.deleted %} is-deleted{% endif %}" data-message-id="{{ item.id }}">
-                {% if item.kind == 'note' %}<strong class="sp-note-tag"><i class="fa-solid fa-lock"></i> Internal note · not shown to the requester</strong><br>{% endif %}
+                {% if item.kind == 'note' %}<strong class="sp-note-tag"><i class="fa-solid fa-lock" aria-hidden="true"></i> Internal note · not shown to the requester</strong><br>{% endif %}
                 {% if item.deleted %}
-                <span class="sp-deleted"><i class="fa-solid fa-ban"></i> This message was deleted</span>
+                <span class="sp-deleted"><i class="fa-solid fa-ban" aria-hidden="true"></i> This message was deleted</span>
                 {% else %}
                 {% if item.body and not (item.attachments and item.body == item.attachments[0].file_name) %}<span class="sp-pre">{{ item.body }}</span>{% endif %}
                 {% for file in item.attachments or [] %}
                     {% if file.mime_type.startswith('audio/') %}
-                    <div class="sp-voice"><i class="fa-solid fa-microphone"></i><audio controls preload="metadata" src="/support/attachments/{{ file.id }}"></audio></div>
+                    <div class="sp-voice"><i class="fa-solid fa-microphone" aria-hidden="true"></i><audio controls preload="metadata" src="/support/attachments/{{ file.id }}"></audio></div>
                     {% else %}
                     {% if file.mime_type.startswith('image/') %}
                     <a class="sp-file-thumb" href="/support/attachments/{{ file.id }}" target="_blank" rel="noopener"><img src="/support/attachments/{{ file.id }}" alt="{{ file.file_name }}" loading="lazy"></a>
                     {% endif %}
-                    <a class="sp-file" href="/support/attachments/{{ file.id }}" target="_blank" rel="noopener"><i class="fa-solid {{ 'fa-file-pdf' if file.mime_type == 'application/pdf' else 'fa-image' }}"></i>{{ file.file_name }} <small>{{ [(file.size_bytes / 1024)|round|int, 1]|max }} KB</small></a>
+                    <a class="sp-file" href="/support/attachments/{{ file.id }}" target="_blank" rel="noopener"><i class="fa-solid {{ 'fa-file-pdf' if file.mime_type == 'application/pdf' else 'fa-image' }}" aria-hidden="true"></i>{{ file.file_name }} <small>{{ [(file.size_bytes / 1024)|round|int, 1]|max }} KB</small></a>
                     {% endif %}
                 {% endfor %}
                 {% endif %}
@@ -35,7 +40,7 @@
                           hx-post="/support/tickets/{{ ticket.id }}/messages/{{ item.id }}/delete" hx-target="#sp-thread" hx-swap="outerHTML">
                         <button type="submit" class="sp-link-btn" aria-label="Delete this message"
                                 data-confirm="It will show as deleted for everyone in this conversation." data-confirm-title="Delete this message?"
-                                data-confirm-ok="Delete" data-danger><i class="fa-regular fa-trash-can"></i>Delete</button>
+                                data-confirm-ok="Delete" data-danger><i class="fa-regular fa-trash-can" aria-hidden="true"></i>Delete</button>
                     </form>
                     {% endif %}
                 </div>
@@ -45,39 +50,39 @@
     </div>
 
     <div class="sp-typing" data-typing hidden aria-live="polite"></div>
-    <button type="button" class="sp-pill" data-new-messages hidden><i class="fa-solid fa-arrow-down"></i>New messages</button>
-    {% if error and not can_compose %}<div class="sp-card-body">{{ alert(error, 'danger') }}</div>{% endif %}
+    <button type="button" class="sp-pill" data-new-messages hidden><i class="fa-solid fa-arrow-down" aria-hidden="true"></i>New messages</button>
+    {% if error and not can_compose %}<div class="sp-block-gap">{{ alert(error, 'danger') }}</div>{% endif %}
     {% if can_compose %}
     <form class="sp-composer" method="post" action="/support/tickets/{{ ticket.id }}/messages" enctype="multipart/form-data"
           hx-post="/support/tickets/{{ ticket.id }}/messages" hx-target="#sp-thread" hx-swap="outerHTML" hx-encoding="multipart/form-data">
         {% if error %}{{ alert(error, 'danger') }}{% endif %}
-        {% if closed %}<p class="sp-muted">This ticket is closed. Reopen it to reply; internal notes can still be added.</p>{% endif %}
+        {% if closed %}<p class="qt-muted">This ticket is closed. Reopen it to reply; internal notes can still be added.</p>{% endif %}
         {% if can_reply and can_note %}
         <div class="sp-seg" role="radiogroup" aria-label="Message type">
             <label><input type="radio" name="mode" value="reply"{% if default_mode == 'reply' %} checked{% endif %}><span>Reply to requester</span></label>
-            <label><input type="radio" name="mode" value="note"{% if default_mode == 'note' %} checked{% endif %}><span><i class="fa-solid fa-lock"></i> Internal note</span></label>
+            <label><input type="radio" name="mode" value="note"{% if default_mode == 'note' %} checked{% endif %}><span><i class="fa-solid fa-lock" aria-hidden="true"></i> Internal note</span></label>
         </div>
         {% else %}
         <input type="hidden" name="mode" value="{{ 'reply' if can_reply else 'note' }}">
         {% endif %}
         <label class="sp-sr" for="sp-body">Message</label>
-        <textarea class="sp-textarea" id="sp-body" name="body" rows="3" maxlength="4000"
+        <textarea class="form-control" id="sp-body" name="body" rows="3" maxlength="4000"
                   placeholder="Write a reply or a note"></textarea>
         <div class="sp-composer-foot">
-            <label class="sp-btn is-sm sp-attach"><i class="fa-solid fa-paperclip"></i>Attach
+            <label class="qt-btn qt-btn--ghost qt-btn--sm sp-attach"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> Attach
                 <input type="file" name="file" accept="image/jpeg,image/png,image/webp,application/pdf,audio/*" data-file-input>
             </label>
-            <button type="button" class="sp-btn is-sm sp-record" data-record hidden aria-pressed="false">
-                <i class="fa-solid fa-microphone"></i><span data-record-label>Record</span>
+            <button type="button" class="qt-btn qt-btn--ghost qt-btn--sm sp-record" data-record hidden aria-pressed="false">
+                <i class="fa-solid fa-microphone" aria-hidden="true"></i><span data-record-label>Record</span>
             </button>
-            <span class="sp-muted sp-file-chosen" data-file-label></span>
+            <span class="qt-muted sp-file-chosen" data-file-label></span>
             <span class="sp-spacer"></span>
-            <button class="sp-btn is-primary" type="submit"><i class="fa-solid fa-paper-plane"></i>Send</button>
+            <button class="qt-btn qt-btn--primary" type="submit"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Send</button>
         </div>
     </form>
     {% elif closed %}
-    <div class="sp-card-foot"><span class="sp-muted">This ticket is closed. Reopen it to continue the conversation.</span></div>
+    <div class="sp-block-gap"><span class="qt-muted">This ticket is closed. Reopen it to continue the conversation.</span></div>
     {% else %}
-    <div class="sp-card-foot"><span class="sp-muted">You can read this conversation but not reply to it.</span></div>
+    <div class="sp-block-gap"><span class="qt-muted">You can read this conversation but not reply to it.</span></div>
     {% endif %}
 </section>

@@ -9,5 +9,5 @@
     'missing': (subject ~ ' was not found.', 'danger'),
 } %}
 {% if notice and notice in texts %}
-<div style="margin-bottom:16px">{{ alert(texts[notice][0], texts[notice][1]) }}</div>
+{{ alert(texts[notice][0], texts[notice][1]) }}
 {% endif %}

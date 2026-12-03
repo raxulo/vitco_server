@@ -1,4 +1,5 @@
-{% extends "layouts/dashboard.html" %}
+{% extends "layouts/page.html" %}
+{% import "macros/ui.html" as ui %}
 
 {% block title %}UI kit - VITCO{% endblock %}
 
@@ -8,16 +9,14 @@
   source when a page moves onto the theme. Guide: docs/UI_KIT.md
 #}
 
-{% block content %}
-{% import "macros/ui.html" as ui %}
-{% from "components/pagination.html" import pager %}
+{% block page_eyebrow %}Design system{% endblock %}
+{% block page_title %}UI kit{% endblock %}
+{% block page_actions %}
+    {{ ui.button('Open modal', 'fa-window-restore', variant='ghost', extra='data-qt-modal-open="kitModal"') }}
+    {{ ui.button('Primary action', 'fa-plus', href='#') }}
+{% endblock %}
 
-<div class="qt-page animate-fadeIn">
-
-    {% call ui.page_header('Design system', 'UI kit') %}
-        {{ ui.button('Open modal', 'fa-window-restore', variant='ghost', extra='data-qt-modal-open="kitModal"') }}
-        {{ ui.button('Primary action', 'fa-plus', href='#') }}
-    {% endcall %}
+{% block page_body %}
 
     {{ ui.tabs([
         {'key': 'components', 'label': 'Components', 'href': '/ui-kit?tab=components', 'icon': 'fa-shapes'},
@@ -66,8 +65,16 @@
     {% call ui.alert('Check before you continue', 'warn') %}3 farmers have no bank account, their payments will be held.{% endcall %}
     {% call ui.alert('Unable to save', 'danger') %}The MCC code 1001 is already taken.{% endcall %}
 
-    {% call ui.section_title('Key figures', 'fa-gauge-high', 'KPI tiles: status first, then the numbers that matter') %}{% endcall %}
+    {% call ui.section_title('Identity hero and key figures', 'fa-gauge-high', 'Hero identity tile + KPI tiles: status first, then the numbers that matter') %}{% endcall %}
     <div class="qt-grid">
+        {% call(slot) ui.hero('Shree Ganesh Dairy', icon='fa-industry') %}
+            {% if slot == 'chips' %}
+                <span class="qt-chip">Code <span class="qt-mono">1001</span></span>
+                <span class="qt-chip qt-chip--dot" style="--qt-dot: #4f6ef7;">FAT / SNF</span>
+            {% else %}
+                {{ ui.field('Registered by', 'Admin', wide=true) }}
+            {% endif %}
+        {% endcall %}
         {{ ui.kpi('Account status', 'Active', 'fa-circle-check', tone='success') }}
         {{ ui.kpi('Milk today', '1,248.5 L', 'fa-droplet', tone='sky', hint='Morning and evening') }}
         {{ ui.kpi('Payable', '₹ 48,210', 'fa-indian-rupee-sign', hint='Due on 5 Dec') }}
@@ -131,68 +138,54 @@
         <input type="hidden" name="tab" value="data">
         {{ ui.date_filter('from', none, 'From') }}
         {{ ui.date_filter('to', none, 'To') }}
-        <div class="filter-select-wrapper">
-            <i class="fa-solid fa-house-flag filter-select-icon" aria-hidden="true"></i>
-            <select name="vlcc" class="filter-select-control" aria-label="Filter by VLCC">
-                <option value="">All VLCCs</option>
-                <option value="1">201 - Rampur Kalan Society</option>
-            </select>
-        </div>
+        {{ ui.filter_select('vlcc', [('1', '201 - Rampur Kalan Society')], none, all_label='All VLCCs', icon='fa-house-flag', aria_label='Filter by VLCC', auto_submit=false) }}
     {% endcall %}
 
-    {% call ui.card('Payments', 'fa-indian-rupee-sign', count=3) %}
-        <div class="qt-table-wrap">
-            <table class="qt-table">
-                <thead>
-                    <tr>
-                        <th class="qt-col-num">#</th>
-                        <th>Farmer</th>
-                        <th>Status</th>
-                        <th class="qt-num">Milk (L)</th>
-                        <th class="qt-num">Amount (₹)</th>
-                        <th class="qt-col-actions">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for name, code, status, tone, litres, amount in [
-                        ('Mahesh Kumar', '101', 'Paid', 'success', '412.50', '18,562.50'),
-                        ('Sita Devi', '102', 'Pending', 'warn', '318.00', '14,310.00'),
-                        ('Ram Prasad', '103', 'On hold', 'danger', '96.25', '4,331.25')] %}
-                    <tr>
-                        <td class="qt-col-num"><span class="qt-serial">{{ loop.index }}</span></td>
-                        <td>
-                            {% call ui.entity(name, href='#', icon='fa-user') %}
-                                <span class="qt-chip"><span class="qt-mono">{{ code }}</span></span>
-                            {% endcall %}
-                        </td>
-                        <td>{{ ui.badge(status, tone, dot=true) }}</td>
-                        <td class="qt-num qt-mono">{{ litres }}</td>
-                        <td class="qt-num qt-mono">{{ amount }}</td>
-                        <td class="qt-col-actions">{{ ui.row_actions(view_url='#', edit_url='#', delete_url=none) }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <td></td>
-                        <td colspan="2">Total</td>
-                        <td class="qt-num qt-mono">826.75</td>
-                        <td class="qt-num qt-mono">37,203.75</td>
-                        <td></td>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
-        {{ pager(request, 1, 3) }}
+    {% call(slot) ui.table_card('Payments', 'fa-indian-rupee-sign', count=3, request=request, page=1, total_pages=3) %}
+        {% if slot == 'head' %}
+            <tr>
+                <th class="qt-col-num">#</th>
+                <th>Farmer</th>
+                <th>Status</th>
+                <th class="qt-num">Milk (L)</th>
+                <th class="qt-num">Amount (₹)</th>
+                <th class="qt-col-actions">Actions</th>
+            </tr>
+        {% elif slot == 'body' %}
+            {% for name, code, status, tone, litres, amount in [
+                ('Mahesh Kumar', '101', 'Paid', 'success', '412.50', '18,562.50'),
+                ('Sita Devi', '102', 'Pending', 'warn', '318.00', '14,310.00'),
+                ('Ram Prasad', '103', 'On hold', 'danger', '96.25', '4,331.25')] %}
+            <tr>
+                <td class="qt-col-num"><span class="qt-serial">{{ loop.index }}</span></td>
+                <td>
+                    {% call ui.entity(name, href='#', icon='fa-user') %}
+                        <span class="qt-chip"><span class="qt-mono">{{ code }}</span></span>
+                    {% endcall %}
+                </td>
+                <td>{{ ui.badge(status, tone, dot=true) }}</td>
+                <td class="qt-num qt-mono">{{ litres }}</td>
+                <td class="qt-num qt-mono">{{ amount }}</td>
+                <td class="qt-col-actions">{{ ui.row_actions(view_url='#', edit_url='#', delete_url=none) }}</td>
+            </tr>
+            {% endfor %}
+        {% elif slot == 'foot' %}
+            <tr>
+                <td></td>
+                <td colspan="2">Total</td>
+                <td class="qt-num qt-mono">826.75</td>
+                <td class="qt-num qt-mono">37,203.75</td>
+                <td></td>
+            </tr>
+        {% endif %}
     {% endcall %}
 
-    {% call ui.card('Empty list', 'fa-folder-open', tone='orange') %}
-        <div class="qt-table-wrap">
-            <table class="qt-table">
-                <thead><tr><th class="qt-col-num">#</th><th>Name</th><th>Status</th></tr></thead>
-                <tbody>{{ ui.empty_row(3, 'Nothing here yet. Check the filters or add a record.', 'fa-circle-info') }}</tbody>
-            </table>
-        </div>
+    {% call(slot) ui.table_card('Empty list', 'fa-folder-open', tone='orange') %}
+        {% if slot == 'head' %}
+            <tr><th class="qt-col-num">#</th><th>Name</th><th>Status</th></tr>
+        {% elif slot == 'body' %}
+            {{ ui.empty_row(3, 'Nothing here yet. Check the filters or add a record.', 'fa-circle-info') }}
+        {% endif %}
     {% endcall %}
 
     {# ═════════════════════════════════ FORMS ═════════════════════════════════ #}
@@ -206,11 +199,13 @@
                     {% call ui.form_field('Code', required=true) %}{{ ui.input('code', '1001', icon='fa-barcode', locked=true) }}{% endcall %}
                     {% call ui.form_field('Name', required=true) %}{{ ui.input('name', 'Shree Ganesh Dairy', icon='fa-building', required=true) }}{% endcall %}
                     {% call ui.form_field('Email', required=true) %}{{ ui.input('email', none, icon='fa-envelope', type='email', placeholder='name@example.com') }}{% endcall %}
+                    {% call ui.form_field('Password') %}{{ ui.password('password', id='kit-password', placeholder='Leave blank to keep existing') }}{% endcall %}
                     {% call ui.form_field('Type') %}{{ ui.select('type', [(0, 'Normal'), (1, 'Fat / SNF'), (3, 'Fixed rate')], 0, icon='fa-layer-group') }}{% endcall %}
                     {% call ui.form_field('SMS alerts') %}{{ ui.select('sms', [('true', 'Enabled'), ('false', 'Disabled')], 'true', icon='fa-message') }}{% endcall %}
                     {% call ui.form_field('Printer') %}{{ ui.select('printer', [('true', 'Enabled'), ('false', 'Disabled')], 'false') }}{% endcall %}
                     {% call ui.form_field('VLCC', help='Locked: a VLCC user always adds farmers to their own VLCC') %}{{ ui.select('vlcc', [(1, 'Rampur Kalan Society (201)')], 1, icon='fa-house-flag', locked=true) }}{% endcall %}
-                    {% call ui.form_field('Notes', wide=true) %}<textarea name="notes" class="form-control" placeholder="Anything the team should know"></textarea>{% endcall %}
+                    {% call ui.form_field('Photo') %}{{ ui.file_input('photo', max_kb=100) }}{% endcall %}
+                    {% call ui.form_field('Notes', wide=true) %}{{ ui.textarea('notes', placeholder='Anything the team should know') }}{% endcall %}
                 {% endcall %}
             {% endcall %}
 
@@ -226,15 +221,8 @@
 
             {% call ui.form_section('Permissions', 'fa-user-shield', 'What operators can change') %}
                 {% call ui.form_grid() %}
-                    {% for title, help, on in [('Edit settings', 'Operators can change device settings', true), ('Edit rate charts', 'Operators can manage rate charts', false)] %}
-                    <div class="permission-item">
-                        <div><strong>{{ title }}</strong><span>{{ help }}</span></div>
-                        <select class="permission-select" name="perm{{ loop.index }}">
-                            <option value="false"{% if not on %} selected{% endif %}>Disabled</option>
-                            <option value="true"{% if on %} selected{% endif %}>Enabled</option>
-                        </select>
-                    </div>
-                    {% endfor %}
+                    {{ ui.permission_item('perm1', 'Edit settings', 'Operators can change device settings', [('false', 'Disabled'), ('true', 'Enabled')], 'true') }}
+                    {{ ui.permission_item('perm2', 'Edit rate charts', 'Operators can manage rate charts', [('false', 'Disabled'), ('true', 'Enabled')], 'false') }}
                 {% endcall %}
             {% endcall %}
 
@@ -250,7 +238,9 @@
     {% endcall %}
 
     {% endif %}
+{% endblock %}
 
+{% block page_modals %}
     {# ── Modal sample (opened by the header button) ── #}
     {% call(slot) ui.modal('kitModal', 'Add item', 'fa-box', tone='teal') %}
         {% if slot == 'body' %}
@@ -264,6 +254,4 @@
             {{ ui.button('Save item', 'fa-check') }}
         {% endif %}
     {% endcall %}
-
-</div>
 {% endblock %}

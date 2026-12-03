@@ -1,85 +1,49 @@
 {# data-cattle-type: 0 = Cow / Buffalo (milk type from FAT), 1 = Mixed. See static/js/collection_form.js #}
-<form hx-post="{% if collection %}/mcc-collections/edit/{{ collection.id }}{% else %}/mcc-collections/create{% endif %}" hx-target="#form-collection" hx-swap="outerHTML" id="form-collection"
-    data-cattle-type="{{ setting.cattle_type|int if setting and setting.cattle_type is not none else 0 }}"
-    data-buffalo-min-fat="{{ buffalo_min_fat if buffalo_min_fat is not none else '' }}">
+<form hx-post="{% if collection %}/mcc-collections/edit/{{ collection.id }}{% else %}/mcc-collections/create{% endif %}"
+      hx-target="#form-collection" hx-swap="outerHTML" id="form-collection"
+      data-cattle-type="{{ setting.cattle_type|int if setting and setting.cattle_type is not none else 0 }}"
+      data-buffalo-min-fat="{{ buffalo_min_fat if buffalo_min_fat is not none else '' }}">
 
-    <style>
-        /* Values the system fills in (locked unit, milk type, device readings, rate, amount) */
-        #form-collection .form-control.cf-locked,
-        #form-collection .form-control[readonly] {
-            background-color: #f1f5f9;
-            color: #334155;
-            cursor: not-allowed;
-        }
-        #form-collection select.cf-locked { pointer-events: none; }
-        #form-collection .cf-auto-hint { font-size: 10px; font-weight: 600; color: #94a3b8; margin-left: 4px; }
-    </style>
-
-    <div class="grid-forms" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 24px;">
-
+    <div class="form-grid qt-form-grid">
         <div class="form-group">
-
-            <label>MCC *{% if lock_mcc %}<span class="cf-auto-hint"><i class="fa-solid fa-lock"></i> your MCC</span>{% endif %}</label>
-
+            <label for="cf-mccid">MCC *{% if lock_mcc %}<span class="cf-auto-hint"><i class="fa-solid fa-lock" aria-hidden="true"></i> your MCC</span>{% endif %}</label>
             {# A logged-in MCC is pre-selected and cannot change it (the hidden field carries the value) #}
             {% if lock_mcc %}<input type="hidden" name="mcc_id" value="{{ mcc_id }}">{% endif %}
-            <select {% if lock_mcc %}id="cf-mccid" class="form-control cf-locked" tabindex="-1" aria-disabled="true"{% else %}name="mcc_id" id="cf-mccid" class="form-control" required hx-get="/mcc-collections/load-form"
-
-                hx-trigger="change" hx-target="#form-collection" hx-swap="outerHTML"{% endif %}>
-
-                {% if not lock_mcc %}<option value=""> -- Select MCC -- </option>{% endif %}
-
+            <select {% if lock_mcc %}id="cf-mccid" class="form-control cf-locked" tabindex="-1" aria-disabled="true"{% else %}name="mcc_id" id="cf-mccid" class="form-control" required hx-get="/mcc-collections/load-form" hx-trigger="change" hx-target="#form-collection" hx-swap="outerHTML"{% endif %}>
+                {% if not lock_mcc %}<option value="">-- Select MCC --</option>{% endif %}
                 {% for m in mccs %}
-
-                <option value="{{ m.id }}" {{ 'selected' if (mcc_id and mcc_id|string==m.id|string) or (collection and
-
-                    collection.mcc_id|string==m.id|string) else '' }} data-mcc-type="{{ m.mcc_type }}"
-
+                <option value="{{ m.id }}" {{ 'selected' if (mcc_id and mcc_id|string==m.id|string) or (collection and collection.mcc_id|string==m.id|string) else '' }}
+                    data-mcc-type="{{ m.mcc_type }}"
                     data-code="{{ m.code or '' }}"
-
                     data-name="{{ m.name }}"
-
                     data-city="{{ m.city or '' }}"
-
                     data-route="{{ m.route_code or '' }}"
-
-                    data-weight-collection-type="{{  setting.weight_collection_mode.value if setting else 0 }}"
-
+                    data-weight-collection-type="{{ setting.weight_collection_mode.value if setting else 0 }}"
                     data-analyzer-collection-type="{{ setting.analyzer_collection_mode.value if setting else 0 }}"
-
-                    data-fixed-rate="{{ m.fixed_rate or 0.0 }}" data-less-detection="{{ m.less_detection or 0.0 }}"
-
-                    data-high-detection="{{ m.high_detection or 0.0 }}" data-min-fat="{{ m.min_fat or 0.0 }}"
-
-                    data-max-fat="{{ m.max_fat or 0.0 }}" data-min-snf="{{ m.min_snf or 0.0 }}"
-
-                    data-max-snf="{{ m.max_snf or 0.0 }}" data-cow-min-fat="{{ m.cow_min_fat or 0.0 }}"
-
-                    data-cow-max-fat="{{ m.cow_max_fat or 0.0 }}" data-buffalo-min-fat="{{ m.buffalo_min_fat or 0.0 }}"
-
+                    data-fixed-rate="{{ m.fixed_rate or 0.0 }}"
+                    data-less-detection="{{ m.less_detection or 0.0 }}"
+                    data-high-detection="{{ m.high_detection or 0.0 }}"
+                    data-min-fat="{{ m.min_fat or 0.0 }}"
+                    data-max-fat="{{ m.max_fat or 0.0 }}"
+                    data-min-snf="{{ m.min_snf or 0.0 }}"
+                    data-max-snf="{{ m.max_snf or 0.0 }}"
+                    data-cow-min-fat="{{ m.cow_min_fat or 0.0 }}"
+                    data-cow-max-fat="{{ m.cow_max_fat or 0.0 }}"
+                    data-buffalo-min-fat="{{ m.buffalo_min_fat or 0.0 }}"
                     data-buffalo-max-fat="{{ m.buffalo_max_fat or 0.0 }}">{{ m.name }}</option>
-
                 {% endfor %}
-
             </select>
-
         </div>
 
         <div class="form-group">
-
-            <label>Supplying VLCC *</label>
-
-            <select name="vlcc_id" id="cf-shopid" class="form-control" required {% if not vlccs %}readonly{% endif %} {%
-
-                if mcc and mcc.mcc_type|int==1 %}
-
-                style="pointer-events: none; background-color: #f1f5f9; cursor: not-allowed;" tabindex="-1" {% endif %}>
-
-                <option value=""> Select VLCC </option>
-
+            <label for="cf-shopid">Supplying VLCC *</label>
+            <select name="vlcc_id" id="cf-shopid"
+                class="form-control{{ ' cf-locked' if mcc and mcc.mcc_type|int == 1 else '' }}"
+                required {% if not vlccs %}readonly{% endif %}
+                {% if mcc and mcc.mcc_type|int == 1 %}tabindex="-1" aria-disabled="true"{% endif %}>
+                <option value="">Select VLCC</option>
                 {% for vlcc in vlccs %}
-
-                <option value="{{ vlcc.id or vlcc.vlcc_id }}" 
+                <option value="{{ vlcc.id or vlcc.vlcc_id }}"
                     data-assigned-chart-rank="{{ vlcc.assigned_chart_rank or 1 }}"
                     data-code="{{ vlcc.uic or vlcc.vlcc_code or vlcc.uic_code or '' }}"
                     data-route="{{ vlcc.route_code or '' }}"
@@ -87,279 +51,164 @@
                     data-name="{{ '' if hide_member_names else (vlcc.name or vlcc.vlcc_name or '') }}"
                     data-owner="{{ vlcc.owner_name or '' }}"
                     {{ 'selected' if (collection and (collection.vlcc_id|string==vlcc.id|string or collection.vlcc_id|string==vlcc.vlcc_id|string)) or (vlcc_id and vlcc_id|string==vlcc.vlcc_id|string) else '' }}>
-
                     {% if hide_member_names %}UIC: {{ vlcc.uic or vlcc.vlcc_code or vlcc.uic_code }}{% else %}{{ vlcc.name or vlcc.vlcc_name }} (UIC: {{ vlcc.uic or vlcc.vlcc_code or vlcc.uic_code }}){% endif %}
-
                 </option>
-
                 {% endfor %}
-
             </select>
-
         </div>
 
         {% if mcc and mcc.mcc_type|int != 2 %}
-
         <div class="form-group">
-
-            <label>Rate Chart <span style="font-size:10px; color:var(--text-muted);">(Optional)</span></label>
-
+            <label for="cf-ratechart">Rate Chart <span class="cf-auto-hint">(Optional)</span></label>
             <select name="chart_id" id="cf-ratechart" class="form-control">
-
                 {% if rate_charts %}
-
                 {% for chart in rate_charts %}
-
                 {# Rank order: R1, R2, ... (the supplying VLCC's assigned rank selects one) #}
-                <option value="{{ chart.id }}" data-rank="{{ loop.index }}" {% if collection and collection.rate_chart_id|string==chart.id|string %}
-
-                    selected {% endif %}>
-
+                <option value="{{ chart.id }}" data-rank="{{ loop.index }}" {% if collection and collection.rate_chart_id|string==chart.id|string %}selected{% endif %}>
                     R{{ loop.index }} · {{ chart.chart_name }}
-
                 </option>
-
                 {% endfor %}
-
                 {% else %}
-
                 <option value="">-- Select Rate Chart --</option>
-
                 {% endif %}
-
             </select>
-
         </div>
-
         {% endif %}
 
-        {# Entry date and shift are never typed in (DECISION-029). A new entry follows the server's clock
-           minus the MCC's shift delay, live (static/js/collection_form.js); an edit keeps the stored values. #}
+        {# Entry date and shift are never typed in (DECISION-029). A new entry follows the server's clock live
+           minus the MCC's shift delay; an edit keeps the stored values. #}
         {% set entry_shift = collection.shift|int if collection else (clock_shift if clock_shift is defined else 0) %}
 
         <div class="form-group">
-
-            <label for="cf-date">Entry Date *<span class="cf-auto-hint"><i class="fa-solid fa-lock"></i> {{ 'saved' if collection else 'live' }}</span></label>
-
+            <label for="cf-date">Entry Date *<span class="cf-auto-hint"><i class="fa-solid fa-lock" aria-hidden="true"></i> {{ 'saved' if collection else 'live' }}</span></label>
             <input type="datetime-local" step="1" name="collection_date" id="cf-date" class="form-control cf-locked" required readonly
-
                 value="{{ default_date }}"{% if not collection and clock_now is defined %} data-live-clock="{{ clock_now }}"{% endif %}>
-
         </div>
 
         <div class="form-group">
-
-            <label for="cf-shift">Shift *<span class="cf-auto-hint"><i class="fa-solid fa-lock"></i> {{ 'saved' if collection else 'auto' }}</span></label>
-
+            <label for="cf-shift">Shift *<span class="cf-auto-hint"><i class="fa-solid fa-lock" aria-hidden="true"></i> {{ 'saved' if collection else 'auto' }}</span></label>
             <select name="shift" id="cf-shift" class="form-control cf-locked" tabindex="-1" aria-readonly="true"
                 {% if not collection %}data-morning-end="{{ morning_end or '' }}"{% endif %}>
-
                 <option value="0" {{ 'selected' if entry_shift == 0 else '' }}>Morning</option>
-
                 <option value="1" {{ 'selected' if entry_shift == 1 else '' }}>Evening</option>
-
             </select>
-
         </div>
 
         {% if mcc and mcc.mcc_type|int != 2 %}
-
         <div class="form-group" id="group-milk-type">
-
-            <label>Milk Type *<span class="cf-auto-hint"><i class="fa-solid fa-wand-magic-sparkles"></i> auto</span></label>
-
+            <label for="cf-type">Milk Type *<span class="cf-auto-hint"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> auto</span></label>
             {# Set automatically: Mixed MCC -> Mixed; Cow/Buffalo -> from FAT (rate is recalculated from the chart) #}
             <select name="milk_type" id="cf-type" class="form-control cf-locked" tabindex="-1" aria-readonly="true">
-
-                <option value="0">Cow</option>
-
-                <option value="1">Buffalo</option>
-
-                <option value="2">Mixed</option>
-
+                <option value="0" {{ 'selected' if collection and collection.milk_type|int == 0 else '' }}>Cow</option>
+                <option value="1" {{ 'selected' if collection and collection.milk_type|int == 1 else '' }}>Buffalo</option>
+                <option value="2" {{ 'selected' if collection and collection.milk_type|int == 2 else '' }}>Mixed</option>
             </select>
-
         </div>
-
         {% endif %}
 
         <div class="form-group">
-
-            <label>Weight (Ltr/Kg) *</label>
-
+            <label for="cf-qty">Weight (Ltr/Kg) *</label>
             <div class="input-icon-wrapper">
-
-                <i class="fa-solid fa-weight-hanging"></i>
-
+                <i class="fa-solid fa-weight-hanging" aria-hidden="true"></i>
                 {# Digits only, max 6 (static/js/collection_form.js) #}
                 <input type="text" inputmode="decimal" maxlength="7" autocomplete="off" name="quantity" id="cf-qty" class="form-control" placeholder="0.00"
-
                     required {% if setting and setting.weight_collection_mode|int==1 %}readonly{% endif %}>
-
             </div>
-
         </div>
 
         {% if mcc and mcc.mcc_type|int != 2 %}
-
-        <div class="form-group" id="group-fat-snf" style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
-
-            <div>
-
-                <label>FAT % *</label>
-
-                <input type="text" inputmode="decimal" maxlength="5" autocomplete="off" name="fat_percent" id="cf-fat" class="form-control" placeholder="0.00" required
-
-                    {% if setting and setting.analyzer_collection_mode|int==1 %}readonly{% endif %}>
-
+        <div class="form-group" id="group-fat-snf">
+            <div class="qt-form-pair">
+                <div>
+                    <label for="cf-fat">FAT % *</label>
+                    <input type="text" inputmode="decimal" maxlength="5" autocomplete="off" name="fat_percent" id="cf-fat" class="form-control" placeholder="0.00" required
+                        {% if setting and setting.analyzer_collection_mode|int==1 %}readonly{% endif %}>
+                </div>
+                <div>
+                    <label for="cf-snf">SNF % *</label>
+                    <input type="text" inputmode="decimal" maxlength="5" autocomplete="off" name="snf_percent" id="cf-snf" class="form-control" placeholder="0.00" required
+                        {% if setting and setting.analyzer_collection_mode|int==1 %}readonly{% endif %}>
+                </div>
             </div>
-
-            <div>
-
-                <label>SNF % *</label>
-
-                <input type="text" inputmode="decimal" maxlength="5" autocomplete="off" name="snf_percent" id="cf-snf" class="form-control" placeholder="0.00" required
-
-                    {% if setting and setting.analyzer_collection_mode|int==1 %}readonly{% endif %}>
-
-            </div>
-
         </div>
 
         <div class="form-group" id="group-rate">
-
-            <label>Rate (₹/Unit) *</label>
-
+            <label for="cf-rate">Rate (₹/Unit) *</label>
             <div class="input-icon-wrapper">
-
-                <i class="fa-solid fa-indian-rupee-sign"></i>
-
+                <i class="fa-solid fa-indian-rupee-sign" aria-hidden="true"></i>
                 <input readonly type="number" step="0.01" name="rate_per_unit" id="cf-rate" class="form-control" value="0.00"
-
                     required hx-get="/ratecharts/get-rate" hx-trigger="rate:calculate"
-
                     hx-include="#cf-ratechart, #cf-fat, #cf-snf, #cf-type" hx-target="#group-rate" hx-swap="outerHTML">
-
             </div>
-
         </div>
 
         <!-- Amount = quantity x rate (calculated, not editable) -->
         <div class="form-group" id="group-amount">
-
-            <label>Amount (₹)</label>
-
+            <label for="cf-amount">Amount (₹)</label>
             <div class="input-icon-wrapper">
-
-                <i class="fa-solid fa-sack-dollar"></i>
-
+                <i class="fa-solid fa-sack-dollar" aria-hidden="true"></i>
                 <input readonly type="number" step="0.01" id="cf-amount" class="form-control" tabindex="-1" placeholder="0.00">
-
             </div>
-
         </div>
-
         {% endif %}
 
         {% if mcc and mcc.mcc_type|int != 0 %}
-
         <div class="form-group" id="group-samples">
-
-            <label>Samples</label>
-
+            <label for="cf-samples">Samples</label>
             <div class="input-icon-wrapper">
-
-                <i class="fa-solid fa-flask"></i>
-
-                <input value="{{ next_sample_number or ''}}" type="number" name="sample_number" id="cf-samples"
-
+                <i class="fa-solid fa-flask" aria-hidden="true"></i>
+                <input value="{{ next_sample_number or '' }}" type="number" name="sample_number" id="cf-samples"
                     class="form-control" placeholder="0" {% if mcc and mcc.mcc_type|int==2 %}readonly{% endif %}
-
                     hx-get="/mcc-collections/get-sample-result" hx-trigger="change, keyup changed delay:500ms"
-
                     hx-include="#form-collection [name='mcc_id'], #cf-shift, #cf-date" hx-swap="none">
-
             </div>
-
-            <div id="cf-sample-error"
-
-                style="color: #ef4444; font-size: 11px; margin-top: 4px; display: none; font-weight: 600;">
-
-                <i class="fa-solid fa-circle-exclamation"></i> This sample collection already exists
-
+            <div id="cf-sample-error" class="qt-field-error">
+                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> This sample collection already exists
             </div>
-
         </div>
 
         <div class="form-group" id="group-cans">
-
-            <label>Cans</label>
-
+            <label for="cf-cans">Cans</label>
             <div class="input-icon-wrapper">
-
-                <i class="fa-solid fa-bucket"></i>
-
-                <input type="text" inputmode="numeric" maxlength="4" autocomplete="off" name="can_count" id="cf-cans" class="form-control" placeholder="0" value="" {% if
-
-                    mcc and mcc.mcc_type|int !=2 %}readonly{% endif %}>
-
+                <i class="fa-solid fa-bucket" aria-hidden="true"></i>
+                <input type="text" inputmode="numeric" maxlength="4" autocomplete="off" name="can_count" id="cf-cans" class="form-control" placeholder="0" value="" {% if mcc and mcc.mcc_type|int != 2 %}readonly{% endif %}>
             </div>
-
         </div>
-
         {% endif %}
 
         {# Payment status is no longer chosen by hand; keep the record's current value (new entries: Unpaid) #}
         <input type="hidden" name="status" value="{{ collection.status|int if collection and collection.status is not none else 0 }}">
-
     </div>
 
     <input type="hidden" name="rank" value="1">
     <input type="hidden" name="mcc_type" id="cf-mcctype-hidden" value="{{ mcc.mcc_type|int if mcc else 0 }}">
     <input type="hidden" name="analyzer_collection_mode" id="cf-analyzer-collection-mode-hidden"
         value="{{ setting.analyzer_collection_mode|int if setting else 1 }}">
-
     <input type="hidden" name="weight_collection_mode" id="cf-weight-collection-mode-hidden"
         value="{{ setting.weight_collection_mode|int if setting else 1 }}">
-    
     <input type="hidden" name="total_amount" id="cf-total-hidden"
         value="{{ collection.total_amount if collection else '0.00' }}">
 
-    <div
-        style="padding:18px 24px; border-top:1px solid #e2e8f0; background:#f8fafc; display:flex; justify-content:flex-end; gap:12px; align-items:center;">
-        <a href="/mcc-collections" class="btn btn-ghost"
-            style="border: 1px solid #cbd5e1; background: white; color: #475569; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-size: 14px; font-weight: 500;">Cancel</a>
+    <div class="form-actions">
+        <a href="/mcc-collections" class="btn btn-ghost">Cancel</a>
         {# Disabled until a VLCC is selected and a weight entered (static/js/collection_form.js) #}
         <button type="button" class="btn btn-primary" id="ff-preview-save-collection" data-require-unit-weight disabled
-            style="background: #2563eb; color: white; border: none; padding: 8px 18px; border-radius: 6px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; cursor: not-allowed; opacity: 0.55;"
             onclick="openReceiptPreview()"
             title="Select the VLCC and enter the weight first">
-            <i class="fa-solid fa-eye"></i> Preview & Save
+            <i class="fa-solid fa-eye" aria-hidden="true"></i> Preview & Save
         </button>
     </div>
-    
 </form>
 
 {% if new_item %}
-
 <div hx-swap-oob="delete:#empty-list-msg"></div>
-
 <div hx-swap-oob="afterbegin:#recent-list">
-
-    <div data-qty="{{ new_item.qty }}" data-total="{{ new_item.total }}" style="padding: 12px 16px; border-bottom: 1px solid var(--border-soft); font-size: 13px; display: flex; justify-content: space-between; align-items: center;">
-
+    <div class="qt-session-row" data-qty="{{ new_item.qty }}" data-total="{{ new_item.total }}">
         <div>
-
-            <div style="font-weight: 600; color: var(--text-dark);">{{ new_item.vlcc_name }}</div>
-
-            <div style="font-size: 11px; color: var(--text-muted);">{{"%02d"|format(new_item.date.split()[0].split('/')[0]|int)}}/{{"%02d"|format(new_item.date.split()[0].split('/')[1]|int)}} {{new_item.date.split()[1]}} • {{ "%.2f"|format(new_item.qty) }} Ltr/Kg • FAT {{ "%.1f"|format(new_item.fat) }}%</div>
-
+            <div class="qt-session-name">{{ new_item.vlcc_name }}</div>
+            <div class="qt-session-meta">{{ "%02d"|format(new_item.date.split()[0].split('/')[0]|int) }}/{{ "%02d"|format(new_item.date.split()[0].split('/')[1]|int) }} {{ new_item.date.split()[1] }} • {{ "%.2f"|format(new_item.qty) }} Ltr/Kg • FAT {{ "%.1f"|format(new_item.fat) }}%</div>
         </div>
-
-        <div style="font-weight: 700; color: var(--primary);">₹{{ "%.2f"|format(new_item.total) }}</div>
-
+        <div class="qt-session-amt">₹{{ "%.2f"|format(new_item.total) }}</div>
     </div>
-
 </div>
-
 {% endif %}

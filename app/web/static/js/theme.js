@@ -230,3 +230,178 @@
         if (dialog && event.detail.successful) close(dialog);
     });
 })();
+
+/*
+ * Shared form & filter helpers:
+ *   1. [data-qt-password-toggle="fieldId"] toggles password visibility (+ legacy window.togglePasswordVisibility)
+ *   2. input[type="file"][data-qt-max-kb] enforces file size limit (+ legacy window.checkImageSize)
+ *   3. select[data-filter-auto] auto-submits filter forms and optionally resets a dependent select
+ */
+(() => {
+    const togglePassword = (fieldId, button) => {
+        const input = typeof fieldId === "string" ? document.getElementById(fieldId) : fieldId;
+        if (!input || !button) return;
+        const icon = button.querySelector("i");
+        const hidden = input.type === "password";
+        input.type = hidden ? "text" : "password";
+        if (icon) {
+            icon.classList.toggle("fa-eye", !hidden);
+            icon.classList.toggle("fa-eye-slash", hidden);
+        }
+        button.setAttribute("aria-label", hidden ? "Hide password" : "Show password");
+    };
+    window.togglePasswordVisibility = togglePassword;
+
+    const validateFileSize = (input, maxKb = 100) => {
+        if (!input?.files?.length) return true;
+        const limitKb = Number(input.dataset.qtMaxKb || maxKb || 100);
+        if (input.files[0].size > limitKb * 1024) {
+            const msg = `Maximum allowed image size is ${limitKb}KB.`;
+            if (typeof window.showErrorPopup === "function") {
+                window.showErrorPopup(msg, "Image Too Large", "warning");
+            } else if (window.Swal) {
+                Swal.fire({ icon: "warning", title: "Image Too Large", text: msg, confirmButtonColor: "#4f6ef7" });
+            } else {
+                alert(msg);
+            }
+            input.value = "";
+            return false;
+        }
+        return true;
+    };
+    window.checkImageSize = validateFileSize;
+
+    document.addEventListener("click", (event) => {
+        const toggleBtn = event.target.closest("[data-qt-password-toggle]");
+        if (!toggleBtn) return;
+        const fieldId = toggleBtn.dataset.qtPasswordToggle;
+        const input = fieldId ? document.getElementById(fieldId) : toggleBtn.closest(".password-wrapper")?.querySelector("input");
+        togglePassword(input, toggleBtn);
+    });
+
+    document.addEventListener("change", (event) => {
+        const target = event.target;
+        if (target instanceof HTMLInputElement && target.type === "file" && target.dataset.qtMaxKb) {
+            validateFileSize(target);
+            return;
+        }
+        if (target instanceof HTMLSelectElement && target.hasAttribute("data-filter-auto")) {
+            const reset = target.dataset.filterReset;
+            if (reset && target.form) {
+                const other = target.form.querySelector(`[name="${reset}"]`);
+                if (other) other.value = "";
+            }
+            target.form?.submit();
+        }
+    });
+})();
+
+/*
+ * Non-editable / locked <select> guard:
+ * HTML ignores `readonly` on <select>, and clicking a <label for="..."> still
+ * focuses a `pointer-events: none` select so keyboard arrows can change it.
+ * Lock every select carrying aria-disabled="true", aria-readonly="true",
+ * readonly, or .cf-locked inside .qt-page (preserving form submission and
+ * programmatic updates such as auto Milk Type).
+ */
+(() => {
+    const LOCKED_SELECTOR = '.qt-page select[aria-disabled="true"], .qt-page select[aria-readonly="true"], .qt-page select[readonly], .qt-page select.cf-locked';
+
+    const isLockedSelect = (el) => el instanceof HTMLSelectElement && el.matches(LOCKED_SELECTOR);
+
+    const rememberAll = (root = document) => {
+        root.querySelectorAll(LOCKED_SELECTOR).forEach((select) => {
+            if (!select.hasAttribute("tabindex")) select.setAttribute("tabindex", "-1");
+            select.dataset.qtLockedIdx = String(select.selectedIndex);
+        });
+    };
+
+    document.addEventListener("DOMContentLoaded", () => rememberAll(document));
+    document.addEventListener("htmx:afterSwap", (event) => rememberAll(event.target));
+
+    const blockPointer = (event) => {
+        if (!isLockedSelect(event.target)) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    };
+    document.addEventListener("pointerdown", blockPointer, true);
+    document.addEventListener("mousedown", blockPointer, true);
+
+    document.addEventListener("focusin", (event) => {
+        if (!isLockedSelect(event.target)) return;
+        event.target.dataset.qtLockedIdx = String(event.target.selectedIndex);
+        event.target.blur();
+    }, true);
+
+    document.addEventListener("keydown", (event) => {
+        if (!isLockedSelect(event.target)) return;
+        if (event.key !== "Tab") {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+    }, true);
+
+    document.addEventListener("change", (event) => {
+        const target = event.target;
+        if (!isLockedSelect(target)) return;
+        if (event.isTrusted && target.dataset.qtLockedIdx !== undefined) {
+            target.selectedIndex = Number(target.dataset.qtLockedIdx);
+            event.stopImmediatePropagation();
+        } else {
+            target.dataset.qtLockedIdx = String(target.selectedIndex);
+        }
+    }, true);
+})();
+
+/*
+ * Light / Dark theme switcher:
+ *   Persists "qt-theme" ("light" | "dark") in localStorage, updates
+ *   html[data-theme], syncs #theme-toggle-btn in the top bar, and emits
+ *   "qt:themechange" so charts/canvas components can redraw immediately.
+ */
+(() => {
+    const STORAGE_KEY = "qt-theme";
+
+    const get = () => {
+        const current = document.documentElement.getAttribute("data-theme");
+        if (current === "dark" || current === "light") return current;
+        try {
+            return localStorage.getItem(STORAGE_KEY) === "dark" ? "dark" : "light";
+        } catch (_) {
+            return "light";
+        }
+    };
+
+    const syncButton = (mode) => {
+        const btn = document.getElementById("theme-toggle-btn");
+        const label = document.getElementById("theme-toggle-label");
+        const isDark = mode === "dark";
+        const nextLabel = isDark ? "Light" : "Dark";
+        const nextTitle = isDark ? "Switch to light theme" : "Switch to dark theme";
+        if (btn) {
+            btn.setAttribute("aria-pressed", String(isDark));
+            btn.setAttribute("aria-label", nextTitle);
+            btn.setAttribute("title", nextTitle);
+        }
+        if (label) label.textContent = nextLabel;
+        const meta = document.getElementById("qt-theme-color");
+        if (meta) meta.setAttribute("content", isDark ? "#161619" : "#4f6ef7");
+    };
+
+    const set = (mode, persist = true) => {
+        const next = mode === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", next);
+        if (persist) {
+            try { localStorage.setItem(STORAGE_KEY, next); } catch (_) { /* private mode */ }
+        }
+        syncButton(next);
+        window.dispatchEvent(new CustomEvent("qt:themechange", { detail: { theme: next } }));
+        return next;
+    };
+
+    const toggle = () => set(get() === "dark" ? "light" : "dark", true);
+
+    window.qtTheme = { get, set, toggle };
+
+    document.addEventListener("DOMContentLoaded", () => syncButton(get()));
+})();

@@ -1,305 +1,136 @@
-{% extends "layouts/dashboard.html" %}
+{% extends "layouts/page.html" %}
+{% import "macros/ui.html" as ui %}
 
 {% block title %}{% if is_edit %}Edit Administrator Account{% else %}Create Administrator Account{% endif %} - VITCO{% endblock %}
 
-{% block content %}
-<div class="animate-fadeIn subadmin-container" style="width: 100%; box-sizing: border-box; padding: 20px;">
-    <!-- Page Header -->
-    <div class="page-header responsive-header" style="margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; background: white; padding: 20px 24px; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-        <div style="display: flex; align-items: center; gap: 12px;">
-            <div>
-                <h2 class="page-title" style="display: flex; align-items: center; gap: 8px; margin: 0; font-size: 20px; font-weight: 700; color: #1e293b;">
-                    <i class="fa-solid fa-user-gear" style="color: #2563eb;"></i> {% if is_edit %}Edit Admin Account{% else %}Create Admin Account{% endif %}
-                </h2>
-                <p class="page-subtitle" style="margin: 4px 0 0 0; color: #64748b; font-size: 14px;">{% if is_edit %}Update details for an existing admin or sub-admin user{% else %}Register a new admin or sub-admin user with complete details{% endif %}</p>
-            </div>
-        </div>
-        <a href="/sub-admins" class="btn btn-ghost" style="border: 1px solid #cbd5e1; background: white; color: #475569; padding: 8px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 8px;">
-            <i class="fa-solid fa-arrow-left"></i>
-            Back to Managed Admins
-        </a>
-    </div>
+{% block page_header %}
+    {% call ui.page_header(
+        'Editing account' if is_edit else 'Administrator account',
+        user.name if is_edit else 'New admin account',
+        back_url='/sub-admins',
+        back_label='Back to Managed Admins'
+    ) %}{% endcall %}
+{% endblock %}
 
-    <!-- Form Navigation Tabs -->
-    <div style="display: flex; gap: 10px; border-bottom: 2px solid #e2e8f0; margin-bottom: 24px; flex-wrap: wrap; overflow-x: auto;">
-        <button type="button" onclick="switchTab('personal-tab', 'personal-pane')" id="personal-tab" class="tab-btn active-tab" style="padding: 12px 20px; font-weight: 700; font-size: 14px; color: #2563eb; background: none; border: none; border-bottom: 3px solid #2563eb; cursor: pointer; transition: all 0.2s;">
-            <i class="fa-solid fa-user" style="margin-right: 6px;"></i> Personal Details
-        </button>
-        <button type="button" onclick="switchTab('address-tab', 'address-pane')" id="address-tab" class="tab-btn" style="padding: 12px 20px; font-weight: 600; font-size: 14px; color: #64748b; background: none; border: none; border-bottom: 3px solid transparent; cursor: pointer; transition: all 0.2s;">
-            <i class="fa-solid fa-location-dot" style="margin-right: 6px;"></i> Address Details
-        </button>
-        <button type="button" onclick="switchTab('bank-tab', 'bank-pane')" id="bank-tab" class="tab-btn" style="padding: 12px 20px; font-weight: 600; font-size: 14px; color: #64748b; background: none; border: none; border-bottom: 3px solid transparent; cursor: pointer; transition: all 0.2s;">
-            <i class="fa-solid fa-wallet" style="margin-right: 6px;"></i> Bank Details
-        </button>
-    </div>
+{% block page_body %}
+    {% set form_action = '/sub-admins/edit/' ~ user.id if is_edit else '/sub-admins/create' %}
+    {% set role_opts = [] %}
+    {% if user and (request.state.user.id == user.id) %}
+        {% set _ = role_opts.append((user.role.value, user.role.name)) %}
+    {% else %}
+        {% for r in allowed_roles %}{% set _ = role_opts.append((r.value, r.label)) %}{% endfor %}
+    {% endif %}
 
-    <!-- Form Card -->
-    <div class="card form-card-body" style="background: white; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.05); padding: 28px; width: 100%; box-sizing: border-box;">
-        {# Submitted via HTMX so server errors (duplicate email / mobile, validation) show as a popup #}
-        <form method="POST" action="{% if is_edit %}/sub-admins/edit/{{ user.id }}{% else %}/sub-admins/create{% endif %}" enctype="multipart/form-data"
-            hx-post="{% if is_edit %}/sub-admins/edit/{{ user.id }}{% else %}/sub-admins/create{% endif %}" hx-encoding="multipart/form-data" hx-swap="none"
-            style="display: flex; flex-direction: column; gap: 24px; width: 100%;">
-            
-            <!-- 1. PERSONAL DETAILS PANEL -->
-            <div id="personal-pane" class="tab-pane active-pane" style="display: flex; flex-direction: column; gap: 20px; width: 100%;">
-                <div class="form-grid-3">
-                    <!-- Name -->
-                    <div class="form-group" style="display:flex; flex-direction:column; gap:8px;">
-                        <label class="form-label" style="font-size: 13px; font-weight: 700; color: #475569;">Full Name <span style="color: #ef4444;">*</span></label>
-                        <div class="input-icon-wrapper" style="position: relative;">
-                            <i class="fa-solid fa-user" style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: #94a3b8;"></i>
-                            <input name="name" type="text" class="form-control" style="padding-left: 45px; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; height: 42px; font-size: 14px;" placeholder="Enter full name" value="{{ user.name if user else '' }}" required autocomplete="off">
-                        </div>
-                    </div>
+    {% call ui.form_layout() %}
+        <form method="POST" action="{{ form_action }}" enctype="multipart/form-data"
+              hx-post="{{ form_action }}" hx-encoding="multipart/form-data" hx-swap="none">
 
-                    <!-- Role Selector -->
-                    <div class="form-group" style="display:flex; flex-direction:column; gap:8px;">
-                        <label class="form-label" style="font-size: 13px; font-weight: 700; color: #475569;">Role <span style="color: #ef4444;">*</span></label>
-                        {% if user and (request.state.user.id == user.id) %}
-                        <select name="role" class="form-control" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; height: 42px; font-size: 14px; padding: 0 12px; background: white;" required>
-                            <option value="{{ user.role.value }}" selected>{{ user.role.name }}</option>
-                        </select>
-                        {% else %}
-                        <select name="role" class="form-control" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; height: 42px; font-size: 14px; padding: 0 12px; background: white;" required>
-                            {% for r in allowed_roles %}
-                            <option value="{{ r.value }}" {% if user and r.value == user.role.value %}selected{% endif %}>{{ r.label }}</option>
-                            {% endfor %}
-                        </select>
-                        {% endif %}
-                    </div>
+            {% call ui.form_section('Personal details', 'fa-id-card', 'Account credentials, role and photo', badge='Editing' if is_edit else 'New account') %}
+                {% call ui.form_grid() %}
+                    {% call ui.form_field('Full name', required=true) %}
+                        {{ ui.input('name', user.name if user else '', icon='fa-user', placeholder='Enter full name', required=true, extra='autocomplete="off"') }}
+                    {% endcall %}
 
-                    <!-- Profile Image -->
-                    <div class="form-group" style="display:flex; flex-direction:column; gap:8px;">
-                        <label class="form-label" style="font-size: 13px; font-weight: 700; color: #475569;">Profile Image</label>
-                        <div class="input-icon-wrapper" style="position: relative;">
-                            <i class="fa-solid fa-image" style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: #94a3b8;"></i>
-                            <input name="profile_image" type="file" accept="image/*" class="form-control" style="padding-left: 45px; padding-top: 8px; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; height: 42px; font-size: 14px; background: white;">
-                        </div>
-                    </div>
-                </div>
+                    {% call ui.form_field('Role', required=true) %}
+                        {{ ui.select('role', role_opts, user.role.value if user else none, icon='fa-user-gear', required=true) }}
+                    {% endcall %}
 
-                <div class="form-grid-2">
-                    <!-- Email -->
-                    <div class="form-group" style="display:flex; flex-direction:column; gap:8px;">
-                        <label class="form-label" style="font-size: 13px; font-weight: 700; color: #475569;">Email Address <span style="color: #ef4444;">*</span></label>
-                        <div class="input-icon-wrapper" style="position: relative;">
-                            <i class="fa-solid fa-envelope" style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: #94a3b8;"></i>
-                            <input name="email" type="email" {% if not is_edit %}hx-get="/sub-admins/validate-email" hx-trigger="keyup changed delay:400ms" hx-target="#email-error"{% endif %} class="form-control" style="padding-left: 45px; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; height: 42px; font-size: 14px;" placeholder="Enter email address" value="{{ user.email if user else '' }}" required autocomplete="off">
-                        </div>
-                        <div id="email-error" style="font-size: 12px; margin-top: 2px;"></div>
-                    </div>
+                    {% call ui.form_field('Profile image') %}
+                        {{ ui.file_input('profile_image', accept='image/*', current_url=user.profile_image if user and user.profile_image else none) }}
+                    {% endcall %}
 
-                    <!-- Mobile -->
-                    <div class="form-group" style="display:flex; flex-direction:column; gap:8px;">
-                        <label class="form-label" style="font-size: 13px; font-weight: 700; color: #475569;">Mobile Number <span style="color: #dc2626;">*</span></label>
-                        <div class="input-icon-wrapper" style="position: relative;">
-                            <i class="fa-solid fa-phone" style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: #94a3b8;"></i>
-                            <input name="mobile" type="tel" required inputmode="numeric" maxlength="10" pattern="[0-9]{10}" title="Mobile number must be exactly 10 digits" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10)" class="form-control" style="padding-left: 45px; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; height: 42px; font-size: 14px;" placeholder="Enter mobile number" value="{{ user.mobile if user and user.mobile else '' }}" autocomplete="off">
-                        </div>
-                    </div>
-                </div>
+                    {% call ui.form_field('Email address', required=true) %}
+                        {% set email_hx = 'autocomplete="off" hx-get="/sub-admins/validate-email" hx-trigger="keyup changed delay:400ms" hx-target="#email-error"' if not is_edit else 'autocomplete="off"' %}
+                        {{ ui.input('email', user.email if user else '', icon='fa-envelope', type='email', placeholder='Enter email address', required=true, extra=email_hx) }}
+                        {% if not is_edit %}{{ ui.field_status('email-error') }}{% endif %}
+                    {% endcall %}
 
-                <!-- Password -->
-                <div class="form-group" style="display:flex; flex-direction:column; gap:8px;">
-                    <label class="form-label" style="font-size: 13px; font-weight: 700; color: #475569;">Password {% if not is_edit %}<span style="color: #ef4444;">*</span>{% endif %}</label>
-                    <div class="password-wrapper" style="position: relative;">
-                        <i class="fa-solid fa-lock" style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: #94a3b8;"></i>
-                        <input id="admin-password" name="password" type="password" class="form-control" style="padding-left: 45px; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; height: 42px; font-size: 14px;" placeholder="{% if is_edit %}Leave blank to keep current password{% else %}Create secure password{% endif %}" {% if not is_edit %}required{% endif %}>
-                        <button type="button" class="password-toggle" onclick="togglePasswordVisibility('admin-password', this)" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #94a3b8;">
-                            <i class="fa-solid fa-eye"></i>
-                        </button>
-                    </div>
-                </div>
+                    {% call ui.form_field('Mobile number', required=true) %}
+                        {{ ui.input('mobile', user.mobile if user and user.mobile else '', icon='fa-phone', type='tel', placeholder='Enter mobile number', required=true,
+                                    extra='inputmode="numeric" maxlength="10" pattern="[0-9]{10}" title="Mobile number must be exactly 10 digits" oninput="this.value = this.value.replace(/[^0-9]/g, \'\').slice(0, 10)" autocomplete="off"') }}
+                    {% endcall %}
 
-                {# Self Brand: a Super Admin setting on Admin accounts. Everyone under the Admin
-                   sees this logo in the web sidebar / tab icon instead of the Vitco logo. #}
-                {% if request.state.user.role_type == 1 %}
-                {% set brand_on = user and user.self_brand %}
-                <div id="self-brand-section" class="self-brand-card">
-                    <div class="self-brand-head">
+                    {% call ui.form_field('Password', required=not is_edit) %}
+                        {{ ui.password('password', id='admin-password',
+                                       placeholder='Leave blank to keep current password' if is_edit else 'Create secure password',
+                                       required=not is_edit) }}
+                    {% endcall %}
+                {% endcall %}
+            {% endcall %}
+
+            {% if request.state.user.role_type == 1 %}
+            {% set brand_on = user and user.self_brand %}
+            {% call ui.form_section('Self brand', 'fa-palette', 'Show this Admin\'s own logo in the sidebar and browser tab for its team', id='self-brand-section', badge='Brand logo', cls='qt-brand-card') %}
+                <div class="qt-brand-panel">
+                    <div class="qt-brand-head">
                         <div>
-                            <div class="self-brand-title"><i class="fa-solid fa-palette"></i> Self Brand</div>
-                            <div class="self-brand-help">Show this Admin's own logo on the web to the Admin, its Sub Admins, MCCs and VLCCs. Without a logo the Vitco logo is shown.</div>
+                            <strong class="qt-value">Enable self brand</strong>
+                            <p class="field-help">Without a custom logo, the default Vitco logo is shown.</p>
                         </div>
-                        <label class="brand-switch" title="Enable Self Brand">
-                            <input id="self-brand-toggle" name="self_brand" type="checkbox" value="1" {% if brand_on %}checked{% endif %}>
-                            <span class="brand-switch-track"><span class="brand-switch-thumb"></span></span>
-                        </label>
+                        {{ ui.switch('self_brand', brand_on, none, value='1', id='self-brand-toggle') }}
                     </div>
 
-                    <div id="brand-logo-field" class="self-brand-body" {% if not brand_on %}hidden{% endif %}>
-                        <div class="brand-logo-preview">
+                    <div id="brand-logo-field" class="qt-brand-body" {% if not brand_on %}hidden{% endif %}>
+                        <div class="qt-brand-preview">
                             <img id="brand-logo-preview" src="{{ user.brand_logo if user and user.brand_logo else url_for('static', path='images/logo.png') }}" alt="Brand logo preview">
                         </div>
-                        <div style="display:flex; flex-direction:column; gap:6px; flex:1; min-width:220px;">
-                            <label class="form-label" for="brand-logo-input" style="font-size: 13px; font-weight: 700; color: #475569;">Brand Logo</label>
-                            <input id="brand-logo-input" name="brand_logo" type="file" accept="image/png,image/jpeg,image/webp" class="form-control" style="padding-top: 8px; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; height: 42px; font-size: 14px; background: white;">
-                            <span class="self-brand-help">PNG, JPG or WebP, up to 2 MB. A square or wide logo with a transparent background looks best.{% if user and user.brand_logo %} Leave empty to keep the current logo.{% endif %}</span>
-                            <span class="self-brand-help" style="color:#b45309;">Turning Self Brand off deletes the uploaded logo.</span>
+                        <div class="qt-brand-fields form-field">
+                            <label for="brand-logo-input">Brand logo</label>
+                            {{ ui.file_input('brand_logo', accept='image/png,image/jpeg,image/webp', id='brand-logo-input') }}
+                            <small class="field-help">PNG, JPG or WebP, up to 2 MB.{% if user and user.brand_logo %} Leave empty to keep the current logo.{% endif %}</small>
+                            <span class="qt-warn-text">Turning Self Brand off deletes the uploaded logo.</span>
                         </div>
                     </div>
                 </div>
-                {% endif %}
-            </div>
+            {% endcall %}
+            {% endif %}
 
-            <!-- 2. ADDRESS DETAILS PANEL -->
-            <div id="address-pane" class="tab-pane" style="display: none; flex-direction: column; gap: 20px; width: 100%;">
-                <!-- Line -->
-                <div class="form-group" style="display:flex; flex-direction:column; gap:8px;">
-                    <label class="form-label" style="font-size: 13px; font-weight: 700; color: #475569;">Address Line</label>
-                    <div class="input-icon-wrapper" style="position: relative;">
-                        <i class="fa-solid fa-map-location-dot" style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: #94a3b8;"></i>
-                        <input name="address_line" type="text" class="form-control" style="padding-left: 45px; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; height: 42px; font-size: 14px;" placeholder="Enter address line" value="{{ address.line if address else '' }}" autocomplete="off">
-                    </div>
-                </div>
+            {% call ui.form_section('Address details', 'fa-location-dot', 'Where the administrator is located') %}
+                {% call ui.form_grid() %}
+                    {% call ui.form_field('Address line', wide=true) %}
+                        {{ ui.input('address_line', address.line if address else '', icon='fa-map-location-dot', placeholder='Enter address line', extra='autocomplete="off"') }}
+                    {% endcall %}
+                    {% call ui.form_field('City') %}
+                        {{ ui.input('city', address.city if address else '', icon='fa-city', placeholder='Enter city', extra='autocomplete="off"') }}
+                    {% endcall %}
+                    {% call ui.form_field('State') %}
+                        {{ ui.input('state', address.state if address else '', icon='fa-map', placeholder='Enter state', extra='autocomplete="off"') }}
+                    {% endcall %}
+                    {% call ui.form_field('Pincode') %}
+                        {{ ui.input('pincode', address.pincode if address else '', icon='fa-map-pin', placeholder='Enter 6-digit pincode', extra='autocomplete="off"') }}
+                    {% endcall %}
+                {% endcall %}
+            {% endcall %}
 
-                <div class="form-grid-2">
-                    <!-- City -->
-                    <div class="form-group" style="display:flex; flex-direction:column; gap:8px;">
-                        <label class="form-label" style="font-size: 13px; font-weight: 700; color: #475569;">City</label>
-                        <input name="city" type="text" class="form-control" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; height: 42px; font-size: 14px; padding: 0 12px;" placeholder="Enter city" value="{{ address.city if address else '' }}" autocomplete="off">
-                    </div>
-                    <!-- State -->
-                    <div class="form-group" style="display:flex; flex-direction:column; gap:8px;">
-                        <label class="form-label" style="font-size: 13px; font-weight: 700; color: #475569;">State</label>
-                        <input name="state" type="text" class="form-control" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; height: 42px; font-size: 14px; padding: 0 12px;" placeholder="Enter state" value="{{ address.state if address else '' }}" autocomplete="off">
-                    </div>
-                </div>
+            {% call ui.form_section('Bank details', 'fa-building-columns', 'Bank account and UPI details') %}
+                {% call ui.form_grid() %}
+                    {% call ui.form_field('Bank name') %}
+                        {{ ui.input('bank_name', bank.bank_name if bank else '', icon='fa-building-columns', placeholder='e.g. State Bank of India', extra='autocomplete="off"') }}
+                    {% endcall %}
+                    {% call ui.form_field('Account holder name') %}
+                        {{ ui.input('account_holder', bank.account_holder if bank else '', icon='fa-user', placeholder="Holder's name", extra='autocomplete="off"') }}
+                    {% endcall %}
+                    {% call ui.form_field('Account number') %}
+                        {{ ui.input('account_number', bank.account_number if bank else '', icon='fa-hashtag', placeholder='Bank account number', extra='autocomplete="off"') }}
+                    {% endcall %}
+                    {% call ui.form_field('IFSC code') %}
+                        {{ ui.input('ifsc_code', bank.ifsc_code if bank else '', icon='fa-barcode', placeholder='e.g. SBIN0001234', extra='autocomplete="off"') }}
+                    {% endcall %}
+                    {% call ui.form_field('UPI ID', wide=true) %}
+                        {{ ui.input('upi_id', bank.upi_id if bank and bank.upi_id else '', icon='fa-mobile-screen', placeholder='e.g. username@upi', extra='autocomplete="off"') }}
+                    {% endcall %}
+                {% endcall %}
+            {% endcall %}
 
-                <!-- Pincode -->
-                <div class="form-group" style="display:flex; flex-direction:column; gap:8px;">
-                    <label class="form-label" style="font-size: 13px; font-weight: 700; color: #475569;">Pincode</label>
-                    <input name="pincode" type="text" class="form-control" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; height: 42px; font-size: 14px; padding: 0 12px;" placeholder="Enter 6-digit pincode" value="{{ address.pincode if address else '' }}" autocomplete="off">
-                </div>
-            </div>
-
-            <!-- 3. BANK DETAILS PANEL -->
-            <div id="bank-pane" class="tab-pane" style="display: none; flex-direction: column; gap: 20px; width: 100%;">
-                <div class="form-grid-2">
-                    <!-- Bank Name -->
-                    <div class="form-group" style="display:flex; flex-direction:column; gap:8px;">
-                        <label class="form-label" style="font-size: 13px; font-weight: 700; color: #475569;">Bank Name</label>
-                        <input name="bank_name" type="text" class="form-control" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; height: 42px; font-size: 14px; padding: 0 12px;" placeholder="e.g. State Bank of India" value="{{ bank.bank_name if bank else '' }}" autocomplete="off">
-                    </div>
-
-                    <!-- Account Holder -->
-                    <div class="form-group" style="display:flex; flex-direction:column; gap:8px;">
-                        <label class="form-label" style="font-size: 13px; font-weight: 700; color: #475569;">Account Holder Name</label>
-                        <input name="account_holder" type="text" class="form-control" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; height: 42px; font-size: 14px; padding: 0 12px;" placeholder="Holder's name" value="{{ bank.account_holder if bank else '' }}" autocomplete="off">
-                    </div>
-                </div>
-
-                <div class="form-grid-2">
-                    <!-- Account Number -->
-                    <div class="form-group" style="display:flex; flex-direction:column; gap:8px;">
-                        <label class="form-label" style="font-size: 13px; font-weight: 700; color: #475569;">Account Number</label>
-                        <input name="account_number" type="text" class="form-control" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; height: 42px; font-size: 14px; padding: 0 12px;" placeholder="Bank account number" value="{{ bank.account_number if bank else '' }}" autocomplete="off">
-                    </div>
-
-                    <!-- IFSC Code -->
-                    <div class="form-group" style="display:flex; flex-direction:column; gap:8px;">
-                        <label class="form-label" style="font-size: 13px; font-weight: 700; color: #475569;">IFSC Code</label>
-                        <input name="ifsc_code" type="text" class="form-control" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; height: 42px; font-size: 14px; padding: 0 12px;" placeholder="e.g. SBIN0001234" value="{{ bank.ifsc_code if bank else '' }}" autocomplete="off">
-                    </div>
-                </div>
-
-                <!-- UPI ID -->
-                <div class="form-group" style="display:flex; flex-direction:column; gap:8px;">
-                    <label class="form-label" style="font-size: 13px; font-weight: 700; color: #475569;">UPI ID</label>
-                    <input name="upi_id" type="text" class="form-control" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; height: 42px; font-size: 14px; padding: 0 12px;" placeholder="e.g. username@upi" value="{{ bank.upi_id if bank and bank.upi_id else '' }}" autocomplete="off">
-                </div>
-            </div>
-
-            <!-- Submit Buttons -->
-            <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 10px; border-top: 1px solid #f1f5f9; padding-top: 20px; flex-wrap: wrap;">
-                <a href="/sub-admins" class="btn btn-ghost" style="background: white; border: 1px solid #cbd5e1; color: #475569; padding: 10px 20px; border-radius: 8px; font-weight: 600; text-decoration: none; font-size: 13px; text-align: center;">Cancel</a>
-                <button type="submit" id="submit-btn" class="btn btn-primary" style="background: #2563eb; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">{% if is_edit %}Save Changes{% else %}Create Account{% endif %}</button>
-            </div>
+            {{ ui.form_actions('/sub-admins', 'Save changes' if is_edit else 'Create account', submit_id='submit-btn') }}
         </form>
-    </div>
-</div>
+    {% endcall %}
+{% endblock %}
 
-<style>
-    .self-brand-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px 18px; background: #f8fafc; display: flex; flex-direction: column; gap: 14px; }
-    .self-brand-card[hidden], .self-brand-body[hidden] { display: none !important; }
-    .self-brand-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-    .self-brand-title { font-size: 14px; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 8px; }
-    .self-brand-title i { color: #2563eb; }
-    .self-brand-help { font-size: 12px; color: #64748b; margin-top: 2px; }
-    .self-brand-body { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-    .brand-logo-preview { width: 120px; height: 64px; border: 1px dashed #cbd5e1; border-radius: 8px; background: white; display: flex; align-items: center; justify-content: center; padding: 6px; }
-    .brand-logo-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
-    .brand-switch { position: relative; flex-shrink: 0; cursor: pointer; }
-    .brand-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
-    .brand-switch-track { display: block; width: 44px; height: 24px; border-radius: 999px; background: #cbd5e1; transition: background .2s; position: relative; }
-    .brand-switch-thumb { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: white; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .2s; }
-    .brand-switch input:checked + .brand-switch-track { background: #2563eb; }
-    .brand-switch input:checked + .brand-switch-track .brand-switch-thumb { transform: translateX(20px); }
-    .brand-switch input:focus-visible + .brand-switch-track { outline: 2px solid #93c5fd; outline-offset: 2px; }
-    .form-grid-3 {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 20px;
-    }
-    .form-grid-2 {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 20px;
-    }
-    @media (max-width: 992px) {
-        .form-grid-3 {
-            grid-template-columns: repeat(2, 1fr);
-        }
-    }
-    @media (max-width: 768px) {
-        .subadmin-container {
-            padding: 12px !important;
-        }
-        .responsive-header {
-            flex-direction: column !important;
-            align-items: flex-start !important;
-            gap: 12px !important;
-            padding: 16px !important;
-        }
-        .responsive-header a {
-            width: 100% !important;
-            justify-content: center !important;
-        }
-        .form-card-body {
-            padding: 18px !important;
-        }
-        .form-grid-3, .form-grid-2 {
-            grid-template-columns: 1fr !important;
-        }
-    }
-</style>
-
+{% block scripts %}
 <script>
-    function switchTab(activeTabId, activePaneId) {
-        // Remove active class from all tabs
-        document.querySelectorAll('.tab-btn').forEach(btn => {
-            btn.style.color = '#64748b';
-            btn.style.fontWeight = '600';
-            btn.style.borderBottomColor = 'transparent';
-        });
-        
-        // Hide all panes
-        document.querySelectorAll('.tab-pane').forEach(pane => {
-            pane.style.display = 'none';
-        });
-
-        // Set active style for selected tab
-        const activeTab = document.getElementById(activeTabId);
-        activeTab.style.color = '#2563eb';
-        activeTab.style.fontWeight = '700';
-        activeTab.style.borderBottomColor = '#2563eb';
-
-        // Show active pane
-        document.getElementById(activePaneId).style.display = 'flex';
-    }
-
-    document.addEventListener("DOMContentLoaded", function() {
-        const submitBtn = document.getElementById('submit-btn');
+    document.addEventListener("DOMContentLoaded", function () {
+        const submitBtn = document.getElementById("submit-btn");
         const requiredInputs = [
             document.querySelector('input[name="name"]'),
             document.querySelector('input[name="email"]'),
@@ -310,63 +141,36 @@
         ].filter(Boolean);
 
         function validatePersonalDetails() {
-            const allFilled = requiredInputs.every(input => input && input.value.trim() !== "");
-            if (allFilled) {
-                submitBtn.disabled = false;
-                submitBtn.style.opacity = '1';
-                submitBtn.style.cursor = 'pointer';
-                submitBtn.style.background = '#2563eb';
-            } else {
-                submitBtn.disabled = true;
-                submitBtn.style.opacity = '0.6';
-                submitBtn.style.cursor = 'not-allowed';
-                submitBtn.style.background = '#94a3b8';
-            }
+            if (!submitBtn) return;
+            submitBtn.disabled = !requiredInputs.every((input) => input && input.value.trim() !== "");
         }
 
-        requiredInputs.forEach(input => {
-            if (input) {
-                input.addEventListener('input', validatePersonalDetails);
-                input.addEventListener('change', validatePersonalDetails);
-            }
+        requiredInputs.forEach((input) => {
+            input.addEventListener("input", validatePersonalDetails);
+            input.addEventListener("change", validatePersonalDetails);
         });
-
-        // Initialize state
         validatePersonalDetails();
 
         // Self Brand (Super Admin only): shown for the Admin role, logo picker while the switch is on
-        const brandSection = document.getElementById('self-brand-section');
+        const brandSection = document.getElementById("self-brand-section");
         if (brandSection) {
             const roleSelect = document.querySelector('select[name="role"]');
-            const brandToggle = document.getElementById('self-brand-toggle');
-            const logoField = document.getElementById('brand-logo-field');
-            const logoInput = document.getElementById('brand-logo-input');
-            const logoPreview = document.getElementById('brand-logo-preview');
+            const brandToggle = document.getElementById("self-brand-toggle");
+            const logoField = document.getElementById("brand-logo-field");
+            const logoInput = document.getElementById("brand-logo-input");
+            const logoPreview = document.getElementById("brand-logo-preview");
             const syncBrand = () => {
-                brandSection.hidden = !roleSelect || roleSelect.value !== '2';
+                brandSection.hidden = !roleSelect || roleSelect.value !== "2";
                 logoField.hidden = !brandToggle.checked;
             };
-            roleSelect && roleSelect.addEventListener('change', syncBrand);
-            brandToggle.addEventListener('change', syncBrand);
-            logoInput.addEventListener('change', () => {
+            roleSelect && roleSelect.addEventListener("change", syncBrand);
+            brandToggle.addEventListener("change", syncBrand);
+            logoInput.addEventListener("change", () => {
                 const file = logoInput.files && logoInput.files[0];
                 if (file) logoPreview.src = URL.createObjectURL(file);
             });
             syncBrand();
         }
     });
-
-    window.togglePasswordVisibility = function (fieldId, button) {
-        const input = document.getElementById(fieldId);
-        const icon = button.querySelector('i');
-        if (input.type === 'password') {
-            input.type = 'text';
-            icon.classList.replace('fa-eye', 'fa-eye-slash');
-        } else {
-            input.type = 'password';
-            icon.classList.replace('fa-eye-slash', 'fa-eye');
-        }
-    };
 </script>
 {% endblock %}
-

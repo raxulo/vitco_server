@@ -1,33 +1,62 @@
 {% extends "layouts/support.html" %}
+{% import "macros/ui.html" as ui %}
 {% from "support/components/ui.html" import page_header, active_chip, avatar, empty_state, pager %}
 
 {% block content %}
 {% call page_header("Support teams", "Each team has one manager who builds and runs the team.") %}
-    <a class="sp-btn is-primary" href="/support/teams/new"><i class="fa-solid fa-plus"></i>New team</a>
+    {{ ui.button('New team', 'fa-plus', href='/support/teams/new') }}
 {% endcall %}
 {% set subject = 'Team' %}{% include "support/partials/notice.html" %}
 
-<div class="sp-card">
-    <form class="sp-filters" method="get" action="/support/teams" role="search">
-        <div class="sp-search"><i class="fa-solid fa-magnifying-glass"></i>
-            <input class="sp-input" type="search" name="q" value="{{ q }}" placeholder="Search by team, code or manager" aria-label="Search teams">
-        </div>
-        <button class="sp-btn" type="submit">Search</button>
-        {% if q %}<a class="sp-btn is-ghost" href="/support/teams">Clear</a>{% endif %}
-    </form>
+<form class="qt-filter" method="get" action="/support/teams" role="search">
+    <div class="qt-search">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input class="qt-input" type="search" name="q" value="{{ q }}" placeholder="Search by team, code or manager" aria-label="Search teams">
+    </div>
+    <div class="qt-filter-actions">
+        <button class="qt-btn qt-btn--primary" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Search</button>
+        {% if q %}<a class="qt-btn qt-btn--ghost" href="/support/teams"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Clear</a>{% endif %}
+    </div>
+</form>
 
+{% call ui.card('Support teams', 'fa-people-group', count=teams|length ~ ' teams' if teams else none) %}
     {% if teams %}
-    <div class="sp-table-wrap">
-        <table class="sp-table is-cards">
-            <thead><tr><th>Team</th><th>Manager</th><th class="is-right">Members</th><th>Status</th><th></th></tr></thead>
+    <div class="qt-table-wrap">
+        <table class="qt-table qt-table--compact sp-table">
+            <thead>
+                <tr>
+                    <th>Team</th>
+                    <th>Manager</th>
+                    <th class="qt-num">Members</th>
+                    <th>Status</th>
+                    <th class="qt-col-actions">Actions</th>
+                </tr>
+            </thead>
             <tbody>
             {% for team in teams %}
                 <tr>
-                    <td data-label="Team"><div class="sp-cell"><div><strong><a href="/support/teams/{{ team.id }}">{{ team.name }}</a></strong><small>{{ team.code }}</small></div></div></td>
-                    <td data-label="Manager"><div class="sp-cell">{{ avatar(team.manager_name) }}<div><strong>{{ team.manager_name }}</strong><small>{{ team.manager_mobile or team.manager_email }}</small></div></div></td>
-                    <td class="is-right" data-label="Members">{{ team.member_count }}</td>
-                    <td data-label="Status">{{ active_chip(team.is_active) }}</td>
-                    <td class="is-right"><a class="sp-btn is-sm" href="/support/teams/{{ team.id }}">Open</a></td>
+                    <td>
+                        <div class="qt-cell-stack">
+                            <a class="qt-link" href="/support/teams/{{ team.id }}">{{ team.name }}</a>
+                            <span class="qt-cell-sub qt-mono">{{ team.code }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="sp-cell">
+                            {{ avatar(team.manager_name) }}
+                            <div class="qt-cell-stack">
+                                <span class="qt-cell-title">{{ team.manager_name }}</span>
+                                <span class="qt-cell-sub">{{ team.manager_mobile or team.manager_email }}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="qt-num">{{ team.member_count }}</td>
+                    <td>{{ active_chip(team.is_active) }}</td>
+                    <td class="qt-col-actions">
+                        <div class="qt-icon-actions">
+                            {{ ui.button('Open', href='/support/teams/' ~ team.id, variant='ghost', size='sm') }}
+                        </div>
+                    </td>
                 </tr>
             {% endfor %}
             </tbody>
@@ -38,8 +67,8 @@
         {% call empty_state("No team matches “" ~ q ~ "”", "Try a different name, code or manager.", "fa-magnifying-glass") %}{% endcall %}
     {% else %}
         {% call empty_state("No support teams yet", "Create the first team and its manager. The manager then adds the team's members.", "fa-people-group") %}
-            <a class="sp-btn is-primary" href="/support/teams/new"><i class="fa-solid fa-plus"></i>New team</a>
+            {{ ui.button('New team', 'fa-plus', href='/support/teams/new') }}
         {% endcall %}
     {% endif %}
-</div>
+{% endcall %}
 {% endblock %}

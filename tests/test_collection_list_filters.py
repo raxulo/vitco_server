@@ -37,8 +37,8 @@ MORNING, EVENING = CollectionShift.MORNING, CollectionShift.EVENING
 
 def _totals(page: str) -> dict[str, str]:
     """The five figures exactly as the page shows them."""
-    section = page.split('class="cl-totals"')[1].split("</section>")[0]
-    pairs = re.findall(r'cl-total-label">([^<]+)</div>\s*<div class="cl-total-value[^"]*">([^<]+)<', section)
+    section = page.split('class="qt-kpi-row"')[1].split('<form method="GET"')[0]
+    pairs = re.findall(r'class="qt-kpi-label">([^<]+)</span>\s*<span class="qt-kpi-value">([^<]+)</span>', section)
     return dict(pairs)
 
 

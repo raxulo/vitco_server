@@ -14,11 +14,22 @@
     {% endfor %}
 {%- endmacro %}
 
-<div class="thermal-receipt bcp" style="font-family: 'Courier New', Courier, monospace; color: #000; background: #fff; padding: 24px; max-width: 100%; box-sizing: border-box; margin: 0 auto;">
+<div class="thermal-receipt bcp">
     <style>
+        .bcp { font-family: 'Courier New', Courier, monospace; color: #000; background: #fff; padding: 24px; max-width: 100%; box-sizing: border-box; margin: 0 auto; }
+        .bcp-head { text-align: center; margin-bottom: 24px; line-height: 1.4; }
+        .bcp-head h2 { margin: 0; font-size: 20px; font-weight: bold; letter-spacing: 1px; }
+        .bcp-head h2.bcp-brand { font-size: 22px; }
+        .bcp-head h3 { margin: 3px 0; font-size: 16px; font-weight: bold; text-transform: uppercase; }
+        .bcp-head p { margin: 0; font-size: 14px; }
+        .bcp-head p.bcp-bold { font-weight: bold; }
+        .bcp-meta-pair { display: flex; gap: 20px; font-size: 13px; font-weight: bold; margin-bottom: 2px; }
+        .bcp-meta-pair--gap { margin-bottom: 6px; }
+        .bcp-meta-row { display: flex; justify-content: space-between; font-size: 13px; font-weight: bold; margin-bottom: 5px; }
+        .bcp-dash { border-top: 1px dashed #000; margin-bottom: 2px; }
+        .bcp-dash--cell { border-top: 1px dashed #000; padding: 4px 0 0 0; }
         .bcp-scroll { width: 100%; overflow-x: auto; }
         .bcp table { width: 100%; min-width: 1180px; border-collapse: collapse; font-size: 13px; font-family: 'Courier New', Courier, monospace; }
-        /* Every column left-aligned except the last one */
         .bcp th, .bcp td { padding: 6px 6px; text-align: left; white-space: nowrap; }
         .bcp tr > *:last-child { text-align: right; }
         .bcp th.left, .bcp td.left { text-align: left; }
@@ -27,6 +38,14 @@
         .bcp thead tr.cols th { font-weight: bold; border-bottom: 1px dashed #000; }
         .bcp .g-start { border-left: 1px solid #000; }
         .bcp tbody tr:first-child td { padding-top: 10px; }
+        .bcp-empty { text-align: center; padding: 24px 0; font-style: italic; }
+        .bcp-totals { margin-top: 6px; font-size: 14px; font-weight: bold; line-height: 1.8; }
+        .bcp-trow { display: flex; width: 100%; }
+        .bcp-tk { width: 200px; }
+        .bcp-tc { margin-right: 12px; }
+        .bcp-tc--hidden { visibility: hidden; }
+        .bcp-tv { width: 130px; text-align: right; }
+        .bcp-note { margin-top: 20px; font-size: 12px; color: #333; font-weight: bold; }
         @media print {
             @page { size: landscape; margin: 8mm; }
             body * { visibility: hidden; }
@@ -39,53 +58,31 @@
         }
     </style>
 
-    <!-- Header (same layout as report_preview.html) -->
-    <div style="text-align: center; margin-bottom: 24px; line-height: 1.4;">
-        <h2 style="margin: 0; font-size: 22px; font-weight: bold; letter-spacing: 1px;">VITCO</h2>
-        {% if metadata.owner_name %}
-        <h2 style="margin: 0; font-size: 18px; font-weight: bold; letter-spacing: 1px;">{{ metadata.owner_name }}</h2>
-        {% endif %}
-        <h3 style="margin: 3px 0; font-size: 16px; font-weight: bold; text-transform: uppercase;">
-            {{ metadata.report_name or 'Provisional Report' }}
-        </h3>
-        <p style="margin: 0px 0; font-size: 14px; font-weight: bold;">
-            DATE: {{ today }}
-        </p>
-        <p style="margin: 0px 0; font-size: 14px; font-weight: bold;">
-            {{ metadata.name }}
-        </p>
-        {% if metadata.code %}
-        <p style="margin: 0px 0; font-size: 14px;">
-            UIC-{{ metadata.code }}
-        </p>
-        {% endif %}
-        {% if metadata.address %}
-        <p style="margin: 0px 0; font-size: 14px;">
-            {{ metadata.address }}
-        </p>
-        {% endif %}
+    <div class="bcp-head">
+        <h2 class="bcp-brand">VITCO</h2>
+        {% if metadata.owner_name %}<h2>{{ metadata.owner_name }}</h2>{% endif %}
+        <h3>{{ metadata.report_name or 'Provisional Report' }}</h3>
+        <p class="bcp-bold">DATE: {{ today }}</p>
+        <p class="bcp-bold">{{ metadata.name }}</p>
+        {% if metadata.code %}<p>UIC-{{ metadata.code }}</p>{% endif %}
+        {% if metadata.address %}<p>{{ metadata.address }}</p>{% endif %}
     </div>
 
-    <!-- Metadata Fields -->
-    <div style="display: flex; gap: 20px; font-size: 13px; font-weight: bold; margin-bottom: 0px;">
-        <div>Start Date {% if metadata.start_shift %}/ Shift{% endif%} :&nbsp; </div>
-        <div>{{ metadata.start_date }} {% if metadata.start_shift%}&nbsp;/ {{ metadata.start_shift}}{%endif%}</div>
+    <div class="bcp-meta-pair">
+        <div>Start Date {% if metadata.start_shift %}/ Shift{% endif %} :&nbsp; </div>
+        <div>{{ metadata.start_date }} {% if metadata.start_shift %}&nbsp;/ {{ metadata.start_shift }}{% endif %}</div>
     </div>
-    <div style="display: flex; gap: 20px; font-size: 13px; font-weight: bold; margin-bottom: 6px;">
-        <div>End Date {% if metadata.end_shift %}&nbsp;&nbsp;/ Shift{% endif%} :&nbsp; </div>
-        <div>{{ metadata.end_date }} {% if metadata.end_shift%}&nbsp;/ {{ metadata.end_shift}}{%endif%}</div>
+    <div class="bcp-meta-pair bcp-meta-pair--gap">
+        <div>End Date {% if metadata.end_shift %}&nbsp;&nbsp;/ Shift{% endif %} :&nbsp; </div>
+        <div>{{ metadata.end_date }} {% if metadata.end_shift %}&nbsp;/ {{ metadata.end_shift }}{% endif %}</div>
     </div>
 
-    <!-- Ledger head -->
     {% if block and block.head %}
         {% for k, v in block.head.items() %}
-        <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: bold; margin-bottom: 5px;">
-            <div>{{ k }}: {{ v }}</div>
-        </div>
+        <div class="bcp-meta-row"><div>{{ k }}: {{ v }}</div></div>
         {% endfor %}
     {% endif %}
-    <!-- Dashed Line separator -->
-    <div style="border-top: 1px dashed #000; margin-bottom: 2px;"></div>
+    <div class="bcp-dash"></div>
 
     <div class="bcp-scroll">
         <table>
@@ -114,19 +111,13 @@
                     {{ side_cells(r.difference, diff_cols) }}
                 </tr>
                 {% else %}
-                <tr>
-                    <td colspan="{{ 2 + side_cols|length * 2 + diff_cols|length }}" style="text-align: center; padding: 24px 0; font-style: italic;">No entries</td>
-                </tr>
+                <tr><td colspan="{{ 2 + side_cols|length * 2 + diff_cols|length }}" class="bcp-empty">No entries</td></tr>
                 {% endfor %}
-                <!-- Dashed Line separator -->
-                <tr>
-                    <td colspan="{{ 2 + side_cols|length * 2 + diff_cols|length }}" style="border-top: 1px dashed #000; padding: 4px 0 0 0;"></td>
-                </tr>
+                <tr><td colspan="{{ 2 + side_cols|length * 2 + diff_cols|length }}" class="bcp-dash--cell"></td></tr>
             </tbody>
         </table>
     </div>
 
-    <!-- Footer Summary Totals (same label : value layout as report_preview.html) -->
     {% if rows %}
     {% set footer_lines = [
         ('Total Quantity', 'quantity', 2),
@@ -137,29 +128,26 @@
         ('Average Rate', 'rate', 2),
         ('Total Amount', 'amount', 2),
     ] %}
-    <div style="margin-top: 5px; font-size: 14px; font-weight: bold; line-height: 1.8;">
-        <div style="display: flex; margin: 0px; width: 100%;">
-            <div style="width: 200px;"></div>
-            <div style="margin-right: 12px; visibility: hidden;">:</div>
-            <div style="width: 130px; text-align: right;">Dispatch</div>
-            <div style="width: 130px; text-align: right;">Received</div>
-            <div style="width: 130px; text-align: right;">Difference</div>
+    <div class="bcp-totals">
+        <div class="bcp-trow">
+            <div class="bcp-tk"></div>
+            <div class="bcp-tc bcp-tc--hidden">:</div>
+            <div class="bcp-tv">Dispatch</div>
+            <div class="bcp-tv">Received</div>
+            <div class="bcp-tv">Difference</div>
         </div>
         {% for label, key, digits in footer_lines %}
-        <div style="display: flex; margin: 0px; width: 100%;">
-            <div style="width: 200px;">{{ label }}</div>
-            <div style="margin-right: 12px;">:</div>
-            <div style="width: 130px; text-align: right;">{{ num(totals.dispatched[key], digits) }}</div>
-            <div style="width: 130px; text-align: right;">{{ num(totals.received[key], digits) }}</div>
-            <div style="width: 130px; text-align: right;">{% if key in totals.difference %}{{ num(totals.difference[key], digits) }}{% else %}—{% endif %}</div>
+        <div class="bcp-trow">
+            <div class="bcp-tk">{{ label }}</div>
+            <div class="bcp-tc">:</div>
+            <div class="bcp-tv">{{ num(totals.dispatched[key], digits) }}</div>
+            <div class="bcp-tv">{{ num(totals.received[key], digits) }}</div>
+            <div class="bcp-tv">{% if key in totals.difference %}{{ num(totals.difference[key], digits) }}{% else %}—{% endif %}</div>
         </div>
         {% endfor %}
     </div>
-    <div style="margin-top: 1px; border-top: 1px dashed #000; padding-top: 2px; font-size: 12px; color: #333; font-weight: bold;"></div>
+    <div class="bcp-dash"></div>
     {% endif %}
 
-    <!-- Footer Note -->
-    <div style="margin-top: 20px; font-size: 12px; color: #333; font-weight: bold;">
-        Note: Difference = Received - Dispatch. Dispatch rate from MCC rate chart (by rank).
-    </div>
+    <div class="bcp-note">Note: Difference = Received - Dispatch. Dispatch rate from MCC rate chart (by rank).</div>
 </div>

@@ -12,7 +12,18 @@
 {# The management system is private: robots.txt already disallows it, this keeps any page that gets linked out of search results #}
 <meta name="robots" content="noindex, nofollow">
 
-<meta name="theme-color" content="#4f6ef7">
+<meta name="theme-color" content="#4f6ef7" id="qt-theme-color">
+
+<script>
+(function () {
+    try {
+        var t = localStorage.getItem("qt-theme") === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", t);
+        var mc = document.getElementById("qt-theme-color");
+        if (mc) mc.setAttribute("content", t === "dark" ? "#161619" : "#4f6ef7");
+    } catch (e) {}
+})();
+</script>
 
 <meta
     http-equiv="X-UA-Compatible"
@@ -56,7 +67,7 @@
 <link rel="stylesheet" href="{{ url_for('static', path='vendor/fontawesome/6.4.0/css/all.min.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', path='css/app.min.css?reload=67') }}">
 <!-- Quickyee Theme (qt-): shared look for admin pages, see static/css/theme.css and macros/ui.html -->
-<link rel="stylesheet" href="{{ url_for('static', path='css/theme.css?v=45') }}">
-<script src="{{ url_for('static', path='js/theme.js?v=6') }}" defer></script>
+<link rel="stylesheet" href="{{ url_for('static', path='css/theme.css?v=73') }}">
+<script src="{{ url_for('static', path='js/theme.js?v=12') }}" defer></script>
 <script src="{{ url_for('static', path='vendor/htmx/2.0.6/htmx.min.js') }}" defer></script>
 <script src="{{ url_for('static', path='vendor/sweetalert2/11.26.25/sweetalert2.all.min.js') }}" defer></script>

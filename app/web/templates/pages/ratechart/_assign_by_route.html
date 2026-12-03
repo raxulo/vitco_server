@@ -1,55 +1,46 @@
-{# Assign by Route: map one rate chart to every MCC / VLCC on a route (append, no replace). #}
-<div class="info-card" id="abr-card" style="margin-bottom:24px; padding:20px 24px; background:white; border-radius:12px; border:1px solid #e2e8f0; box-shadow:0 1px 3px rgba(0,0,0,0.05);">
-    <div style="font-size:14px; font-weight:800; color:#1e293b; display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-        <i class="fa-solid fa-route" style="color:#2563eb;"></i> Assign by Route
-    </div>
-    <p style="color:#64748b; font-size:13px; margin:0 0 16px 0;">Set the chart rank of every VLCC on a route and, optionally, add a rate chart to them. Existing chart assignments are kept.</p>
+{% import "macros/ui.html" as ui %}
 
-    <div class="abr-grid">
-        <div>
-            <label for="abr-route" class="abr-label">Route <span style="color:#ef4444;">*</span></label>
-            <select id="abr-route" class="form-control abr-select">
-                <option value="">— Select a Route —</option>
-                {% for r in routes %}
-                <option value="{{ r.id }}">{{ r.route_name }} ({{ r.route_code }})</option>
-                {% endfor %}
-            </select>
+{# Assign by Route: map one rate chart to every VLCC on a route (append, no replace). #}
+<div class="qt-block-gap">
+    {% call ui.card('Assign by route', 'fa-route') %}
+        <p class="qt-hint">Set the chart rank of every VLCC on a route and, optionally, add a rate chart to them. Existing chart assignments are kept.</p>
+
+        <div class="abr-grid" id="abr-card">
+            <div class="form-field">
+                <label for="abr-route">Route <span class="required">*</span></label>
+                <select id="abr-route" class="form-control">
+                    <option value="">— Select a route —</option>
+                    {% for r in routes %}
+                    <option value="{{ r.id }}">{{ r.route_name }} ({{ r.route_code }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-field">
+                <label for="abr-chart">Rate chart <span class="qt-item-meta">(optional)</span></label>
+                <select id="abr-chart" class="form-control">
+                    <option value="">— No rate chart —</option>
+                    {% for c in master_charts %}
+                    <option value="{{ c.id }}">{{ c.chart_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-field">
+                <label for="abr-rank">Chart rank <span class="required">*</span></label>
+                <select id="abr-rank" class="form-control">
+                    <option value="">— Select rank —</option>
+                    {% for rank in range(1, 16) %}
+                    <option value="{{ rank }}">R{{ rank }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <button type="button" id="abr-apply" class="qt-btn qt-btn--primary" disabled onclick="applyByRoute()">
+                    <i class="fa-solid fa-diagram-project" aria-hidden="true"></i> Apply to map
+                </button>
+            </div>
         </div>
-        <div>
-            <label for="abr-chart" class="abr-label">Rate Chart <span style="color:#94a3b8; text-transform:none;">(optional)</span></label>
-            <select id="abr-chart" class="form-control abr-select">
-                <option value="">— No rate chart —</option>
-                {% for c in master_charts %}
-                <option value="{{ c.id }}">{{ c.chart_name }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div>
-            <label for="abr-rank" class="abr-label">Chart Rank <span style="color:#ef4444;">*</span></label>
-            <select id="abr-rank" class="form-control abr-select">
-                <option value="">— Select Rank —</option>
-                {% for rank in range(1, 16) %}
-                <option value="{{ rank }}">R{{ rank }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div style="display:flex; align-items:flex-end;">
-            <button type="button" id="abr-apply" class="abr-btn" disabled onclick="applyByRoute()">
-                <i class="fa-solid fa-diagram-project"></i> Apply to Map
-            </button>
-        </div>
-    </div>
+    {% endcall %}
 </div>
-
-<style>
-    .abr-grid { display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap:16px; }
-    .abr-label { font-size:12px; font-weight:700; color:#475569; text-transform:uppercase; letter-spacing:0.05em; display:block; margin-bottom:8px; }
-    .abr-select { padding:10px 14px; border:1px solid #cbd5e1; border-radius:8px; width:100%; background:white; font-size:14px; color:#1e293b; font-weight:600; outline:none; height:44px; }
-    .abr-btn { width:100%; height:44px; border:none; border-radius:8px; background:#2563eb; color:white; font-size:14px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px; transition:0.2s; }
-    .abr-btn:disabled { background:#cbd5e1; cursor:not-allowed; }
-    @media (max-width: 1024px) { .abr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 600px) { .abr-grid { grid-template-columns: 1fr; } }
-</style>
 
 <script>
     (function () {
@@ -75,12 +66,11 @@
 
         const confirm = await Swal.fire({
             icon: 'question',
-            title: 'Apply to Map?',
+            title: 'Apply to map?',
             html: `Set chart rank <b>${rankText}</b>${chartLine} for all VLCCs on route <b>${routeName}</b>?`,
             showCancelButton: true,
             confirmButtonText: 'Apply',
             confirmButtonColor: '#2563eb',
-            customClass: { popup: 'glass-card' }
         });
         if (!confirm.isConfirmed) return;
 
@@ -93,16 +83,16 @@
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
-                Swal.fire({ icon: 'error', title: 'Could not apply', text: data.detail || 'Please try again.', confirmButtonColor: '#ef4444', customClass: { popup: 'glass-card' } });
+                Swal.fire({ icon: 'error', title: 'Could not apply', text: data.detail || 'Please try again.', confirmButtonColor: '#ef4444' });
                 return;
             }
             const lines = data.found
                 ? [`<b>${data.found}</b> VLCC(s) on route set to <b>R${data.chart_rank}</b>`]
                 : ['No VLCC found on this route.'];
             if (data.chart) lines.push(`Rate chart: ${data.chart.assigned} assigned, ${data.chart.skipped} already had it`);
-            Swal.fire({ icon: data.found ? 'success' : 'info', title: data.found ? 'Done' : 'Nothing to apply', html: lines.join('<br>'), confirmButtonColor: '#2563eb', customClass: { popup: 'glass-card' } });
+            Swal.fire({ icon: data.found ? 'success' : 'info', title: data.found ? 'Done' : 'Nothing to apply', html: lines.join('<br>'), confirmButtonColor: '#2563eb' });
         } catch (err) {
-            Swal.fire({ icon: 'error', title: 'Network Error', text: 'Connection failed. Please check your network connection.', confirmButtonColor: '#ef4444', customClass: { popup: 'glass-card' } });
+            Swal.fire({ icon: 'error', title: 'Network error', text: 'Connection failed. Please check your network connection.', confirmButtonColor: '#ef4444' });
         } finally {
             btn.disabled = !(route.value && rank.value);
         }

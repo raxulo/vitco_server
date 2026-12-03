@@ -5,13 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}{{ sp.title }}{% endblock %} · Technical Support</title>
     <meta name="robots" content="noindex, nofollow">
-    <meta name="theme-color" content="#4338ca">
+    <meta name="theme-color" content="#4f6ef7" id="qt-theme-color">
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem("qt-theme") === "dark" ? "dark" : "light";
+                document.documentElement.setAttribute("data-theme", t);
+                var mc = document.getElementById("qt-theme-color");
+                if (mc) mc.setAttribute("content", t === "dark" ? "#161619" : "#4f6ef7");
+            } catch (e) {}
+        })();
+    </script>
     <link rel="icon" href="{{ url_for('static', path='images/favicon.ico') }}" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', path='images/favicon-32x32.png') }}">
+    <link rel="preload" href="{{ url_for('static', path='vendor/fonts/v1/outfit-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="{{ url_for('static', path='vendor/fonts/v1/inter-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ url_for('static', path='vendor/fonts/v1/fonts.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', path='vendor/fontawesome/6.4.0/css/all.min.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', path='css/support.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', path='css/theme.css?v=73') }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='css/support.css') }}?v=18">
+    <script src="{{ url_for('static', path='js/theme.js?v=12') }}" defer></script>
     <script src="{{ url_for('static', path='vendor/htmx/2.0.6/htmx.min.js') }}" defer></script>
     {% block styles %}{% endblock %}
 </head>
@@ -22,15 +35,17 @@
 
     <div class="sp-main">
         {% include "support/partials/topbar.html" %}
-        <main class="sp-content" id="sp-content">
-            {% block content %}{% endblock %}
+        <main class="sp-content content-body" id="sp-content">
+            <div class="qt-page animate-fadeIn">
+                {% block content %}{% endblock %}
+            </div>
         </main>
     </div>
 </div>
 
 <div class="sp-toasts" id="sp-toasts" aria-live="polite"></div>
 
-<script src="{{ url_for('static', path='js/support.js') }}?v=4" defer></script>
+<script src="{{ url_for('static', path='js/support.js') }}?v=6" defer></script>
 <script src="{{ url_for('static', path='js/support_live.js') }}?v=3" defer></script>
 {% block scripts %}{% endblock %}
 </body>

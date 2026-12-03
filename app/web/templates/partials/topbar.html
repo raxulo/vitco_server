@@ -38,6 +38,14 @@
     </div>
 
     <div class="top-right">
+        <button type="button" class="qt-theme-toggle" id="theme-toggle-btn"
+                onclick="window.qtTheme && window.qtTheme.toggle()"
+                aria-label="Switch to dark theme" aria-pressed="false" title="Switch to dark theme">
+            <i class="fa-solid fa-moon qt-theme-icon-moon" aria-hidden="true"></i>
+            <i class="fa-solid fa-sun qt-theme-icon-sun" aria-hidden="true"></i>
+            <span class="qt-theme-toggle-label" id="theme-toggle-label">Dark</span>
+        </button>
+
         {% if user %}
             {% set role_labels = {1: 'Super Admin', 2: 'Admin', 3: 'Sub Admin', 4: 'MCC', 5: 'VLCC', 6: 'Farmer', 7: 'VLCC farmer', 8: 'Support'} %}
             {% set role_id = user.role|int if (user.role|string).isdigit() else 0 %}

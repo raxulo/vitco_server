@@ -1,44 +1,20 @@
-<div class="form-group">
-    <label id="username-label">Email / Mobile</label>
-    <div class="input-wrapper">
-        <i class="fa-solid fa-user"></i>
-        <input name="email" type="text" id="email" placeholder="Enter email address or mobile number" required>
-    </div>
-</div>
-<div class="form-group">
-    <label>Password</label>
-    <div class="input-wrapper">
-        <i class="fa-solid fa-lock"></i>
-        <input name="password" type="password" id="password" placeholder="Enter Password" autocomplete="current-password" required>
-        {# Inline handler: this form is re-rendered by HTMX on a failed login #}
-        <button type="button" class="password-toggle" aria-label="Show password" title="Show password" aria-pressed="false"
-            onclick="(function (btn) {
-                var input = document.getElementById('password');
-                var show = input.type === 'password';
-                input.type = show ? 'text' : 'password';
-                btn.querySelector('i').className = show ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
-                btn.setAttribute('aria-pressed', show);
-                btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-                btn.title = show ? 'Hide password' : 'Show password';
-                input.focus();
-            })(this)">
-            <i class="fa-solid fa-eye"></i>
-        </button>
-    </div>
-</div>
-<button
-    class="btn btn-primary w-100"
-    hx-indicator="#login-spinner">
-    <span
-        id="login-spinner"
-        class="spinner-border spinner-border-sm htmx-indicator">
-    </span>
+{% import "macros/ui.html" as ui %}
 
-    Login
+{% call ui.form_field('Email / Mobile', for_id='email') %}
+    {{ ui.input('email', id='email', icon='fa-user', placeholder='Enter email address or mobile number', required=true, extra='autocomplete="username"') }}
+{% endcall %}
 
+{% call ui.form_field('Password', for_id='password') %}
+    {{ ui.password('password', id='password', placeholder='Enter password', required=true, autocomplete='current-password') }}
+{% endcall %}
+
+<button type="submit" class="qt-btn qt-btn--primary qt-auth-submit" hx-indicator="#login-spinner">
+    <span id="login-spinner" class="qt-auth-spinner htmx-indicator" aria-hidden="true"></span>
+    <span>Login</span>
 </button>
+
 {% if error %}
-<div id="error-msg" style="display: flex;">
-    <i class="fa-solid fa-circle-exclamation"></i> {{ error }}
+<div id="error-msg">
+    {% call ui.alert(tone='danger') %}{{ error }}{% endcall %}
 </div>
 {% endif %}

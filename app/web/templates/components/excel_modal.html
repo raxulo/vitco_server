@@ -1,452 +1,197 @@
 <!-- =========================================================
-     EXCEL DATA EXCHANGE MODAL (REQ-19)
+     EXCEL DATA EXCHANGE MODAL (REQ-19, styled by theme.css)
 ========================================================== -->
-<div id="excel-exchange-modal" class="excel-modal-backdrop">
-    <div class="excel-modal-box animate-scaleUp">
-        
+<div id="excel-exchange-modal" class="qt-excel-backdrop">
+    <div class="qt-excel-box" role="dialog" aria-modal="true" aria-labelledby="excel-modal-title">
+
         <!-- Modal Header -->
-        <div class="excel-modal-header">
-            <div>
-                <h3 id="excel-modal-title" style="margin: 0; font-size: 18px; font-weight: 700; color: #0f172a;">Excel Exchange</h3>
-                <p id="excel-modal-subtitle" style="margin: 4px 0 0 0; font-size: 13px; color: #64748b;">Manage data import and export</p>
+        <header class="qt-modal-head qt-tone--green">
+            <i class="fa-solid fa-file-excel" aria-hidden="true"></i>
+            <div style="flex: 1; min-width: 0;">
+                <h3 id="excel-modal-title">Excel Exchange</h3>
+                <p id="excel-modal-subtitle" class="qt-excel-head-sub">Manage data import and export</p>
             </div>
-            <button type="button" class="excel-modal-close" onclick="closeExcelExchangeModal()" title="Close">&times;</button>
-        </div>
+            <button type="button" class="qt-modal-close" onclick="closeExcelExchangeModal()" aria-label="Close" title="Close">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </header>
 
-        <!-- Alert Container -->
-        <div id="excel-error-alert" class="excel-alert-danger" style="display: none;"></div>
-
-        <!-- VIEW 1: Form View -->
-        <div id="excel-view-form">
-            <!-- Tabs -->
-            <div class="excel-modal-tabs">
-                <button type="button" class="excel-modal-tab active" data-tab="import" onclick="switchExcelTab('import')">
-                    <i class="fa-solid fa-file-arrow-up"></i> Import Data
-                </button>
-                <button type="button" class="excel-modal-tab" data-tab="export" onclick="switchExcelTab('export')">
-                    <i class="fa-solid fa-file-arrow-down"></i> Export Data
-                </button>
-                <button type="button" class="excel-modal-tab-action" onclick="downloadExcelTemplate()" title="Download Official Excel Template">
-                    <i class="fa-solid fa-download"></i> Template
-                </button>
+        <div class="qt-excel-body">
+            <!-- Alert Container -->
+            <div id="excel-error-alert" class="qt-alert qt-alert--danger" role="alert" style="display: none;">
+                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                <div class="qt-alert-text" id="excel-error-alert-text"></div>
             </div>
 
-            <!-- Target Scope Selection (Common to Import & Export) -->
-            <div class="excel-form-group" style="margin-top: 16px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                    <label id="excel-target-label" for="excel-target-select" style="font-size: 13px; font-weight: 600; color: #334155;">Target Scope</label>
-                    <span id="excel-target-lock-badge" class="excel-badge-locked" style="display: none;">Locked</span>
+            <!-- VIEW 1: Form View -->
+            <div id="excel-view-form">
+                <!-- Tabs -->
+                <div class="qt-excel-tabs">
+                    <button type="button" class="qt-excel-tab excel-modal-tab active" data-tab="import" onclick="switchExcelTab('import')">
+                        <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i> Import Data
+                    </button>
+                    <button type="button" class="qt-excel-tab excel-modal-tab" data-tab="export" onclick="switchExcelTab('export')">
+                        <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> Export Data
+                    </button>
+                    <button type="button" class="qt-btn qt-btn--ghost qt-btn--sm qt-excel-tab-action" onclick="downloadExcelTemplate()" title="Download Official Excel Template">
+                        <i class="fa-solid fa-download" aria-hidden="true"></i> Template
+                    </button>
                 </div>
-                <select id="excel-target-select" class="excel-form-select">
-                    <option value="">Loading choices...</option>
-                </select>
-                <span id="excel-target-help" style="font-size: 12px; color: #94a3b8; display: block; margin-top: 4px;"></span>
-            </div>
 
-            <!-- New Rate Chart Fields (Visible when creating a new Prodata chart from Excel) -->
-            <div id="excel-new-chart-fields" style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-top: 14px;">
-                <div style="font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
-                    <i class="fa-solid fa-plus-circle" style="color: #059669;"></i> New Prodata Rate Chart Details
-                </div>
-                <div class="excel-form-group" style="margin-bottom: 10px;">
-                    <label for="excel-new-chart-name" style="font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; display: block;">Chart Name *</label>
-                    <input type="text" id="excel-new-chart-name" class="excel-form-select" placeholder="e.g. Summer Prodata 2026" maxlength="150">
-                </div>
-                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-                    <div class="excel-form-group" style="flex: 1; min-width: 140px; margin-bottom: 0;">
-                        <label for="excel-new-chart-milk-type" style="font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; display: block;">Milk Type</label>
-                        <select id="excel-new-chart-milk-type" class="excel-form-select">
-                            <option value="2">Mixed Milk</option>
-                            <option value="0">Cow Milk</option>
-                            <option value="1">Buffalo Milk</option>
-                        </select>
+                <!-- Target Scope Selection -->
+                <div class="qt-excel-group">
+                    <div class="qt-excel-label-row">
+                        <label id="excel-target-label" for="excel-target-select" class="qt-excel-label">Target Scope</label>
+                        <span id="excel-target-lock-badge" class="qt-badge qt-badge--neutral" style="display: none;">Locked</span>
                     </div>
-                    <div class="excel-form-group" style="flex: 1; min-width: 140px; margin-bottom: 0;">
-                        <label for="excel-new-chart-effective-from" style="font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; display: block;">Effective Date</label>
-                        <input type="date" id="excel-new-chart-effective-from" class="excel-form-select">
+                    <select id="excel-target-select" class="qt-excel-select">
+                        <option value="">Loading choices...</option>
+                    </select>
+                    <span id="excel-target-help" class="qt-excel-help"></span>
+                </div>
+
+                <!-- New Rate Chart Fields -->
+                <div id="excel-new-chart-fields" class="qt-excel-subpanel" style="display: none;">
+                    <div class="qt-excel-subpanel-title">
+                        <i class="fa-solid fa-plus-circle" aria-hidden="true"></i> New Prodata Rate Chart Details
                     </div>
-                </div>
-            </div>
-
-            <!-- TAB 1: Import Content -->
-            <div id="excel-tab-content-import">
-                <!-- Drop Zone -->
-                <div id="excel-drop-zone" class="excel-drop-zone" onclick="document.getElementById('excel-file-input').click()">
-                    <i class="fa-solid fa-cloud-arrow-up" style="font-size: 36px; color: #059669; margin-bottom: 10px;"></i>
-                    <p style="margin: 0; font-size: 14px; font-weight: 600; color: #1e293b;">Click to browse or drag and drop your spreadsheet</p>
-                    <span style="font-size: 12px; color: #64748b; margin-top: 4px;">Supports .xlsx files (up to 500 MB)</span>
-                    <input type="file" id="excel-file-input" accept=".xlsx" style="display: none;" onchange="handleExcelFileSelect(this)">
-                </div>
-
-                <!-- Selected File Display -->
-                <div id="excel-file-display" class="excel-file-card" style="display: none;">
-                    <div style="display: flex; align-items: center; gap: 12px;">
-                        <i class="fa-solid fa-file-excel" style="color: #059669; font-size: 28px;"></i>
-                        <div>
-                            <div id="excel-file-name" style="font-size: 14px; font-weight: 600; color: #0f172a;"></div>
-                            <div id="excel-file-size" style="font-size: 12px; color: #64748b;"></div>
+                    <div>
+                        <label for="excel-new-chart-name" class="qt-excel-label">Chart Name *</label>
+                        <input type="text" id="excel-new-chart-name" class="qt-excel-select" placeholder="e.g. Summer Prodata 2026" maxlength="150">
+                    </div>
+                    <div class="qt-excel-row">
+                        <div class="qt-excel-col">
+                            <label for="excel-new-chart-milk-type" class="qt-excel-label">Milk Type</label>
+                            <select id="excel-new-chart-milk-type" class="qt-excel-select">
+                                <option value="2">Mixed Milk</option>
+                                <option value="0">Cow Milk</option>
+                                <option value="1">Buffalo Milk</option>
+                            </select>
+                        </div>
+                        <div class="qt-excel-col">
+                            <label for="excel-new-chart-effective-from" class="qt-excel-label">Effective Date</label>
+                            <input type="date" id="excel-new-chart-effective-from" class="qt-excel-select">
                         </div>
                     </div>
-                    <button type="button" class="excel-btn-icon-danger" onclick="removeChosenExcelFile()" title="Remove file">
-                        <i class="fa-solid fa-trash-can"></i>
-                    </button>
                 </div>
 
-                <!-- Mode & Options -->
-                <div style="display: flex; gap: 16px; margin-top: 16px; flex-wrap: wrap;">
-                    <div id="excel-mode-group" class="excel-form-group" style="flex: 1; min-width: 180px;">
-                        <label for="excel-mode-select" style="font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px; display: block;">Import Mode</label>
-                        <select id="excel-mode-select" class="excel-form-select">
-                            <option value="UPSERT">Upsert (Add new & update existing)</option>
-                            <option value="ADD_ONLY">Add Only (Skip existing codes)</option>
-                            <option value="UPDATE_ONLY">Update Only (Ignore new codes)</option>
-                        </select>
+                <!-- TAB 1: Import Content -->
+                <div id="excel-tab-content-import">
+                    <div id="excel-drop-zone" class="qt-excel-drop" onclick="document.getElementById('excel-file-input').click()">
+                        <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+                        <p>Click to browse or drag and drop your spreadsheet</p>
+                        <span>Supports .xlsx files (up to 500 MB)</span>
+                        <input type="file" id="excel-file-input" accept=".xlsx" hidden onchange="handleExcelFileSelect(this)">
                     </div>
 
-                    <div class="excel-form-group" style="display: flex; align-items: flex-end; padding-bottom: 8px;">
-                        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #334155; cursor: pointer;">
-                            <input type="checkbox" id="excel-dry-run-checkbox" style="width: 16px; height: 16px; accent-color: #059669;">
-                            <span>Dry Run <small style="color: #64748b; font-weight: 400;">(validate only, write nothing)</small></span>
-                        </label>
+                    <div id="excel-file-display" class="qt-excel-file-card" style="display: none;">
+                        <div class="qt-excel-file-meta">
+                            <i class="fa-solid fa-file-excel" aria-hidden="true"></i>
+                            <div>
+                                <div id="excel-file-name" class="qt-excel-file-name"></div>
+                                <div id="excel-file-size" class="qt-excel-file-size"></div>
+                            </div>
+                        </div>
+                        <button type="button" class="qt-icon-btn qt-icon-btn--danger" onclick="removeChosenExcelFile()" title="Remove file" aria-label="Remove file">
+                            <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                        </button>
+                    </div>
+
+                    <div class="qt-excel-row">
+                        <div id="excel-mode-group" class="qt-excel-col">
+                            <label for="excel-mode-select" class="qt-excel-label">Import Mode</label>
+                            <select id="excel-mode-select" class="qt-excel-select">
+                                <option value="UPSERT">Upsert (Add new & update existing)</option>
+                                <option value="ADD_ONLY">Add Only (Skip existing codes)</option>
+                                <option value="UPDATE_ONLY">Update Only (Ignore new codes)</option>
+                            </select>
+                        </div>
+
+                        <div class="qt-excel-col">
+                            <label class="qt-check">
+                                <input type="checkbox" id="excel-dry-run-checkbox">
+                                <span class="qt-check-box" aria-hidden="true"></span>
+                                <span>Dry Run <small class="qt-muted">(validate only)</small></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="qt-excel-foot">
+                        <button type="button" class="qt-btn qt-btn--ghost" onclick="closeExcelExchangeModal()">Cancel</button>
+                        <button type="button" id="excel-import-btn" class="qt-btn qt-btn--primary" onclick="submitExcelImport()" disabled>
+                            <i class="fa-solid fa-upload" aria-hidden="true"></i> Start Import
+                        </button>
                     </div>
                 </div>
 
-                <!-- Import Actions -->
-                <div class="excel-modal-actions">
-                    <button type="button" class="excel-btn-secondary" onclick="closeExcelExchangeModal()">Cancel</button>
-                    <button type="button" id="excel-import-btn" class="excel-btn-primary" onclick="submitExcelImport()" disabled>
-                        <i class="fa-solid fa-upload"></i> Start Import
+                <!-- TAB 2: Export Content -->
+                <div id="excel-tab-content-export" style="display: none;">
+                    <div class="qt-excel-export-card">
+                        <i class="fa-solid fa-file-excel" aria-hidden="true"></i>
+                        <h4>Export to Excel Spreadsheet</h4>
+                        <p>
+                            A background worker job will assemble all records into a standardized formatted Excel workbook.
+                            Your download will start automatically once ready.
+                        </p>
+                    </div>
+
+                    <div class="qt-excel-foot">
+                        <button type="button" class="qt-btn qt-btn--ghost" onclick="closeExcelExchangeModal()">Cancel</button>
+                        <button type="button" class="qt-btn qt-btn--primary" onclick="submitExcelExport()">
+                            <i class="fa-solid fa-download" aria-hidden="true"></i> Generate &amp; Export
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 2: Progress View -->
+            <div id="excel-view-progress" class="qt-excel-center" style="display: none;">
+                <i class="fa-solid fa-gear fa-spin qt-excel-spin" aria-hidden="true"></i>
+                <h4 id="excel-progress-title">Processing...</h4>
+                <p id="excel-progress-subtitle">Please wait while the worker runs your job</p>
+
+                <div class="qt-progress">
+                    <span id="excel-progress-fill" style="width: 15%;"></span>
+                </div>
+                <span id="excel-progress-text" class="qt-excel-help">Queued...</span>
+            </div>
+
+            <!-- VIEW 3: Summary View -->
+            <div id="excel-view-summary" class="qt-excel-center" style="display: none;">
+                <div id="excel-summary-icon"></div>
+                <h4 id="excel-summary-title">Operation Finished</h4>
+                <p id="excel-summary-msg"></p>
+
+                <div class="qt-excel-stats">
+                    <div class="qt-excel-stat">
+                        <span class="qt-excel-stat-num" id="excel-stat-total">0</span>
+                        <span class="qt-excel-stat-lbl">Total Rows</span>
+                    </div>
+                    <div class="qt-excel-stat">
+                        <span class="qt-excel-stat-num qt-excel-stat-num--ok" id="excel-stat-inserted">0</span>
+                        <span class="qt-excel-stat-lbl">Inserted</span>
+                    </div>
+                    <div class="qt-excel-stat">
+                        <span class="qt-excel-stat-num qt-excel-stat-num--info" id="excel-stat-updated">0</span>
+                        <span class="qt-excel-stat-lbl">Updated</span>
+                    </div>
+                    <div class="qt-excel-stat">
+                        <span class="qt-excel-stat-num qt-excel-stat-num--bad" id="excel-stat-discarded">0</span>
+                        <span class="qt-excel-stat-lbl">Discarded</span>
+                    </div>
+                </div>
+
+                <div class="qt-excel-foot" style="justify-content: center;">
+                    <button type="button" id="excel-download-report-btn" class="qt-btn qt-btn--danger" style="display: none;">
+                        <i class="fa-solid fa-file-circle-xmark" aria-hidden="true"></i> Download Discarded Rows Report
                     </button>
-                </div>
-            </div>
-
-            <!-- TAB 2: Export Content -->
-            <div id="excel-tab-content-export" style="display: none;">
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; text-align: center; margin-top: 12px;">
-                    <i class="fa-solid fa-file-excel" style="font-size: 44px; color: #059669; margin-bottom: 12px;"></i>
-                    <h4 style="margin: 0 0 6px 0; font-size: 15px; font-weight: 700; color: #0f172a;">Export to Excel Spreadsheet</h4>
-                    <p style="margin: 0; font-size: 13px; color: #64748b; line-height: 1.5;">
-                        A background worker job will assemble all records into a standardized formatted Excel workbook.
-                        Your download will start automatically once ready.
-                    </p>
-                </div>
-
-                <div class="excel-modal-actions">
-                    <button type="button" class="excel-btn-secondary" onclick="closeExcelExchangeModal()">Cancel</button>
-                    <button type="button" class="excel-btn-primary" onclick="submitExcelExport()">
-                        <i class="fa-solid fa-download"></i> Generate & Export
+                    <button type="button" id="excel-download-export-btn" class="qt-btn qt-btn--primary" style="display: none;">
+                        <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> Download Excel File
                     </button>
+                    <button type="button" class="qt-btn qt-btn--ghost" onclick="closeExcelExchangeModal()">Close</button>
                 </div>
-            </div>
-        </div>
-
-        <!-- VIEW 2: Progress View -->
-        <div id="excel-view-progress" style="display: none; padding: 24px 0; text-align: center;">
-            <div class="excel-spinner-box">
-                <i class="fa-solid fa-gear fa-spin" style="font-size: 40px; color: #059669;"></i>
-            </div>
-            <h4 id="excel-progress-title" style="margin: 16px 0 4px 0; font-size: 16px; font-weight: 700; color: #0f172a;">Processing...</h4>
-            <p id="excel-progress-subtitle" style="margin: 0 0 20px 0; font-size: 13px; color: #64748b;">Please wait while the worker runs your job</p>
-
-            <!-- Progress Bar -->
-            <div class="excel-progress-track">
-                <div id="excel-progress-fill" class="excel-progress-fill" style="width: 15%;"></div>
-            </div>
-            <span id="excel-progress-text" style="font-size: 12px; color: #475569; font-weight: 600; display: block; margin-top: 8px;">Queued...</span>
-        </div>
-
-        <!-- VIEW 3: Summary View -->
-        <div id="excel-view-summary" style="display: none; padding: 16px 0; text-align: center;">
-            <div id="excel-summary-icon" style="margin-bottom: 12px;"></div>
-            <h4 id="excel-summary-title" style="margin: 0 0 6px 0; font-size: 17px; font-weight: 700; color: #0f172a;">Operation Finished</h4>
-            <p id="excel-summary-msg" style="margin: 0 0 20px 0; font-size: 13px; color: #64748b;"></p>
-
-            <!-- 4-Stat Grid -->
-            <div class="excel-stat-grid">
-                <div class="excel-stat-card">
-                    <span class="excel-stat-num" id="excel-stat-total">0</span>
-                    <span class="excel-stat-lbl">Total Rows</span>
-                </div>
-                <div class="excel-stat-card">
-                    <span class="excel-stat-num" id="excel-stat-inserted" style="color: #10b981;">0</span>
-                    <span class="excel-stat-lbl">Inserted</span>
-                </div>
-                <div class="excel-stat-card">
-                    <span class="excel-stat-num" id="excel-stat-updated" style="color: #3b82f6;">0</span>
-                    <span class="excel-stat-lbl">Updated</span>
-                </div>
-                <div class="excel-stat-card">
-                    <span class="excel-stat-num" id="excel-stat-discarded" style="color: #ef4444;">0</span>
-                    <span class="excel-stat-lbl">Discarded</span>
-                </div>
-            </div>
-
-            <!-- Summary Action Buttons -->
-            <div style="display: flex; justify-content: center; gap: 12px; margin-top: 24px; flex-wrap: wrap;">
-                <button type="button" id="excel-download-report-btn" class="excel-btn-danger" style="display: none;">
-                    <i class="fa-solid fa-file-circle-xmark"></i> Download Discarded Rows Report
-                </button>
-                <button type="button" id="excel-download-export-btn" class="excel-btn-primary" style="display: none;">
-                    <i class="fa-solid fa-file-arrow-down"></i> Download Excel File
-                </button>
-                <button type="button" class="excel-btn-secondary" onclick="closeExcelExchangeModal()">Close</button>
             </div>
         </div>
 
     </div>
 </div>
-
-<style>
-/* =========================================================
-   EXCEL EXCHANGE MODAL STYLES (Rich Aesthetics & Tokens)
-========================================================== */
-.excel-modal-backdrop {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background: rgba(15, 23, 42, 0.55);
-    backdrop-filter: blur(4px);
-    z-index: 9999;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    box-sizing: border-box;
-}
-.excel-modal-backdrop.active {
-    display: flex;
-}
-.excel-modal-box {
-    background: #ffffff;
-    width: 100%;
-    max-width: 580px;
-    border-radius: 14px;
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-    padding: 24px;
-    box-sizing: border-box;
-    position: relative;
-    max-height: 90vh;
-    overflow-y: auto;
-}
-.excel-modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    padding-bottom: 16px;
-    border-bottom: 1px solid #f1f5f9;
-}
-.excel-modal-close {
-    background: none;
-    border: none;
-    font-size: 24px;
-    color: #94a3b8;
-    cursor: pointer;
-    line-height: 1;
-    padding: 4px;
-    border-radius: 6px;
-    transition: color 0.15s ease;
-}
-.excel-modal-close:hover {
-    color: #0f172a;
-}
-.excel-modal-tabs {
-    display: flex;
-    gap: 8px;
-    border-bottom: 1px solid #e2e8f0;
-    margin-top: 14px;
-    padding-bottom: 2px;
-}
-.excel-modal-tab {
-    background: none;
-    border: none;
-    padding: 8px 14px;
-    font-size: 13px;
-    font-weight: 600;
-    color: #64748b;
-    cursor: pointer;
-    border-bottom: 2px solid transparent;
-    transition: all 0.15s ease;
-}
-.excel-modal-tab.active {
-    color: #059669;
-    border-bottom-color: #059669;
-}
-.excel-modal-tab-action {
-    margin-left: auto;
-    background: #f1f5f9;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    padding: 5px 12px;
-    font-size: 12px;
-    font-weight: 600;
-    color: #334155;
-    cursor: pointer;
-    transition: background 0.15s ease;
-}
-.excel-modal-tab-action:hover {
-    background: #e2e8f0;
-}
-.excel-drop-zone {
-    border: 2px dashed #cbd5e1;
-    border-radius: 10px;
-    padding: 28px 16px;
-    text-align: center;
-    background: #f8fafc;
-    cursor: pointer;
-    margin-top: 16px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
-}
-.excel-drop-zone:hover, .excel-drop-zone.dragover {
-    border-color: #059669;
-    background: #ecfdf5;
-}
-.excel-file-card {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 12px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-top: 16px;
-}
-.excel-form-select {
-    width: 100%;
-    padding: 8px 12px;
-    font-size: 13px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    color: #1e293b;
-    background-color: #ffffff;
-    outline: none;
-    transition: border-color 0.15s ease;
-    box-sizing: border-box;
-}
-.excel-form-select:focus {
-    border-color: #059669;
-}
-.excel-badge-locked {
-    background: #f1f5f9;
-    color: #64748b;
-    border: 1px solid #e2e8f0;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 12px;
-}
-.excel-modal-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    margin-top: 24px;
-    padding-top: 16px;
-    border-top: 1px solid #f1f5f9;
-}
-.excel-btn-primary {
-    background: linear-gradient(135deg, #059669 0%, #10b981 100%);
-    color: #ffffff;
-    border: none;
-    padding: 8px 18px;
-    font-size: 13px;
-    font-weight: 600;
-    border-radius: 8px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    transition: opacity 0.15s ease;
-}
-.excel-btn-primary:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-.excel-btn-secondary {
-    background: #f1f5f9;
-    color: #475569;
-    border: 1px solid #e2e8f0;
-    padding: 8px 16px;
-    font-size: 13px;
-    font-weight: 600;
-    border-radius: 8px;
-    cursor: pointer;
-}
-.excel-btn-danger {
-    background: #ef4444;
-    color: #ffffff;
-    border: none;
-    padding: 8px 16px;
-    font-size: 13px;
-    font-weight: 600;
-    border-radius: 8px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-.excel-btn-icon-danger {
-    background: none;
-    border: none;
-    color: #ef4444;
-    cursor: pointer;
-    font-size: 15px;
-    padding: 6px;
-}
-.excel-alert-danger {
-    background: #fef2f2;
-    border: 1px solid #fecaca;
-    color: #991b1b;
-    border-radius: 8px;
-    padding: 10px 14px;
-    font-size: 13px;
-    margin-top: 12px;
-}
-.excel-progress-track {
-    width: 100%;
-    height: 10px;
-    background: #f1f5f9;
-    border-radius: 10px;
-    overflow: hidden;
-    margin: 0 auto;
-}
-.excel-progress-fill {
-    height: 100%;
-    background: linear-gradient(90deg, #059669 0%, #34d399 100%);
-    transition: width 0.3s ease;
-}
-.excel-stat-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-    margin-top: 16px;
-}
-.excel-stat-card {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 12px 6px;
-    text-align: center;
-}
-.excel-stat-num {
-    display: block;
-    font-size: 20px;
-    font-weight: 700;
-    color: #0f172a;
-}
-.excel-stat-lbl {
-    display: block;
-    font-size: 11px;
-    color: #64748b;
-    margin-top: 2px;
-}
-@media (max-width: 500px) {
-    .excel-stat-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
-</style>
