@@ -50,9 +50,36 @@
 {%- endmacro %}
 
 
-{# ── Card with an icon title; the call body is the content ── #}
-{% macro card(title, icon, span=none, count=none) -%}
-<section class="qt-card{{ ' qt-span-' ~ span if span else '' }}">
+{# ── Card header tones: the same section gets the same color on every page.
+       An icon not listed here gets a stable color from its title. ── #}
+{% set _TONES = ['blue', 'violet', 'teal', 'amber', 'rose', 'sky', 'indigo', 'green', 'orange', 'fuchsia'] %}
+{% set _ICON_TONES = {
+    'fa-indian-rupee-sign': 'green',
+    'fa-flask': 'violet',
+    'fa-clock': 'amber',
+    'fa-microchip': 'sky',
+    'fa-user-shield': 'rose',
+    'fa-address-card': 'teal',
+    'fa-building-columns': 'indigo',
+    'fa-location-dot': 'orange',
+    'fa-table-list': 'blue',
+    'fa-mobile-screen': 'fuchsia',
+    'fa-industry': 'blue',
+    'fa-house-flag': 'teal',
+    'fa-vials': 'teal',
+    'fa-hourglass-half': 'amber',
+    'fa-percent': 'violet',
+    'fa-ranking-star': 'amber',
+    'fa-users': 'blue',
+    'fa-cow': 'sky',
+    'fa-message': 'violet',
+} %}
+
+{# ── Card with an icon title; the call body is the content.
+       tone: one of _TONES to override the header color. ── #}
+{% macro card(title, icon, span=none, count=none, tone=none) -%}
+{% set t = tone or _ICON_TONES.get(icon) or _TONES[(title|length + icon|length) % _TONES|length] %}
+<section class="qt-card qt-tone--{{ t }}{{ ' qt-span-' ~ span if span else '' }}">
     <header class="qt-card-head">
         <i class="fa-solid {{ icon }}" aria-hidden="true"></i>
         <h4>{{ title }}</h4>
@@ -63,12 +90,16 @@
 {%- endmacro %}
 
 
-{# ── KPI tile; tone: none (brand), 'success' or 'danger' ── #}
-{% macro kpi(label, value, icon, tone=none, span=3) -%}
-<div class="qt-kpi{{ ' qt-kpi--' ~ tone if tone else '' }}{{ ' qt-span-' ~ span if span else '' }}">
+{# ── KPI tile; tone: 'success' / 'danger' for a status (value shown in that color),
+       or one of _TONES; with no tone the color comes from the icon, like ui.card ── #}
+{% macro kpi(label, value, icon, tone=none, span=3, hint=none) -%}
+{% set status = tone in ('success', 'danger') %}
+{% set t = {'success': 'green', 'danger': 'rose'}.get(tone) or tone or _ICON_TONES.get(icon) or _TONES[(label|length + icon|length) % _TONES|length] %}
+<div class="qt-kpi qt-tone--{{ t }}{{ ' qt-kpi--status' if status else '' }}{{ ' qt-span-' ~ span if span else '' }}">
     <i class="fa-solid {{ icon }}" aria-hidden="true"></i>
     <span class="qt-kpi-label">{{ label }}</span>
     <span class="qt-kpi-value">{{ value }}</span>
+    {% if hint %}<span class="qt-kpi-hint">{{ hint }}</span>{% endif %}
 </div>
 {%- endmacro %}
 
@@ -243,4 +274,198 @@
 {# ── A full-width empty row for a table body ── #}
 {% macro empty_row(colspan, text, icon='fa-folder-open') -%}
 <tr><td colspan="{{ colspan }}" class="qt-empty-cell">{{ empty(text, icon) }}</td></tr>
+{%- endmacro %}
+
+
+
+{# ══════════════════════════════════════════════════════════════════════
+   UI kit: macros for the remaining pages. A live sample of every macro is
+   on /ui-kit (admin only); the guide is docs/UI_KIT.md.
+   ══════════════════════════════════════════════════════════════════════ #}
+
+{# ── Title between blocks of a page; the call body (optional) holds actions ── #}
+{% macro section_title(title, icon=none, subtitle=none) -%}
+<div class="qt-section-title">
+    <div>
+        <h3>{% if icon %}<i class="fa-solid {{ icon }}" aria-hidden="true"></i>{% endif %}{{ title }}</h3>
+        {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+    </div>
+    {% if caller %}<div class="qt-actions">{{ caller() }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+
+{# ── Badge; tone: neutral, success, danger, warn, info, accent. dot=true adds a dot when no icon ── #}
+{% macro badge(text, tone='neutral', icon=none, dot=false) -%}
+<span class="qt-badge qt-badge--{{ tone }}{{ ' qt-badge--dot' if dot and not icon else '' }}">{% if icon %}<i class="fa-solid {{ icon }}" aria-hidden="true"></i>{% endif %}{{ text }}</span>
+{%- endmacro %}
+
+
+{# ── Alert; tone: info, success, warn, danger. The call body is the message ── #}
+{% macro alert(title=none, tone='info', icon=none) -%}
+{% set icons = {'info': 'fa-circle-info', 'success': 'fa-circle-check', 'warn': 'fa-triangle-exclamation', 'danger': 'fa-circle-exclamation'} %}
+<div class="qt-alert qt-alert--{{ tone }}" role="{{ 'alert' if tone == 'danger' else 'status' }}">
+    <i class="fa-solid {{ icon or icons.get(tone, 'fa-circle-info') }}" aria-hidden="true"></i>
+    <div class="qt-alert-text">
+        {% if title %}<strong class="qt-alert-title">{{ title }}</strong>{% endif %}
+        {% if caller %}{{ caller() }}{% endif %}
+    </div>
+</div>
+{%- endmacro %}
+
+
+{# ── Tabs as links; items: list of dicts {key, label, href, icon?, count?} ── #}
+{% macro tabs(items, active, label='Views') -%}
+<nav class="qt-tabs" aria-label="{{ label }}">
+    {% for t in items %}
+    <a href="{{ t.href }}" class="qt-tab{{ ' is-active' if t.key == active else '' }}"{% if t.key == active %} aria-current="page"{% endif %}>
+        {% if t.icon %}<i class="fa-solid {{ t.icon }}" aria-hidden="true"></i>{% endif %}{{ t.label }}
+        {% if t.count is defined and t.count is not none %}<span class="qt-tab-count">{{ t.count }}</span>{% endif %}
+    </a>
+    {% endfor %}
+</nav>
+{%- endmacro %}
+
+
+{# ── Switch and checkbox (real checkboxes, so forms post them as usual) ── #}
+{% macro switch(name, checked=false, label=none, value='true', extra='') -%}
+<label class="qt-switch">
+    <input type="checkbox" name="{{ name }}" value="{{ value }}"{% if checked %} checked{% endif %} {{ extra|safe }}>
+    <span class="qt-switch-track" aria-hidden="true"></span>
+    {% if label %}<span>{{ label }}</span>{% endif %}
+</label>
+{%- endmacro %}
+
+{% macro checkbox(name, checked=false, label=none, value='true', extra='') -%}
+<label class="qt-check">
+    <input type="checkbox" name="{{ name }}" value="{{ value }}"{% if checked %} checked{% endif %} {{ extra|safe }}>
+    <span class="qt-check-box" aria-hidden="true"></span>
+    {% if label %}<span>{{ label }}</span>{% endif %}
+</label>
+{%- endmacro %}
+
+
+{# ── Modal on a native <dialog>. Two slots, called with the slot name:
+       {% call(slot) ui.modal('itemModal', 'Add item', 'fa-box') %}
+           {% if slot == 'body' %} ...fields... {% else %} ...buttons... {% endif %}
+       {% endcall %}
+       form_attrs wraps body and footer in a <form> (e.g. 'hx-post="/item/create"').
+       Open with any element carrying data-qt-modal-open="itemModal"; elements with
+       data-qt-modal-close (and Esc, and a click outside) close it. size: sm, lg ── #}
+{% macro modal(id, title, icon='fa-pen', tone=none, size=none, form_attrs=none) -%}
+{% set t = tone or _ICON_TONES.get(icon) or 'blue' %}
+{% set foot = caller('foot') %}
+<dialog id="{{ id }}" class="qt-modal{{ ' qt-modal--' ~ size if size else '' }}" aria-labelledby="{{ id }}-title">
+    {% if form_attrs %}<form class="qt-modal-form" {{ form_attrs|safe }}>{% endif %}
+    <header class="qt-modal-head qt-tone--{{ t }}">
+        <i class="fa-solid {{ icon }}" aria-hidden="true"></i>
+        <h3 id="{{ id }}-title">{{ title }}</h3>
+        <button type="button" class="qt-modal-close" data-qt-modal-close aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    </header>
+    <div class="qt-modal-body">{{ caller('body') }}</div>
+    {% if foot|trim %}<footer class="qt-modal-foot">{{ foot }}</footer>{% endif %}
+    {% if form_attrs %}</form>{% endif %}
+</dialog>
+{%- endmacro %}
+
+
+{# ── Progress bar (takes the color of the card it sits in) ── #}
+{% macro progress(value, max=100, label=none) -%}
+{% set v = [[(value or 0)|float, 0]|max, max|float]|min %}
+<div class="qt-progress" role="progressbar" aria-valuenow="{{ v }}" aria-valuemin="0" aria-valuemax="{{ max }}"{% if label %} aria-label="{{ label }}"{% endif %}>
+    <span style="width: {{ '%.1f'|format(v / max * 100 if max else 0) }}%"></span>
+</div>
+{%- endmacro %}
+
+
+{# ── A labelled date field for ui.filter_bar ── #}
+{% macro date_filter(name, value=none, label='Date') -%}
+<label class="qt-filter-field">
+    <span>{{ label }}</span>
+    <input type="date" name="{{ name }}" value="{{ value or '' }}" class="qt-input">
+</label>
+{%- endmacro %}
+
+
+{# ══ Forms ══════════════════════════════════════════════════════════════
+   {% call ui.form_layout() %}                       section menu + form
+     <form ...>
+       {% call ui.form_section('Profile', 'fa-id-card', 'Login details') %}
+         {% call ui.form_grid() %}
+           {% call ui.form_field('Name', required=true) %}
+             {{ ui.input('name', farmer.name, icon='fa-user', required=true) }}
+           {% endcall %}
+         {% endcall %}
+       {% endcall %}
+       {{ ui.form_actions('/farmer/', 'Save changes') }}
+     </form>
+   {% endcall %}
+   ══════════════════════════════════════════════════════════════════════ #}
+
+{# Two columns: a sticky section menu (built by js/theme.js) and the form #}
+{% macro form_layout() -%}
+<div class="qt-form-layout">
+    <nav class="qt-form-nav" aria-label="Form sections" data-qt-form-nav></nav>
+    <div class="qt-form-main">{{ caller() }}</div>
+</div>
+{%- endmacro %}
+
+{# A form section with a colored icon header; tone defaults from the icon like ui.card #}
+{% macro form_section(title, icon, subtitle=none, tone=none, id=none, badge=none) -%}
+{% set t = tone or _ICON_TONES.get(icon) or _TONES[(title|length + icon|length) % _TONES|length] %}
+<section class="settings-card qt-tone--{{ t }}"{% if id %} id="{{ id }}"{% endif %}>
+    <div class="section-header">
+        <div class="section-header-left">
+            <div class="section-icon"><i class="fa-solid {{ icon }}" aria-hidden="true"></i></div>
+            <div>
+                <h3>{{ title }}</h3>
+                {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+            </div>
+        </div>
+        {% if badge %}<span class="status-pill neutral">{{ badge }}</span>{% endif %}
+    </div>
+    {{ caller() }}
+</section>
+{%- endmacro %}
+
+{% macro form_grid() -%}
+<div class="form-grid">{{ caller() }}</div>
+{%- endmacro %}
+
+{# Label + control (the call body) + optional help text; wide spans the full row #}
+{% macro form_field(label, required=false, help=none, wide=false, for_id=none) -%}
+<div class="form-field{{ ' full-width' if wide else '' }}">
+    <label{% if for_id %} for="{{ for_id }}"{% endif %}>{{ label }}{% if required %} <span class="required">*</span>{% endif %}</label>
+    {{ caller() }}
+    {% if help %}<small class="field-help">{{ help }}</small>{% endif %}
+</div>
+{%- endmacro %}
+
+{# Text-like input; locked=true makes it read-only (shown as Locked); extra holds raw attributes #}
+{% macro input(name, value=none, icon=none, type='text', placeholder=none, required=false, locked=false, id=none, extra='') -%}
+{% set control -%}
+<input name="{{ name }}" type="{{ type }}" class="form-control" value="{{ value if value is not none else '' }}"{% if id %} id="{{ id }}"{% endif %}{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{% if required %} required{% endif %}{% if locked %} readonly{% endif %} {{ extra|safe }}>
+{%- endset %}
+{% if icon %}<div class="input-wrapper"><i class="fa-solid {{ icon }}" aria-hidden="true"></i>{{ control }}</div>{% else %}{{ control }}{% endif %}
+{%- endmacro %}
+
+{# Dropdown; options: list of (value, label) pairs. On/off option pairs get their colors from js/theme.js #}
+{% macro select(name, options, selected=none, icon=none, placeholder=none, required=false, locked=false, id=none, extra='') -%}
+{% set control -%}
+<select name="{{ name }}" class="form-control"{% if id %} id="{{ id }}"{% endif %}{% if required %} required{% endif %}{% if locked %} tabindex="-1" aria-disabled="true"{% endif %} {{ extra|safe }}>
+    {% if placeholder %}<option value="">{{ placeholder }}</option>{% endif %}
+    {% for value, text in options %}
+    <option value="{{ value }}"{% if selected is not none and value|string == selected|string %} selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+</select>
+{%- endset %}
+{% if icon %}<div class="input-wrapper"><i class="fa-solid {{ icon }}" aria-hidden="true"></i>{{ control }}</div>{% else %}{{ control }}{% endif %}
+{%- endmacro %}
+
+{# Sticky save bar: Cancel link + Save button #}
+{% macro form_actions(cancel_url, submit_label='Save changes', submit_id=none, cancel_label='Cancel', disabled=false) -%}
+<div class="form-actions">
+    <a href="{{ cancel_url }}" class="btn btn-ghost"><i class="fa-solid fa-xmark" aria-hidden="true"></i> {{ cancel_label }}</a>
+    <button type="submit" class="btn btn-primary"{% if submit_id %} id="{{ submit_id }}"{% endif %}{% if disabled %} disabled{% endif %}><i class="fa-solid fa-check" aria-hidden="true"></i> {{ submit_label }}</button>
+</div>
 {%- endmacro %}

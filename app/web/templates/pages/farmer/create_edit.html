@@ -4,55 +4,15 @@
     {{ 'Edit' if farmer else 'Create' }} Farmer Master - VITCO
 {% endblock %}
 
-{% block styles %}
-<style>
-    #submit-btn:disabled {
-        opacity: 0.65 !important;
-        background: #9ca3af !important;
-        border-color: #9ca3af !important;
-        cursor: not-allowed !important;
-        box-shadow: none !important;
-        transform: none !important;
-    }
-</style>
-{% endblock %}
-
 {% block content %}
+{% import "macros/ui.html" as ui %}
 
-<div class="animate-fadeIn mcc-page">
+<div class="animate-fadeIn mcc-page qt-page">
 
     <!-- =========================================================
          PAGE HEADER
     ========================================================== -->
-    <div class="page-header">
-        <div class="page-header-content">
-
-            <div class="page-header-icon">
-                <i class="fa-solid {{ 'fa-user-pen' if farmer else 'fa-user-plus' }}"></i>
-            </div>
-
-            <div>
-                <h2 class="page-title">
-                    {{ 'Edit Farmer supplier' if farmer else 'Register New Farmer' }}
-                </h2>
-
-                <p class="page-subtitle">
-                    {{ 
-                        'Update supplier profile, credentials, and bank settlement parameters.'
-                        if farmer
-                        else
-                        'Configure a new milk supplying farmer account.'
-                    }}
-                </p>
-            </div>
-
-        </div>
-
-        <a href="/farmer/" class="btn btn-ghost">
-            <i class="fa-solid fa-arrow-left"></i>
-            Back to Farmer Master
-        </a>
-    </div>
+    {% call ui.page_header('Milk supplier', 'Edit farmer' if farmer else 'New farmer', back_url='/farmer/', back_label='Back to farmer list') %}{% endcall %}
 
 
     <!-- =========================================================
@@ -100,15 +60,15 @@
                     </div>
 
                     <div>
-                        <h3>Farmer Profile</h3>
-                        <p>Basic credentials and system identity info.</p>
+                        <h3>Farmer profile</h3>
+                        <p>Login details and how this farmer is set up</p>
                     </div>
                 </div>
 
                 {% if farmer %}
-                <span class="status-pill success">
-                    <i class="fa-solid fa-circle"></i>
-                    Existing Supplier
+                <span class="status-pill neutral">
+                    <i class="fa-solid fa-pen"></i>
+                    Editing
                 </span>
                 {% else %}
                 <span class="status-pill neutral">
@@ -124,18 +84,17 @@
 
                 <!-- Assigned VLCC -->
                 <div class="form-field">
-                    <label>Assigned VLCC Center <span class="required">*</span></label>
+                    <label>VLCC <span class="required">*</span></label>
                     <div class="input-wrapper">
                         <i class="fa-solid fa-building-ngo"></i>
                         {# VLCC login: its own VLCC comes pre-selected and cannot be changed #}
                         {% set lock_vlcc = current_user and current_user.role|int == 5 %}
                         <select id="vlcc-select" name="vlcc_id" class="form-control" required
-                            {% if lock_vlcc %}tabindex="-1" aria-disabled="true"
-                            style="pointer-events: none; background-color: #f1f5f9; cursor: not-allowed;"{% endif %}
+                            {% if lock_vlcc %}tabindex="-1" aria-disabled="true"{% endif %}
                             onchange="toggleFormFields(this.value)"
                         >
                             {% if not lock_vlcc %}
-                            <option value="" disable>Select VLCC Center</option>
+                            <option value="">Select VLCC</option>
                             {% endif %}
                             {% for center in vlccs %}
                             <option
@@ -152,7 +111,7 @@
                 <!-- FARMER CODE -->
                 <div class="form-field">
                     <label>
-                        Farmer Code
+                        Farmer code
                         <span class="required">*</span>
                     </label>
 
@@ -185,13 +144,9 @@
                         />
                     </div>
 
-                    <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
-                        <div
-                            id="farmer-code-validation-message"
-                            class="field-feedback"
-                            style="display: block !important; margin: 0;"
-                        ></div>
-                        <span id="farmer-code-loading" class="htmx-indicator" style="font-size: 0.85rem; color: #6b7280; display: none;"><i class="fa-solid fa-spinner fa-spin"></i> Checking...</span>
+                    <div class="qt-field-status">
+                        <div id="farmer-code-validation-message" class="field-feedback"></div>
+                        <span id="farmer-code-loading" class="htmx-indicator qt-checking"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Checking...</span>
                     </div>
                 </div>
 
@@ -199,7 +154,7 @@
                 <!-- NAME -->
                 <div class="form-field">
                     <label>
-                        Farmer Name
+                        Name
                         <span class="required">*</span>
                     </label>
 
@@ -210,7 +165,7 @@
                             type="text"
                             name="name"
                             class="form-control"
-                            placeholder="Farmer Name"
+                            placeholder="Full name"
                             value="{{ farmer.name if farmer else '' }}"
                             required
                         />
@@ -221,7 +176,7 @@
                 <!-- EMAIL -->
                 <div class="form-field">
                     <label>
-                        Registered Email
+                        Email
                         <span class="required">*</span>
                     </label>
 
@@ -243,7 +198,7 @@
                 <!-- MOBILE -->
                 <div class="form-field">
                     <label>
-                        Registered Mobile
+                        Mobile
                         <span class="required">*</span>
                     </label>
 
@@ -270,7 +225,7 @@
                 <!-- PASSWORD -->
                 <div class="form-field">
                     <label>
-                        Farmer Account Password
+                        Password
                         {% if not farmer %}
                         <span class="required">*</span>
                         {% endif %}
@@ -309,7 +264,7 @@
 
                 <!-- Assigned Chart Rank: R<n> picks the VLCC's n-th assigned rate chart at collection -->
                 <div class="form-field">
-                    <label>Assigned Chart Rank</label>
+                    <label>Chart rank</label>
                     <div class="input-wrapper">
                         <i class="fa-solid fa-file-invoice-dollar"></i>
                         <select id="rate-chart-select" name="assigned_chart_rank" class="form-control">
@@ -324,7 +279,7 @@
 
                 <!-- MILK TYPE -->
                 <div class="form-field">
-                    <label>Preferred Milk Type</label>
+                    <label>Milk type</label>
                     <div class="input-wrapper">
                         <i class="fa-solid fa-cow"></i>
                         <select name="milk_type" class="form-control">
@@ -338,7 +293,7 @@
 
                 <!-- SMS ENABLED -->
                 <div class="form-field">
-                    <label>SMS Notification</label>
+                    <label>SMS alerts</label>
                     <div class="input-wrapper">
                         <i class="fa-solid fa-message"></i>
                         <select name="sms_enabled" class="form-control">
@@ -351,7 +306,7 @@
 
                 <!-- ACTIVE STATUS -->
                 <div class="form-field">
-                    <label>Account Status</label>
+                    <label>Account status</label>
                     <div class="input-wrapper">
                         <i class="fa-solid fa-toggle-on"></i>
                         <select name="is_active" class="form-control">
@@ -364,7 +319,7 @@
 
                 <!-- PROFILE IMAGE -->
                 <div class="form-field full-width">
-                    <label>Profile Image / Supplier Avatar</label>
+                    <label>Photo</label>
 
                     <div class="file-uploader">
                         <input
@@ -430,8 +385,8 @@
                     </div>
 
                     <div>
-                        <h3>Supplier Address Details</h3>
-                        <p>Verify official contact address details.</p>
+                        <h3>Address</h3>
+                        <p>Where the farmer lives</p>
                     </div>
                 </div>
 
@@ -442,7 +397,7 @@
 
                 <!-- ADDRESS LINE -->
                 <div class="form-field full-width">
-                    <label>Street Address Line</label>
+                    <label>Street</label>
 
                     <div class="input-wrapper">
                         <i class="fa-solid fa-route"></i>
@@ -451,7 +406,7 @@
                             name="line"
                             type="text"
                             class="form-control"
-                            placeholder="Address details"
+                            placeholder="House, street, village"
                             value="{{ address.line if farmer and address and address.line else '' }}"
                         />
                     </div>
@@ -496,7 +451,7 @@
 
                 <!-- PINCODE -->
                 <div class="form-field">
-                    <label>Area Pincode</label>
+                    <label>Pincode</label>
 
                     <div class="input-wrapper">
                         <i class="fa-solid fa-location-pin"></i>
@@ -530,8 +485,8 @@
                     </div>
 
                     <div>
-                        <h3>Settlement Bank Details</h3>
-                        <p>Bank options for direct payment settlements.</p>
+                        <h3>Bank account</h3>
+                        <p>Where milk payments are sent</p>
                     </div>
 
                 </div>
@@ -542,58 +497,73 @@
             <div class="form-grid">
 
                 <div class="form-field">
-                    <label>Bank Institution Name</label>
-                    <input
-                        name="bank_name"
-                        type="text"
-                        class="form-control"
-                        placeholder="State Bank of India"
-                        value="{{ bank_account.bank_name if farmer else '' }}"
-                    />
+                    <label>Bank name</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-building-columns"></i>
+                        <input
+                            name="bank_name"
+                            type="text"
+                            class="form-control"
+                            placeholder="State Bank of India"
+                            value="{{ (bank_account.bank_name or '') if farmer and bank_account else '' }}"
+                        />
+                    </div>
                 </div>
 
                 <div class="form-field">
-                    <label>Account Holder Name</label>
-                    <input
-                        name="account_holder"
-                        type="text"
-                        class="form-control"
-                        placeholder="Account holder name"
-                        value="{{ bank_account.account_holder if farmer else '' }}"
-                    />
+                    <label>Account holder</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-user"></i>
+                        <input
+                            name="account_holder"
+                            type="text"
+                            class="form-control"
+                            placeholder="Name on the account"
+                            value="{{ (bank_account.account_holder or '') if farmer and bank_account else '' }}"
+                        />
+                    </div>
                 </div>
 
                 <div class="form-field">
-                    <label>IFSC Branch Code</label>
-                    <input
-                        name="ifsc_code"
-                        type="text"
-                        class="form-control"
-                        placeholder="SBIN0001234"
-                        value="{{ bank_account.ifsc_code if farmer else '' }}"
-                    />
+                    <label>IFSC code</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-hashtag"></i>
+                        <input
+                            name="ifsc_code"
+                            type="text"
+                            class="form-control"
+                            placeholder="SBIN0001234"
+                            value="{{ (bank_account.ifsc_code or '') if farmer and bank_account else '' }}"
+                        />
+                    </div>
                 </div>
 
                 <div class="form-field">
-                    <label>Bank Account Number</label>
-                    <input
-                        name="account_number"
-                        type="text"
-                        class="form-control"
-                        placeholder="Bank account number"
-                        value="{{ bank_account.account_number if farmer else '' }}"
-                    />
+                    <label>Account number</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-credit-card"></i>
+                        <input
+                            name="account_number"
+                            type="text"
+                            class="form-control"
+                            placeholder="Account number"
+                            value="{{ (bank_account.account_number or '') if farmer and bank_account else '' }}"
+                        />
+                    </div>
                 </div>
 
                 <div class="form-field full-width">
-                    <label>UPI ID (Optional)</label>
-                    <input
-                        name="upi_id"
-                        type="text"
-                        class="form-control"
-                        placeholder="upi@handle"
-                        value="{{ bank_account.upi_id if farmer else '' }}"
-                    />
+                    <label>UPI ID</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-at"></i>
+                        <input
+                            name="upi_id"
+                            type="text"
+                            class="form-control"
+                            placeholder="name@upi"
+                            value="{{ (bank_account.upi_id or '') if farmer and bank_account else '' }}"
+                        />
+                    </div>
                 </div>
 
             </div>
@@ -605,17 +575,20 @@
              SUBMIT ACTIONS
         ====================================================== -->
         <div class="form-actions">
-            
+
+            <a href="/farmer/" class="btn btn-ghost">
+                <i class="fa-solid fa-xmark"></i>
+                Cancel
+            </a>
+
             <button
                 id="submit-btn"
                 type="submit"
                 class="btn btn-primary"
             >
                 <i class="fa-solid fa-check"></i>
-                {{ 'Save Changes' if farmer else 'Register Farmer' }}
+                {{ 'Save changes' if farmer else 'Register farmer' }}
             </button>
-
-            <a href="/farmer/" class="btn btn-ghost">Cancel</a>
 
         </div>
 
