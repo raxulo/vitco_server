@@ -4,7 +4,7 @@
  * Isolation note: `layouts/support.html` loads `css/theme.css` + `css/support.css`
  * (never `app.min.css`), and every selector here uses `.sp-*`, `html`, `body`,
  * `:root`, `*`, or `dialog.sp-dialog`. All colors come from `--qt-*` tokens so
- * Light Mode and Obsidian Carbon Dark Mode apply automatically.
+ * Light Mode and Neutral Graphite + Emerald Dark Mode apply automatically.
  */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -17,7 +17,8 @@ body.sp-body {
     font: 400 14px/1.5 var(--qt-font-body);
     -webkit-font-smoothing: antialiased;
 }
-html[data-theme="dark"] body.sp-body { background: #0c0d10; }
+html[data-theme="dark"] body.sp-body { background: #111113; }
+html[data-theme="dark"] .sp-sidebar { background: #161619; }
 
 :where(.sp-body) a { color: rgb(var(--qt-accent-ink)); text-decoration: none; }
 :where(.sp-body) a:hover { color: rgb(var(--qt-accent)); }
@@ -161,7 +162,10 @@ html[data-theme="dark"] body.sp-body { background: #0c0d10; }
 .sp-body .qt-empty h3 { font-family: var(--qt-font-display); font-size: 16px; font-weight: 600; color: var(--qt-text); margin: 2px 0 0; }
 .sp-body .qt-empty p { max-width: 400px; margin: 0; }
 .sp-body .qt-empty .qt-btn > i { width: auto; height: auto; background: none; box-shadow: none; font-size: 13px; color: inherit; }
-html[data-theme="dark"] .sp-body .qt-empty { border-color: #2f3542; }
+html[data-theme="dark"] .sp-body .qt-empty { border-color: #363640; }
+html[data-theme="dark"] .sp-bubble.is-staff { background: linear-gradient(135deg, #059669, #10b981); color: #ffffff; }
+html[data-theme="dark"] .sp-toast { background: #232329; border-color: #35353e; }
+html[data-theme="dark"] dialog.sp-dialog::backdrop { background: rgba(0, 0, 0, 0.70); }
 
 /* Support helpers using qt tokens */
 .sp-stack { display: grid; gap: var(--qt-gap); }

@@ -12,7 +12,7 @@
                 var t = localStorage.getItem("qt-theme") === "dark" ? "dark" : "light";
                 document.documentElement.setAttribute("data-theme", t);
                 var mc = document.getElementById("qt-theme-color");
-                if (mc) mc.setAttribute("content", t === "dark" ? "#111317" : "#4f6ef7");
+                if (mc) mc.setAttribute("content", t === "dark" ? "#161619" : "#4f6ef7");
             } catch (e) {}
         })();
     </script>
@@ -22,9 +22,9 @@
     <link rel="preload" href="{{ url_for('static', path='vendor/fonts/v1/inter-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ url_for('static', path='vendor/fonts/v1/fonts.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', path='vendor/fontawesome/6.4.0/css/all.min.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', path='css/theme.css?v=71') }}">
-    <link rel="stylesheet" href="{{ url_for('static', path='css/support.css') }}?v=16">
-    <script src="{{ url_for('static', path='js/theme.js?v=10') }}" defer></script>
+    <link rel="stylesheet" href="{{ url_for('static', path='css/theme.css?v=73') }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='css/support.css') }}?v=18">
+    <script src="{{ url_for('static', path='js/theme.js?v=12') }}" defer></script>
     <script src="{{ url_for('static', path='vendor/htmx/2.0.6/htmx.min.js') }}" defer></script>
     {% block styles %}{% endblock %}
 </head>

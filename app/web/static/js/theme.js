@@ -385,7 +385,7 @@
         }
         if (label) label.textContent = nextLabel;
         const meta = document.getElementById("qt-theme-color");
-        if (meta) meta.setAttribute("content", isDark ? "#111317" : "#4f6ef7");
+        if (meta) meta.setAttribute("content", isDark ? "#161619" : "#4f6ef7");
     };
 
     const set = (mode, persist = true) => {

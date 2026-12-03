@@ -67,10 +67,10 @@
 
     const draw = () => {
         const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-        const accent = isDark ? "#38bdf8" : "#4f6ef7";
-        const axisBase = isDark ? "#323846" : "#cbd5e1";
-        const axisGrid = isDark ? "#222732" : "#eef2f7";
-        const dotRing = isDark ? "#16191f" : "#fff";
+        const accent = isDark ? "#10b981" : "#4f6ef7";
+        const axisBase = isDark ? "#383842" : "#cbd5e1";
+        const axisGrid = isDark ? "#25252c" : "#eef2f7";
+        const dotRing = isDark ? "#1b1b1f" : "#fff";
         const series = values[metric] || [];
         const W = box.clientWidth;
         const H = box.clientHeight;
