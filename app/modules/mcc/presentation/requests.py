@@ -19,6 +19,7 @@ from app.core.validators import (
 _LIMIT_FIELDS = (
     "cow_min_fat", "cow_max_fat", "cow_min_snf", "cow_max_snf",
     "buffalo_min_fat", "buffalo_max_fat", "buffalo_min_snf", "buffalo_max_snf",
+    "standard_fat", "standard_snf",
     "min_fat", "max_fat", "min_snf", "max_snf",
 )
 from app.modules.mcc.domain.enums import MccType
@@ -102,6 +103,8 @@ class CreateMccRequest(BaseModel):
     buffalo_max_fat: float | None = Field(default=0.0, ge=0)
     buffalo_min_snf: float | None = Field(default=0.0, ge=0)
     buffalo_max_snf: float | None = Field(default=0.0, ge=0)
+    standard_fat: float | None = Field(default=0.0, ge=0)
+    standard_snf: float | None = Field(default=0.0, ge=0)
 
     # Fixed Rate Config
     fixed_rate: float | None = Field(default=0.0, ge=0)
@@ -240,6 +243,8 @@ class UpdateMccRequest(BaseModel):
     buffalo_max_fat: float | None = Field(default=0.0, ge=0)
     buffalo_min_snf: float | None = Field(default=0.0, ge=0)
     buffalo_max_snf: float | None = Field(default=0.0, ge=0)
+    standard_fat: float | None = Field(default=0.0, ge=0)
+    standard_snf: float | None = Field(default=0.0, ge=0)
 
     # Fixed Rate Config
     fixed_rate: float | None = Field(default=0.0, ge=0)

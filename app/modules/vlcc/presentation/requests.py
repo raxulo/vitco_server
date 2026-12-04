@@ -106,6 +106,8 @@ class CreateVlccRequest(BaseModel):
     buffalo_max_fat: float = Field(default=0.0, ge=0)
     buffalo_min_snf: float = Field(default=0.0, ge=0)
     buffalo_max_snf: float = Field(default=0.0, ge=0)
+    standard_fat: float = Field(default=0.0, ge=0)
+    standard_snf: float = Field(default=0.0, ge=0)
 
     @model_validator(mode="after")
     def _milk_quality_rules(self):
@@ -115,6 +117,7 @@ class CreateVlccRequest(BaseModel):
         limit_at_most(self, (
             "cow_min_fat", "cow_max_fat", "cow_min_snf", "cow_max_snf",
             "buffalo_min_fat", "buffalo_max_fat", "buffalo_min_snf", "buffalo_max_snf",
+            "standard_fat", "standard_snf",
         ))
         apply_milk_quality_rules(self)
         apply_shift_time_rules(self)

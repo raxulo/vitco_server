@@ -113,6 +113,8 @@ class MccAssembler:
                 buffalo_max_fat=form.buffalo_max_fat or 0.0,
                 buffalo_min_snf=form.buffalo_min_snf or 0.0,
                 buffalo_max_snf=form.buffalo_max_snf or 0.0,
+                standard_fat=form.standard_fat or 0.0,
+                standard_snf=form.standard_snf or 0.0,
             ) if form.mcc_type==MccType.NORMAL or form.mcc_type==MccType.FAT_SNF else None,
             fixed_rate_config=CreateFixedRateConfigCommand(
                 fixed_rate=form.fixed_rate or 0.0,
@@ -204,6 +206,8 @@ class MccAssembler:
                 buffalo_max_fat=form.buffalo_max_fat or 0.0,
                 buffalo_min_snf=form.buffalo_min_snf or 0.0,
                 buffalo_max_snf=form.buffalo_max_snf or 0.0,
+                standard_fat=form.standard_fat or 0.0,
+                standard_snf=form.standard_snf or 0.0,
             ) if form.mcc_type==MccType.NORMAL or form.mcc_type==MccType.FAT_SNF else None,
             fixed_rate_config=CreateFixedRateConfigCommand(
                 fixed_rate=form.fixed_rate or 0.0,

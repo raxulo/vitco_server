@@ -84,6 +84,8 @@ _SHEET_COLUMNS = (
     _MILK.c.buffalo_max_fat.label("buffalo_max_fat"),
     _MILK.c.buffalo_min_snf.label("buffalo_min_snf"),
     _MILK.c.buffalo_max_snf.label("buffalo_max_snf"),
+    _MILK.c.standard_fat.label("standard_fat"),
+    _MILK.c.standard_snf.label("standard_snf"),
 )
 
 _IN_CHUNK = 900

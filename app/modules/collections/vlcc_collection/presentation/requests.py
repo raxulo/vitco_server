@@ -27,6 +27,7 @@ class CreateVlccCollectionRequest(BaseModel):
     weight_unit: WeightUnit = Field(default=WeightUnit.LITER)
     measurement_mode: MeasurementMode = Field(default=MeasurementMode.MANUAL)
     rate_per_unit: Decimal = Field(default=Decimal("0.00"))
+    standard_rate: Decimal = Field(default=Decimal("0.00"), ge=Decimal("0"))
     total_amount: Decimal = Field(default=Decimal("0.00"))
     payment_mode: PaymentMode | None = Field(default=PaymentMode.CASH)
     status: CollectionStatus = Field(default=CollectionStatus.UNPAID)
@@ -47,6 +48,7 @@ class UpdateVlccCollectionRequest(BaseModel):
     weight_unit: WeightUnit
     measurement_mode: MeasurementMode
     rate_per_unit: Decimal
+    standard_rate: Decimal | None = Field(default=None, ge=Decimal("0"))
     total_amount: Decimal
     payment_mode: PaymentMode | None = Field(default=PaymentMode.CASH)
     status: CollectionStatus = Field(default=CollectionStatus.UNPAID)

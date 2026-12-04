@@ -14,6 +14,7 @@ class ReportType(StrEnum):
     MCC_FIXED_RATE_PAYMENT_SUMMARY = "mcc_fixed_rate_payment_summary"
     MCC_PAYMENT_SUMMARY = "mcc_payment_summary"
     MCC_VLCC_BILL = "mcc_vlcc_bill"
+    MCC_VLCC_BILL_STD_RATE = "mcc_vlcc_bill_std_rate"
     MCC_BILL_COMPARISON = "mcc_bill_comparison"
     MCC_VLCC_COMPARISON = "mcc_vlcc_comparison"
     MCC_WEIGHT_SHIFT_SUMMARY = "mcc_weight_shift_summary"
@@ -30,6 +31,7 @@ class ReportType(StrEnum):
 
     VLCC_SHIFT_SUMMARY = "vlcc_shift_summary"
     VLCC_MEMBER_LEDGER = "vlcc_member_ledger"
+    VLCC_MEMBER_LEDGER_STD_RATE = "vlcc_member_ledger_std_rate"
     VLCC_DATE_WISE = "vlcc_date_wise"
     VLCC_VLCC_WISE = "vlcc_vlcc_wise"
     VLCC_MILK_BILL_SUMMARY = "vlcc_milk_bill_summary"

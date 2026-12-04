@@ -137,7 +137,7 @@
 
         let shouldDisable = false;
 
-        if (reportType === 'vlcc_member_ledger' || reportType === 'vlcc_milk_bill_summary') {
+        if (reportType === 'vlcc_member_ledger' || reportType === 'vlcc_member_ledger_std_rate' || reportType === 'vlcc_milk_bill_summary') {
             if (!codeFrom || !codeTo) shouldDisable = true;
         } else if (reportType === 'vlcc_duplicate_receipt') {
             if (!memberCode) shouldDisable = true;
@@ -192,7 +192,7 @@
             setVis(startShiftContainer, true);
             setVis(endShiftContainer, true);
 
-            if (reportType === 'vlcc_member_ledger' || reportType === 'vlcc_milk_bill_summary') {
+            if (reportType === 'vlcc_member_ledger' || reportType === 'vlcc_member_ledger_std_rate' || reportType === 'vlcc_milk_bill_summary') {
                 setVis(codeFromContainer, true);
                 setVis(codeToContainer, true);
             } else {

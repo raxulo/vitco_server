@@ -19,7 +19,7 @@ from app.modules.reports.application.dto import ReportResult
 
 _TWO_DECIMALS = frozenset({
     "quantity", "total_quantity", "grand_quantity", "net_qty",
-    "rate", "average_rate", "grand_rate",
+    "rate", "standard_rate", "average_rate", "grand_rate",
     "amount", "total_amount", "grand_amount",
     "soc_value", "total_soc_value", "net_amount", "total_net_amount",
     "round_diff", "total_round_diff", "ded_advance", "total_ded_advance", "ded_fg", "total_ded_fg",

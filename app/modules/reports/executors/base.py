@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import Integer, cast, select
 from app.modules.mcc.infrastructure.models import MccModel
 from app.modules.common.address.infrastructure.models import AddressModel
+from decimal import Decimal
 from typing import Any
 from typing import Mapping
 from app.modules.reports.application.dto import ReportMetadata
@@ -233,6 +234,13 @@ class ReportExecutor(ABC):
 
     def avg_rate(self, amount, quantity):
         return to_fixed_2(amount / quantity) if quantity > 0 else 0.0
+
+    @staticmethod
+    def component_kg(quantity, percent) -> str:
+        """Fat/SNF weight in kg = (quantity * percent) / 100, truncated to 3 decimals."""
+        qty = quantity if isinstance(quantity, Decimal) else Decimal(str(quantity or 0))
+        pct = percent if isinstance(percent, Decimal) else Decimal(str(percent or 0))
+        return fixed((qty * pct) / 100, 3)
 
     def short_date(self, datetime_obj: datetime) -> str:
         return datetime_obj.strftime("%d/%m")

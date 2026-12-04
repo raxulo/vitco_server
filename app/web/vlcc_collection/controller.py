@@ -30,6 +30,7 @@ from app.web.framework.collection_list import (
     period_model,
 )
 from app.web.framework.renderer import Renderer
+from app.web.ratechart.controller import RateChartController
 from app.web.vlcc_collection.assembler import VlccCollectionAssembler
 from app.modules.collections.vlcc_collection.presentation.requests import (
     CreateVlccCollectionRequest,
@@ -187,6 +188,8 @@ class VlccCollectionController:
             "rate_charts": [],
             "farmers": [],
             "buffalo_min_fat": None,
+            "standard_fat": 0.0,
+            "standard_snf": 0.0,
         }
         if vlcc_id is None:
             return model
@@ -212,6 +215,8 @@ class VlccCollectionController:
                     GetMilkQualityConfigQuery(id=vlcc.milk_quality_config_id)
                 )
                 model["buffalo_min_fat"] = quality.buffalo_min_fat
+                model["standard_fat"] = quality.standard_fat
+                model["standard_snf"] = quality.standard_snf
             except Exception:
                 pass
         return model
@@ -313,6 +318,9 @@ class VlccCollectionController:
         VlccCollectionController._deny_farmer(request)
         form_data = dict(await request.form())
 
+        if "standard_rate" in form_data and form_data["standard_rate"] == "":
+            form_data["standard_rate"] = 0.0
+
         # Entry date and shift are the server's, from the VLCC's shift timings (DECISION-029)
         try:
             entry_vlcc_id = UUID(str(form_data.get("vlcc_id", "")).strip())
@@ -324,6 +332,16 @@ class VlccCollectionController:
             form_data["shift"] = int(shift)
             if not form_data.get("weight_unit"):
                 form_data["weight_unit"] = await VlccCollectionController._entry_weight_unit(request, entry_vlcc_id)
+            if form_data.get("chart_id"):
+                try:
+                    vlcc = await GetHandler.vlcc_handler(request).get(GetVlccQuery(id=entry_vlcc_id, owner=request.state.user))
+                    std_rate = await RateChartController.resolve_standard_rate(
+                        request, form_data.get("chart_id"), getattr(vlcc, "milk_quality_config_id", None), form_data.get("milk_type")
+                    )
+                    if std_rate is not None:
+                        form_data["standard_rate"] = std_rate
+                except Exception:
+                    pass
 
         data = CreateVlccCollectionRequest.model_validate(form_data)
         command = VlccCollectionAssembler.create(data=data)
@@ -389,10 +407,20 @@ class VlccCollectionController:
         if "payment_mode" not in form_data or not form_data["payment_mode"]:
             form_data["payment_mode"] = 1
 
-        nullable_fields = ["fat_percent", "snf_percent", "rank"]
+        nullable_fields = ["fat_percent", "snf_percent", "rank", "standard_rate"]
         for field in nullable_fields:
             if field in form_data and (form_data[field] == "" or form_data[field] == "None"):
                 form_data[field] = None
+        if form_data.get("chart_id"):
+            try:
+                vlcc = await GetHandler.vlcc_handler(request).get(GetVlccQuery(id=existing.vlcc_id, owner=user))
+                std_rate = await RateChartController.resolve_standard_rate(
+                    request, form_data.get("chart_id"), getattr(vlcc, "milk_quality_config_id", None), form_data.get("milk_type")
+                )
+                if std_rate is not None:
+                    form_data["standard_rate"] = std_rate
+            except Exception:
+                pass
 
         data = UpdateVlccCollectionRequest.model_validate(form_data)
         command = VlccCollectionAssembler.update(id=collection_id, data=data)

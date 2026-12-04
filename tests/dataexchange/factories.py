@@ -216,6 +216,8 @@ async def create_full_vlccs(
             buffalo_max_fat=14.0 if with_relations else None,
             buffalo_min_snf=7.0 if with_relations else None,
             buffalo_max_snf=15.0 if with_relations else None,
+            standard_fat=4.5 if with_relations else None,
+            standard_snf=8.5 if with_relations else None,
             vlcc_id=vlcc_id, user_id=user_id,
         )
         created.append(vlcc_values)
@@ -251,6 +253,7 @@ async def create_full_vlccs(
                 id=milk_id, user_id=user_id, cow_min_fat=2.5, cow_max_fat=10.0,
                 cow_min_snf=6.0, cow_max_snf=12.0, buffalo_min_fat=4.0, buffalo_max_fat=14.0,
                 buffalo_min_snf=7.0, buffalo_max_snf=15.0,
+                standard_fat=4.5, standard_snf=8.5,
             ))
 
         vlccs.append(dict(

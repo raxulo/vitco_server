@@ -145,6 +145,8 @@ class MilkQualityConfigRepository(
                 buffalo_max_fat=config.buffalo_max_fat,
                 buffalo_min_snf=config.buffalo_min_snf,
                 buffalo_max_snf=config.buffalo_max_snf,
+                standard_fat=config.standard_fat,
+                standard_snf=config.standard_snf,
             )
         )
 

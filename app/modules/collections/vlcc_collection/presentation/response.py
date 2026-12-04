@@ -28,6 +28,7 @@ class VlccCollectionResponse(BaseModel):
     weight_unit: WeightUnit
     measurement_mode: MeasurementMode
     rate_per_unit: Decimal
+    standard_rate: Decimal = Decimal("0.00")
     total_amount: Decimal
     payment_mode: PaymentMode
     status: CollectionStatus

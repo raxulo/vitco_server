@@ -312,6 +312,14 @@ VLCC_SHEET = SheetSpec(
             key="buffalo_max_snf", header="Buffalo Max SNF", section=Section.MILK_QUALITY, kind=ColumnKind.FLOAT,
             min_value=0.0, max_value=20.0, example="16.0", help="Empty on a new VLCC = 0.0.",
         ),
+        ColumnSpec(
+            key="standard_fat", header="Standard FAT", section=Section.MILK_QUALITY, kind=ColumnKind.FLOAT,
+            min_value=0.0, max_value=99.99, example="4.0", help="Empty on a new VLCC = 0.0.",
+        ),
+        ColumnSpec(
+            key="standard_snf", header="Standard SNF", section=Section.MILK_QUALITY, kind=ColumnKind.FLOAT,
+            min_value=0.0, max_value=99.99, example="8.5", help="Empty on a new VLCC = 0.0.",
+        ),
     ),
 )
 
@@ -326,6 +334,7 @@ VLCC_SETTINGS_KEYS = (
 VLCC_MILK_QUALITY_KEYS = (
     "cow_min_fat", "cow_max_fat", "cow_min_snf", "cow_max_snf",
     "buffalo_min_fat", "buffalo_max_fat", "buffalo_min_snf", "buffalo_max_snf",
+    "standard_fat", "standard_snf",
 )
 
 

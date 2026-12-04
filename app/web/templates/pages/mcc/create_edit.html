@@ -1172,6 +1172,51 @@
                 </div>
 
             </div>
+
+            <!-- STANDARD QUALITY -->
+            <div
+                id="standard-limits"
+                class="limit-panel"
+                style="margin-top: 24px;"
+            >
+                <div class="limit-panel-header">
+                    <div>
+                        <strong>Standard milk quality</strong>
+                        <span>Reference FAT &amp; SNF used for standard rate calculation</span>
+                    </div>
+                    <i class="fa-solid fa-sliders"></i>
+                </div>
+
+                <div class="form-grid four">
+                    <div class="form-field">
+                        <label>Standard fat</label>
+                        <input
+                            id="standard-fat"
+                            name="standard_fat"
+                            type="text"
+                            inputmode="decimal"
+                            maxlength="5"
+                            autocomplete="off"
+                            class="form-control"
+                            value="{{ milk_quality_config.standard_fat if (milk_quality_config and milk_quality_config.standard_fat is not none) else 0.0 }}"
+                        />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Standard SNF</label>
+                        <input
+                            id="standard-snf"
+                            name="standard_snf"
+                            type="text"
+                            inputmode="decimal"
+                            maxlength="5"
+                            autocomplete="off"
+                            class="form-control"
+                            value="{{ milk_quality_config.standard_snf if (milk_quality_config and milk_quality_config.standard_snf is not none) else 0.0 }}"
+                        />
+                    </div>
+                </div>
+            </div>
         </section>
 
         <!-- =====================================================

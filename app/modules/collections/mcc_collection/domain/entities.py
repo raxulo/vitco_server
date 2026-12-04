@@ -48,3 +48,4 @@ class MccCollection:
     created_at: datetime
     updated_at: datetime | None
     can_count: int = 0
+    standard_rate: Decimal = Decimal("0.00")

@@ -128,6 +128,8 @@
     function resetCollectionRate() {
         const rate = byId("cf-rate");
         if (rate) rate.value = "0.00";
+        const stdRate = byId("cf-standard-rate");
+        if (stdRate) stdRate.value = "0.00";
         updateCollectionAmount();
     }
 

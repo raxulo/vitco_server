@@ -36,6 +36,7 @@ class CreateVlccCollectionCommand:
     protein_percent: Decimal = Decimal("0.00")
     measurement_mode: MeasurementMode = MeasurementMode.MANUAL
     rate_per_unit: Decimal = Decimal("0.00")
+    standard_rate: Decimal = Decimal("0.00")
     total_amount: Decimal = Decimal("0.00")
     payment_mode: PaymentMode = PaymentMode.CASH
     status: CollectionStatus = CollectionStatus.UNPAID
@@ -71,6 +72,7 @@ class UpdateVlccCollectionCommand:
     is_datetime_edited: bool | None = None
     added_water_percent: Decimal | None = None
     protein_percent: Decimal | None = None
+    standard_rate: Decimal | None = None
 
 
 @dataclass(slots=True)

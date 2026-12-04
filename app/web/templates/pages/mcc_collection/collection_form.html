@@ -2,7 +2,9 @@
 <form hx-post="{% if collection %}/mcc-collections/edit/{{ collection.id }}{% else %}/mcc-collections/create{% endif %}"
       hx-target="#form-collection" hx-swap="outerHTML" id="form-collection"
       data-cattle-type="{{ setting.cattle_type|int if setting and setting.cattle_type is not none else 0 }}"
-      data-buffalo-min-fat="{{ buffalo_min_fat if buffalo_min_fat is not none else '' }}">
+      data-buffalo-min-fat="{{ buffalo_min_fat if buffalo_min_fat is not none else '' }}"
+      data-standard-fat="{{ standard_fat if standard_fat is not none else 0.0 }}"
+      data-standard-snf="{{ standard_snf if standard_snf is not none else 0.0 }}">
 
     <div class="form-grid qt-form-grid">
         <div class="form-group">
@@ -138,7 +140,8 @@
                 <i class="fa-solid fa-indian-rupee-sign" aria-hidden="true"></i>
                 <input readonly type="number" step="0.01" name="rate_per_unit" id="cf-rate" class="form-control" value="0.00"
                     required hx-get="/ratecharts/get-rate" hx-trigger="rate:calculate"
-                    hx-include="#cf-ratechart, #cf-fat, #cf-snf, #cf-type" hx-target="#group-rate" hx-swap="outerHTML">
+                    hx-include="#cf-ratechart, #cf-fat, #cf-snf, #cf-type, #cf-standard-fat, #cf-standard-snf" hx-target="#group-rate" hx-swap="outerHTML">
+                <input type="hidden" name="standard_rate" id="cf-standard-rate" value="{{ collection.standard_rate if collection else '0.00' }}">
             </div>
         </div>
 
@@ -188,6 +191,10 @@
         value="{{ setting.weight_collection_mode|int if setting else 1 }}">
     <input type="hidden" name="total_amount" id="cf-total-hidden"
         value="{{ collection.total_amount if collection else '0.00' }}">
+    <input type="hidden" name="standard_fat" id="cf-standard-fat"
+        value="{{ standard_fat if standard_fat is not none else 0.0 }}">
+    <input type="hidden" name="standard_snf" id="cf-standard-snf"
+        value="{{ standard_snf if standard_snf is not none else 0.0 }}">
 
     <div class="form-actions">
         <a href="/mcc-collections" class="btn btn-ghost">Cancel</a>

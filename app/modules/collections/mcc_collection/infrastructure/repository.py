@@ -138,6 +138,7 @@ class MccCollectionRepository(IMccCollectionRepository):
         model.protein_percent = entity.protein_percent
         model.measurement_mode = entity.measurement_mode
         model.rate_per_unit = entity.rate_per_unit
+        model.standard_rate = entity.standard_rate
         model.total_amount = entity.total_amount
         model.payment_mode = entity.payment_mode
         model.status = entity.status
@@ -300,6 +301,7 @@ class MccCollectionRepository(IMccCollectionRepository):
                 MccCollectionModel.sample_number,
                 MccCollectionModel.can_count,
                 MccCollectionModel.rate_per_unit,
+                MccCollectionModel.standard_rate,
                 MccCollectionModel.payment_mode,
                 MccCollectionModel.quantity_collection_mode,
                 MccCollectionModel.weight_unit,
@@ -820,6 +822,7 @@ class MccCollectionRepository(IMccCollectionRepository):
                 snf_percent=row.MccCollectionModel.snf_percent,
                 clr_value=row.MccCollectionModel.clr_value,
                 rate_per_unit=row.MccCollectionModel.rate_per_unit,
+                standard_rate=row.MccCollectionModel.standard_rate,
                 total_amount=row.MccCollectionModel.total_amount,
                 payment_mode=row.MccCollectionModel.payment_mode,
                 status=row.MccCollectionModel.status,

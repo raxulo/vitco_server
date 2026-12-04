@@ -78,3 +78,21 @@ class MilkQualityConfigModel(
         default=0.0,
         nullable=False,
     )
+
+    # =========================================================
+    # Standard
+    # =========================================================
+
+    standard_fat: Mapped[float] = mapped_column(
+        Float,
+        default=0.0,
+        server_default="0",
+        nullable=False,
+    )
+
+    standard_snf: Mapped[float] = mapped_column(
+        Float,
+        default=0.0,
+        server_default="0",
+        nullable=False,
+    )

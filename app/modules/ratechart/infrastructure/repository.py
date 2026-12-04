@@ -777,7 +777,7 @@ class RateChartRepository(IRateChartRepository):
         if config is None:
             return 0.0
 
-        if milk_type is MilkType.COW:
+        if milk_type == MilkType.COW:
             std_fat = config.cow_standard_fat or 0
             std_snf = config.cow_standard_snf or 0
             std_rate = config.cow_standard_rate or 0

@@ -101,6 +101,7 @@ class MccCollectionHandler:
             protein_percent=command.protein_percent,
             measurement_mode=command.measurement_mode,
             rate_per_unit=command.rate_per_unit,
+            standard_rate=command.standard_rate,
             total_amount=command.total_amount,
             payment_mode=command.payment_mode,
             status=command.status,
@@ -170,6 +171,8 @@ class MccCollectionHandler:
                 collection.protein_percent = command.protein_percent
             collection.measurement_mode = command.measurement_mode
             collection.rate_per_unit = command.rate_per_unit
+            if command.standard_rate is not None:
+                collection.standard_rate = command.standard_rate
             collection.total_amount = command.total_amount
             collection.payment_mode = command.payment_mode
             collection.status = command.status
@@ -398,6 +401,8 @@ class MccCollectionHandler:
             raise ValidationException("Quantity must be positive.")
         if command.mcc_type != MccType.WEIGHT and command.rate_per_unit < 0:
             raise ValidationException("Rate cannot be negative.")
+        if command.standard_rate is not None and command.standard_rate < 0:
+            raise ValidationException("Standard rate cannot be negative.")
 
     async def _ensure_number_available(self, number: str) -> None:
         if await self._repository.exists_number(number):
@@ -422,6 +427,7 @@ class MccCollectionHandler:
             protein_percent=collection.protein_percent,
             measurement_mode=collection.measurement_mode,
             rate_per_unit=collection.rate_per_unit,
+            standard_rate=collection.standard_rate,
             total_amount=collection.total_amount,
             payment_mode=collection.payment_mode,
             status=collection.status,

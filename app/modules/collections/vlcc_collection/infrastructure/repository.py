@@ -125,6 +125,7 @@ class VlccCollectionRepository(IVlccCollectionRepository):
         model.protein_percent = entity.protein_percent
         model.measurement_mode = entity.measurement_mode
         model.rate_per_unit = entity.rate_per_unit
+        model.standard_rate = entity.standard_rate
         model.total_amount = entity.total_amount
         model.payment_mode = entity.payment_mode
         model.status = entity.status
@@ -299,6 +300,7 @@ class VlccCollectionRepository(IVlccCollectionRepository):
                 quantity=row.VlccCollectionModel.quantity,
                 weight_unit=row.VlccCollectionModel.weight_unit,
                 rate_per_unit=row.VlccCollectionModel.rate_per_unit,
+                standard_rate=row.VlccCollectionModel.standard_rate,
                 total_amount=row.VlccCollectionModel.total_amount,
                 status=row.VlccCollectionModel.status,
                 vlcc_name=row.vlcc_name,
@@ -570,6 +572,7 @@ class VlccCollectionRepository(IVlccCollectionRepository):
                 snf_percent=row.VlccCollectionModel.snf_percent,
                 clr_value=row.VlccCollectionModel.clr_value,
                 rate_per_unit=row.VlccCollectionModel.rate_per_unit,
+                standard_rate=row.VlccCollectionModel.standard_rate,
                 total_amount=row.VlccCollectionModel.total_amount,
                 payment_mode=row.VlccCollectionModel.payment_mode,
                 status=row.VlccCollectionModel.status,

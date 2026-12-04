@@ -16,7 +16,7 @@
         ["fixed-min-fat", "fixed-max-fat"],
         ["fixed-min-snf", "fixed-max-snf"],
     ];
-    const LIMIT_IDS = new Set(LIMIT_PAIRS.flat());
+    const LIMIT_IDS = new Set([...LIMIT_PAIRS.flat(), "standard-fat", "standard-snf"]);
     const SAMPLE_IDS = new Set(["sample-start", "sample-end"]);
     const SAMPLE_MAX_DIGITS = 6;
     const LIMIT_MAX = 99.99;

@@ -13,6 +13,9 @@ class CreateMilkQualityConfigRequest(BaseModel):
     buffalo_min_snf: float = Field(default=0.0, ge=0.0)
     buffalo_max_snf: float = Field(default=0.0, ge=0.0)
 
+    standard_fat: float = Field(default=0.0, ge=0.0)
+    standard_snf: float = Field(default=0.0, ge=0.0)
+
 
 class UpdateMilkQualityConfigRequest(BaseModel):
 
@@ -25,3 +28,6 @@ class UpdateMilkQualityConfigRequest(BaseModel):
     buffalo_max_fat: float | None = Field(None, ge=0.0)
     buffalo_min_snf: float | None = Field(None, ge=0.0)
     buffalo_max_snf: float | None = Field(None, ge=0.0)
+
+    standard_fat: float | None = Field(None, ge=0.0)
+    standard_snf: float | None = Field(None, ge=0.0)

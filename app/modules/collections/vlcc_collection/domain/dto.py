@@ -42,6 +42,7 @@ class VlccCollectionDto:
     rank: int | None
     clr_value : Decimal | None = None
     is_deleted: bool = False
+    standard_rate: Decimal = Decimal("0.00")
 
 
 @dataclass(slots=True, frozen=True, kw_only=True)
@@ -64,6 +65,7 @@ class VlccCollectionListDto:
     farmer_name: str | None = None
     farmer_code: str | None = None
     is_deleted: bool = False
+    standard_rate: Decimal = Decimal("0.00")
 
 
 @dataclass(slots=True, frozen=True, kw_only=True)
@@ -98,6 +100,7 @@ class VlccDetailedCollectionDto:
     snf_percent: Decimal | None = None
     clr_value: Decimal | None = None
     rate_per_unit: Decimal = Decimal("0.00")
+    standard_rate: Decimal = Decimal("0.00")
     total_amount: Decimal = Decimal("0.00")
     payment_mode: PaymentMode = PaymentMode.CASH
     status: CollectionStatus = CollectionStatus.UNPAID

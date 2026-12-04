@@ -37,4 +37,7 @@ class MilkQualityConfigMapper:
 
             buffalo_min_snf=model.buffalo_min_snf,
             buffalo_max_snf=model.buffalo_max_snf,
+
+            standard_fat=model.standard_fat,
+            standard_snf=model.standard_snf,
         )
