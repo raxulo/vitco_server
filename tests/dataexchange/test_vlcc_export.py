@@ -68,6 +68,8 @@ async def test_export_writes_only_this_owners_vlccs_in_code_order(database, tmp_
     assert first["receipt_size"] == "SMALL"
     assert first["cow_min_fat"] == 2.5
     assert first["buffalo_max_snf"] == 15.0
+    assert first["standard_fat"] == 4.5
+    assert first["standard_snf"] == 8.5
 
 
 async def test_vlcc_without_relations_exports_blank_cells(database, tmp_path):
@@ -93,7 +95,7 @@ async def test_export_file_layout_has_no_password_and_an_instructions_sheet(data
 
     assert book.sheetnames == ["VLCCs", "Instructions"]
     assert "Password" not in header
-    assert len(header) == 43  # 44 total - 1 import-only password
+    assert len(header) == 45  # 46 total - 1 import-only password
     assert header[0] == "VLCC Code *"
     assert header[1] == "UIC Code *"
     assert header[2] == "VLCC Name *"
@@ -121,5 +123,5 @@ async def test_vlcc_template_cached(tmp_path):
     book = load_workbook(path1, read_only=True)
     assert book.sheetnames == ["VLCCs", "Instructions"]
     header = next(book["VLCCs"].iter_rows(min_row=1, max_row=1, values_only=True))
-    assert len(header) == 44  # Template includes Password
+    assert len(header) == 46  # Template includes Password
     assert "Password" in header

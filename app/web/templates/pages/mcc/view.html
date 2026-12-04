@@ -93,6 +93,12 @@
                         {{ ui.range('Fat', milk_quality_config.buffalo_min_fat, milk_quality_config.buffalo_max_fat, 10) }}
                         {{ ui.range('SNF', milk_quality_config.buffalo_min_snf, milk_quality_config.buffalo_max_snf, 12) }}
                     {% endcall %}
+                    {% call ui.panel('Standard quality', 'fa-sliders', tone='warm', wide=true) %}
+                        <div class="qt-kv">
+                            {{ ui.field('Standard Fat', ui.pct(milk_quality_config.standard_fat|default(0.0, true)) ~ '%', mono=true) }}
+                            {{ ui.field('Standard SNF', ui.pct(milk_quality_config.standard_snf|default(0.0, true)) ~ '%', mono=true) }}
+                        </div>
+                    {% endcall %}
                 </div>
                 <p class="qt-note">Bars show the accepted band on a 0–10% fat and 0–12% SNF scale</p>
                 {% else %}

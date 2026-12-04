@@ -137,6 +137,8 @@ class MccVlccBillExecutor(ReportExecutor):
                     "quantity": self.marked(qty, self.is_manual(row["quantity_collection_mode"])),
                     "fat": self.marked(fat, self.is_manual(row["measurement_mode"])),
                     "snf": snf,
+                    "fat_kg": self.component_kg(row["quantity"], row["fat"]),
+                    "snf_kg": self.component_kg(row["quantity"], row["snf"]),
                     "rate": row["rate"],
                     "amount": row["amount"],
                 }
@@ -175,6 +177,10 @@ class MccVlccBillExecutor(ReportExecutor):
             report_type=query.report_type.value,
             header=self.headers,
             ledger=ledgers,
+            web_only_columns={
+                "fat_kg": "FatKg",
+                "snf_kg": "SnfKg",
+            },
             total=len(ledgers),
             footer={},
             page=query.page,
@@ -190,6 +196,8 @@ class MccVlccBillExecutor(ReportExecutor):
             "Qty",
             "Fat",
             "Snf",
+            "FatKg",
+            "SnfKg",
             "Rate",
             "Amt.",
         ]

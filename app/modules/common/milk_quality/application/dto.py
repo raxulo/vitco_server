@@ -22,3 +22,6 @@ class MilkQualityConfigDto(BaseModel):
 
     buffalo_min_snf: float
     buffalo_max_snf: float
+
+    standard_fat: float = 0.0
+    standard_snf: float = 0.0

@@ -379,6 +379,8 @@ class VlccImportProcessor:
             buffalo_max_fat=row.values.get("buffalo_max_fat", 0.0),
             buffalo_min_snf=row.values.get("buffalo_min_snf", 0.0),
             buffalo_max_snf=row.values.get("buffalo_max_snf", 0.0),
+            standard_fat=row.values.get("standard_fat", 0.0),
+            standard_snf=row.values.get("standard_snf", 0.0),
         )
 
         # VLCC

@@ -254,6 +254,8 @@ class MccHandler:
                     buffalo_max_fat=command.milk_quality_config.buffalo_max_fat,
                     buffalo_min_snf=command.milk_quality_config.buffalo_min_snf,
                     buffalo_max_snf=command.milk_quality_config.buffalo_max_snf,
+                    standard_fat=command.milk_quality_config.standard_fat,
+                    standard_snf=command.milk_quality_config.standard_snf,
                 )
                 await self._milk_quality_config_repository.create(milk_quality)
 
@@ -446,11 +448,11 @@ class MccHandler:
                     await self._database.session.flush()
 
                 else:
+                    existing_mq = await self._milk_quality_config_repository.get_by_id(quality_id)
+                    base_mq = asdict(existing_mq) if existing_mq else {"id": quality_id, "user_id": mcc_relation.user_id}
                     await self._milk_quality_config_repository.update(
                         MilkQualityConfig(
-                            id=quality_id,
-                            user_id=mcc_relation.user_id,
-                            **command.milk_quality_config.model_dump(exclude_unset=True, exclude=["id", "user_id"]),
+                            **{**base_mq, **command.milk_quality_config.model_dump(exclude_unset=True, exclude=["id", "user_id"])},
                         )
                     )
 
@@ -1094,11 +1096,11 @@ class MccHandler:
                     quality_id = milk_data.id
                     await self._database.session.flush()
                 else:
+                    existing_mq = await self._milk_quality_config_repository.get_by_id(quality_id)
+                    base_mq = asdict(existing_mq) if existing_mq else {"id": quality_id, "user_id": mcc_relation.user_id}
                     await self._milk_quality_config_repository.update(
                         MilkQualityConfig(
-                            id=quality_id,
-                            user_id=mcc_relation.user_id,
-                            **milk_quality_data,
+                            **{**base_mq, **milk_quality_data},
                         )
                     )
 

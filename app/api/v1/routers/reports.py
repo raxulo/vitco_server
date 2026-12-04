@@ -130,6 +130,7 @@ async def get_report_types(request: Request):
     vlcc_reports = [
         {"value": ReportType.VLCC_SHIFT_SUMMARY.value, "label": "VLCC Shift Summary"},
         {"value": ReportType.VLCC_MEMBER_LEDGER.value, "label": "Member Ledger"},
+        {"value": ReportType.VLCC_MEMBER_LEDGER_STD_RATE.value, "label": "Member Ledger (Std Rate)"},
         {"value": ReportType.VLCC_MILK_BILL_SUMMARY.value, "label": "VLCC Milk Bill Summary"},
         {"value": ReportType.VLCC_DUPLICATE_RECEIPT.value, "label": "VLCC Duplicate Receipt"},
         {"value": ReportType.DISPATCH_SUMMARY.value, "label": "Dispatch Summary"},
@@ -138,6 +139,7 @@ async def get_report_types(request: Request):
     mcc_reports = [
         {"value": ReportType.MCC_SHIFT_SUMMARY.value, "label": "MCC Shift Summary"},
         {"value": ReportType.MCC_VLCC_BILL.value, "label": "MCC VLCC Bill"},
+        {"value": ReportType.MCC_VLCC_BILL_STD_RATE.value, "label": "MCC VLCC Bill (Std Rate)"},
         {"value": ReportType.MCC_BILL_COMPARISON.value, "label": "Milk Bill Comparison"},
         {"value": ReportType.MCC_PAYMENT_SUMMARY.value, "label": "MCC Payment Summary"},
         {"value": ReportType.MCC_MILK_BILL_SUMMARY.value, "label": "MCC Milk Bill Summary"},

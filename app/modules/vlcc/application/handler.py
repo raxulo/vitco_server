@@ -684,11 +684,11 @@ class VlccHandler:
                     await self._database.session.flush()
 
                 else:
+                    existing_mq = await self._milk_quality_config_repository.get_by_id(quality_id)
+                    base_mq = asdict(existing_mq) if existing_mq else {"id": quality_id, "user_id": vlcc_relation.user_id}
                     await self._milk_quality_config_repository.update(
                         MilkQualityConfig(
-                            id=quality_id,
-                            user_id=vlcc_relation.user_id,
-                            **command.milk_quality_config.model_dump(exclude_unset=True, exclude=["id", "user_id"]),
+                            **{**base_mq, **command.milk_quality_config.model_dump(exclude_unset=True, exclude=["id", "user_id"])},
                         )
                     )
 
@@ -967,11 +967,11 @@ class VlccHandler:
                         await self._database.session.flush()
 
                     else:
+                        existing_mq = await self._milk_quality_config_repository.get_by_id(quality_id)
+                        base_mq = asdict(existing_mq) if existing_mq else {"id": quality_id, "user_id": vlcc_relation.user_id}
                         await self._milk_quality_config_repository.update(
                             MilkQualityConfig(
-                                id=quality_id,
-                                user_id=vlcc_relation.user_id,
-                                **command.milk_quality_config.model_dump(exclude_unset=True, exclude=["id", "user_id"]),
+                                **{**base_mq, **command.milk_quality_config.model_dump(exclude_unset=True, exclude=["id", "user_id"])},
                             )
                         )
 

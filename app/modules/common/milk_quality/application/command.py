@@ -21,6 +21,9 @@ class CreateMilkQualityConfigCommand(BaseModel):
     buffalo_min_snf: float = Field(default=0.0, ge=0)
     buffalo_max_snf: float = Field(default=0.0, ge=0)
 
+    standard_fat: float = Field(default=0.0, ge=0)
+    standard_snf: float = Field(default=0.0, ge=0)
+
 
 class UpdateMilkQualityConfigCommand(
     CreateMilkQualityConfigCommand

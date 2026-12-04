@@ -148,7 +148,7 @@
 
         let shouldDisable = false;
 
-        if (reportType === 'mcc_weight_vlcc_wise' || reportType === 'mcc_vlcc_bill' || reportType === 'mcc_ledger') {
+        if (reportType === 'mcc_weight_vlcc_wise' || reportType === 'mcc_vlcc_bill' || reportType === 'mcc_vlcc_bill_std_rate' || reportType === 'mcc_ledger') {
             if (!codeFrom || !codeTo) shouldDisable = true;
         } else if (reportType === 'mcc_weight_route_wise') {
             if (!routeFrom || !routeTo) shouldDisable = true;
@@ -213,7 +213,7 @@
             setVis(startShiftContainer, true);
             setVis(endShiftContainer, true);
 
-            if (reportType === 'mcc_weight_date_wise' || reportType === 'mcc_weight_vlcc_wise' || reportType === 'mcc_vlcc_bill' || reportType === 'mcc_ledger') {
+            if (reportType === 'mcc_weight_date_wise' || reportType === 'mcc_weight_vlcc_wise' || reportType === 'mcc_vlcc_bill' || reportType === 'mcc_vlcc_bill_std_rate' || reportType === 'mcc_ledger') {
                 setVis(codeFromContainer, true);
                 setVis(codeToContainer, true);
                 setVis(routeFromContainer, false);

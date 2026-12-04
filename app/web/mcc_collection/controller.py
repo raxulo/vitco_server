@@ -45,6 +45,7 @@ from app.web.framework.collection_list import (
 )
 from app.web.framework.renderer import Renderer
 from app.web.mcc_collection.assembler import MccCollectionAssembler
+from app.web.ratechart.controller import RateChartController
 from app.core.clock import now_naive_ist
 from app.modules.collections.mcc_collection.presentation.requests import (
     CreateMccCollectionRequest,
@@ -227,6 +228,8 @@ class MccCollectionController:
             "rate_charts": [],
             "next_sample_number": None,
             "buffalo_min_fat": None,
+            "standard_fat": 0.0,
+            "standard_snf": 0.0,
             "hide_member_names": False,
         }
         if mcc_id is None:
@@ -275,6 +278,8 @@ class MccCollectionController:
                     GetMilkQualityConfigQuery(id=mcc.milk_quality_config_id)
                 )
                 model["buffalo_min_fat"] = quality.buffalo_min_fat
+                model["standard_fat"] = quality.standard_fat
+                model["standard_snf"] = quality.standard_snf
             except Exception:
                 pass
         return model
@@ -396,6 +401,8 @@ class MccCollectionController:
 
         if "rate_per_unit" in form_data and form_data["rate_per_unit"] == "":
             form_data["rate_per_unit"] = 0.0
+        if "standard_rate" in form_data and form_data["standard_rate"] == "":
+            form_data["standard_rate"] = 0.0
         if "total_amount" in form_data and form_data["total_amount"] == "":
             form_data["total_amount"] = 0.0
 
@@ -410,6 +417,16 @@ class MccCollectionController:
             form_data["shift"] = int(shift)
             if not form_data.get("weight_unit"):
                 form_data["weight_unit"] = await MccCollectionController._entry_weight_unit(request, entry_mcc_id)
+            if form_data.get("chart_id"):
+                try:
+                    mcc = await GetHandler.mcc_handler(request).get(GetMccQuery(id=entry_mcc_id, owner=request.state.user))
+                    std_rate = await RateChartController.resolve_standard_rate(
+                        request, form_data.get("chart_id"), getattr(mcc, "milk_quality_config_id", None), form_data.get("milk_type")
+                    )
+                    if std_rate is not None:
+                        form_data["standard_rate"] = std_rate
+                except Exception:
+                    pass
 
         data = CreateMccCollectionRequest.model_validate(form_data)
 
@@ -477,6 +494,18 @@ class MccCollectionController:
             form_data["sample_number"] = 0
         if "can_count" not in form_data or not form_data["can_count"]:
             form_data["can_count"] = 0
+        if "standard_rate" in form_data and (form_data["standard_rate"] == "" or form_data["standard_rate"] == "None"):
+            form_data["standard_rate"] = None
+        if form_data.get("chart_id"):
+            try:
+                mcc = await GetHandler.mcc_handler(request).get(GetMccQuery(id=existing.mcc_id, owner=user))
+                std_rate = await RateChartController.resolve_standard_rate(
+                    request, form_data.get("chart_id"), getattr(mcc, "milk_quality_config_id", None), form_data.get("milk_type")
+                )
+                if std_rate is not None:
+                    form_data["standard_rate"] = std_rate
+            except Exception:
+                pass
 
         data = UpdateMccCollectionRequest.model_validate(form_data)
 

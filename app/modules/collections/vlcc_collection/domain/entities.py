@@ -45,3 +45,4 @@ class VlccCollection:
     is_deleted: bool
     created_at: datetime
     updated_at: datetime | None
+    standard_rate: Decimal = Decimal("0.00")

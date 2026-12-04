@@ -4,10 +4,12 @@ RateChart Web Controller
 
 from app.middleware.authentication import CurrentUser
 from pydantic import validate_call_decorator
+from decimal import Decimal
 from uuid import UUID
 from datetime import datetime, date
 from fastapi import Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from app.modules.common.milk_quality.application.command import GetMilkQualityConfigQuery
 from app.modules.ratechart.application.command import SaveFormulaConfigCommand
 from app.modules.dependencies import GetHandler
 from app.modules.ratechart.application.command import (
@@ -715,7 +717,49 @@ class RateChartController:
         )
 
     @staticmethod
-    async def calculate_rate(request: Request, chart_id: str, fat_percent: float, snf_percent: float, milk_type: int|None = None):
+    async def resolve_standard_rate(
+        request: Request,
+        chart_id: str | UUID | None,
+        milk_quality_config_id: UUID | None,
+        milk_type: int | str | MilkType | None = None,
+    ) -> Decimal | None:
+        """Compute standard rate from the selected rate chart using the unit's standard FAT & SNF."""
+        if not chart_id or not milk_quality_config_id:
+            return None
+        try:
+            chart_uuid = chart_id if isinstance(chart_id, UUID) else UUID(str(chart_id).strip())
+        except ValueError:
+            return None
+        try:
+            quality = await GetHandler.milk_quality_config_handler(request).get(
+                GetMilkQualityConfigQuery(id=milk_quality_config_id)
+            )
+        except Exception:
+            return None
+        if not quality or not (quality.standard_fat > 0 and quality.standard_snf > 0):
+            return Decimal("0.00")
+        resolved_type = (
+            milk_type if isinstance(milk_type, MilkType)
+            else (MilkType(int(milk_type)) if milk_type not in (None, "") else None)
+        )
+        rate = await GetHandler.ratechart_handler(request).get_rate_by_chart_id(
+            chart_id=chart_uuid,
+            fat_percent=quality.standard_fat,
+            snf_percent=quality.standard_snf,
+            milk_type=resolved_type,
+        )
+        return Decimal(f"{(rate or 0.0):.2f}")
+
+    @staticmethod
+    async def calculate_rate(
+        request: Request,
+        chart_id: str,
+        fat_percent: float,
+        snf_percent: float,
+        milk_type: int | None = None,
+        standard_fat: float | None = None,
+        standard_snf: float | None = None,
+    ):
         if not chart_id:
             raise ValueError("Chart ID is required")
         if not fat_percent:
@@ -724,9 +768,25 @@ class RateChartController:
             raise ValueError("Snf is required")
 
         rate_handler = GetHandler.ratechart_handler(request)
+        chart_uuid = UUID(chart_id)
+        resolved_milk_type = MilkType(milk_type) if milk_type is not None else None
         # milk_type 0 is COW, so test for None (not truthiness)
-        rate = await rate_handler.get_rate_by_chart_id(chart_id=UUID(chart_id), fat_percent=fat_percent, snf_percent=snf_percent, milk_type=MilkType(milk_type) if milk_type is not None else None)
+        rate = await rate_handler.get_rate_by_chart_id(
+            chart_id=chart_uuid,
+            fat_percent=fat_percent,
+            snf_percent=snf_percent,
+            milk_type=resolved_milk_type,
+        )
+        std_rate = 0.0
+        if standard_fat and standard_snf and standard_fat > 0 and standard_snf > 0:
+            std_rate = await rate_handler.get_rate_by_chart_id(
+                chart_id=chart_uuid,
+                fat_percent=standard_fat,
+                snf_percent=standard_snf,
+                milk_type=resolved_milk_type,
+            )
         value = f"{rate:.2f}" if rate is not None else "0.00"
+        std_value = f"{std_rate:.2f}" if std_rate is not None else "0.00"
         return HTMLResponse(
             content=f'''<div class="form-group" id="group-rate">
             <label>Rate (₹/Unit) *</label>
@@ -734,7 +794,8 @@ class RateChartController:
                 <i class="fa-solid fa-indian-rupee-sign"></i>
                 <input readonly type="number" value="{value}" step="0.01" name="rate_per_unit" id="cf-rate" class="form-control"
                     required hx-get="/ratecharts/get-rate" hx-trigger="rate:calculate"
-                    hx-include="#cf-ratechart, #cf-fat, #cf-snf, #cf-type" hx-target="#group-rate" hx-swap="outerHTML">
+                    hx-include="#cf-ratechart, #cf-fat, #cf-snf, #cf-type, #cf-standard-fat, #cf-standard-snf" hx-target="#group-rate" hx-swap="outerHTML">
+                <input type="hidden" name="standard_rate" id="cf-standard-rate" value="{std_value}">
             </div>
         </div>'''
                 )

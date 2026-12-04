@@ -38,6 +38,7 @@ _DECIMAL_COLUMNS = {
     "clr_value": (8, 3),
     "quantity": (12, 2),
     "rate_per_unit": (12, 2),
+    "standard_rate": (12, 2),
     "total_amount": (14, 2),
     "detection_value": (10, 3),
     "calibration_fat": (6, 3),
@@ -130,6 +131,7 @@ class CollectionCommand(BaseModel):
     # -------------------------------------------------------------------------
 
     rate_per_unit: Decimal = Decimal("0.00")
+    standard_rate: Decimal = Decimal("0.00")
     total_amount: Decimal = Decimal("0.00")
 
     payment_mode: PaymentMode = PaymentMode.CASH
@@ -247,6 +249,7 @@ class UpdateCollectionRequest(BaseModel):
     clr_value: Decimal | None = None
 
     rate_per_unit: Decimal | None = None
+    standard_rate: Decimal | None = None
     total_amount: Decimal | None = None
 
     payment_mode: PaymentMode | None = None

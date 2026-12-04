@@ -25,6 +25,7 @@ REPORT_TITLES = {
     ReportType.MCC_LEDGER.value: "Member Ledger",
     ReportType.MCC_SHIFT_SUMMARY.value: "MCC Shift Summary",
     ReportType.MCC_VLCC_BILL.value: "MCC VLCC Bill",
+    ReportType.MCC_VLCC_BILL_STD_RATE.value: "MCC VLCC Bill (Std Rate)",
     ReportType.MCC_BILL_COMPARISON.value: "Milk Bill Comparison",
     ReportType.MCC_MILK_BILL_SUMMARY.value: "MCC Milk Bill Summary",
     ReportType.MCC_DUPLICATE_RECEIPT.value: "MCC Duplicate Receipt",
@@ -87,6 +88,7 @@ class ReportsController:
         reports = [
             {"value": ReportType.VLCC_SHIFT_SUMMARY.value, "label": "VLCC Shift Summary"},
             {"value": ReportType.VLCC_MEMBER_LEDGER.value, "label": "Member Ledger"},
+            {"value": ReportType.VLCC_MEMBER_LEDGER_STD_RATE.value, "label": "Member Ledger (Std Rate)"},
             {"value": ReportType.VLCC_MILK_BILL_SUMMARY.value, "label": "VLCC Milk Bill Summary"},
             {"value": ReportType.VLCC_DUPLICATE_RECEIPT.value, "label": "VLCC Duplicate Receipt"},
             {"value": ReportType.DISPATCH_SUMMARY.value, "label": "Dispatch Summary"},
@@ -211,6 +213,7 @@ class ReportsController:
             types = [
                 ReportType.MCC_SHIFT_SUMMARY,
                 ReportType.MCC_VLCC_BILL,
+                ReportType.MCC_VLCC_BILL_STD_RATE,
                 ReportType.MCC_BILL_COMPARISON,
                 ReportType.MCC_PAYMENT_SUMMARY,
                 ReportType.MCC_MILK_BILL_SUMMARY,

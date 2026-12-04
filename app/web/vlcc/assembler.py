@@ -106,6 +106,8 @@ class VlccAssembler:
                 buffalo_max_fat=data.buffalo_max_fat or 0.0,
                 buffalo_min_snf=data.buffalo_min_snf or 0.0,
                 buffalo_max_snf=data.buffalo_max_snf or 0.0,
+                standard_fat=data.standard_fat or 0.0,
+                standard_snf=data.standard_snf or 0.0,
             ),
         )
 
@@ -196,5 +198,7 @@ class VlccAssembler:
                 buffalo_max_fat=data.buffalo_max_fat or 0.0,
                 buffalo_min_snf=data.buffalo_min_snf or 0.0,
                 buffalo_max_snf=data.buffalo_max_snf or 0.0,
+                standard_fat=data.standard_fat or 0.0,
+                standard_snf=data.standard_snf or 0.0,
             ),
         )

@@ -110,6 +110,8 @@ class VlccMemberLedgerExecutor(ReportExecutor):
                     "quantity": self.marked(row["quantity"], self.is_manual(row["quantity_collection_mode"])),
                     "fat": self.marked(row["fat"], self.is_manual(row["measurement_mode"])),
                     "snf": row["snf"],
+                    "fat_kg": self.component_kg(row["quantity"], row["fat"]),
+                    "snf_kg": self.component_kg(row["quantity"], row["snf"]),
                     "rate": row["rate"],
                     "amount": row["amount"],
                 }
@@ -147,6 +149,10 @@ class VlccMemberLedgerExecutor(ReportExecutor):
             report_type=query.report_type.value,
             header=self.headers,
             ledger=ledgers,
+            web_only_columns={
+                "fat_kg": "FatKg",
+                "snf_kg": "SnfKg",
+            },
             total=len(ledgers),
             footer={},
             page=query.page,
@@ -161,6 +167,8 @@ class VlccMemberLedgerExecutor(ReportExecutor):
             "Qty.",
             "FAT",
             "SNF",
+            "FatKg",
+            "SnfKg",
             "Rate",
             "Amount",
         ]

@@ -42,6 +42,7 @@ class MccCollectionDto:
     status: CollectionStatus
     sample_number: int
     can_count: int
+    standard_rate: Decimal = Decimal("0.00")
 
 
 @dataclass(slots=True, frozen=True, kw_only=True)
@@ -71,6 +72,7 @@ class MccCollectionListDto:
     vlcc_name: str
     vlcc_uic_code: str
     is_deleted: bool = False
+    standard_rate: Decimal = Decimal("0.00")
 
 
 
@@ -144,6 +146,7 @@ class MccDetailedCollectionDto:
     snf_percent: Decimal | None = None
     clr_value: Decimal | None = None
     rate_per_unit: Decimal = Decimal("0.00")
+    standard_rate: Decimal = Decimal("0.00")
     total_amount: Decimal = Decimal("0.00")
     payment_mode: PaymentMode = PaymentMode.CASH
     status: CollectionStatus = CollectionStatus.UNPAID

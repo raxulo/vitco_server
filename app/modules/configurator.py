@@ -751,6 +751,7 @@ class ModuleConfigurator:
         from app.modules.reports.executors.mcc.mcc_weight_route_wise import MccWeightRouteWiseExecutor
         from app.modules.reports.executors.mcc.mcc_weight_vlcc_wise import MccWeightVlccWiseExecutor
         from app.modules.reports.executors.mcc.mcc_vlcc_bill import MccVlccBillExecutor
+        from app.modules.reports.executors.mcc.mcc_vlcc_bill_std_rate import MccVlccBillStdRateExecutor
         from app.modules.reports.executors.mcc.mcc_bill_comparison import MccBillComparisonExecutor
         from app.modules.reports.executors.mcc.mcc_payment_summary import MccPaymentSummaryExecutor
         from app.modules.reports.executors.mcc.mcc_milk_bill_summary import MccMilkBillSummaryExecutor
@@ -762,6 +763,7 @@ class ModuleConfigurator:
         )
         from app.modules.reports.executors.vlcc.vlcc_shift_summary import VlccShiftSummaryExecutor
         from app.modules.reports.executors.vlcc.vlcc_member_ledger import VlccMemberLedgerExecutor
+        from app.modules.reports.executors.vlcc.vlcc_member_ledger_std_rate import VlccMemberLedgerStdRateExecutor
         from app.modules.reports.executors.vlcc.vlcc_milk_bill_summary import VlccMilkBillSummaryExecutor
         from app.modules.reports.executors.vlcc.vlcc_duplicate_receipt import VlccDuplicateReceiptExecutor
         from app.modules.reports.executors.vlcc.dispatch_summary import DispatchSummaryExecutor
@@ -773,6 +775,7 @@ class ModuleConfigurator:
             ReportType.MCC_WEIGHT_ROUTE_WISE: MccWeightRouteWiseExecutor(container.database),
             ReportType.MCC_WEIGHT_VLCC_WISE: MccWeightVlccWiseExecutor(container.database),
             ReportType.MCC_VLCC_BILL: MccVlccBillExecutor(container.database),
+            ReportType.MCC_VLCC_BILL_STD_RATE: MccVlccBillStdRateExecutor(container.database),
             ReportType.MCC_PAYMENT_SUMMARY: MccPaymentSummaryExecutor(container.database),
             ReportType.MCC_MILK_BILL_SUMMARY: MccMilkBillSummaryExecutor(container.database),
             ReportType.MCC_DUPLICATE_RECEIPT: MccDuplicateReceiptExecutor(container.database),
@@ -787,6 +790,7 @@ class ModuleConfigurator:
             ),
             ReportType.VLCC_SHIFT_SUMMARY: VlccShiftSummaryExecutor(container.database),
             ReportType.VLCC_MEMBER_LEDGER: VlccMemberLedgerExecutor(container.database),
+            ReportType.VLCC_MEMBER_LEDGER_STD_RATE: VlccMemberLedgerStdRateExecutor(container.database),
             ReportType.VLCC_MILK_BILL_SUMMARY: VlccMilkBillSummaryExecutor(container.database),
             ReportType.VLCC_DUPLICATE_RECEIPT: VlccDuplicateReceiptExecutor(container.database),
             ReportType.DISPATCH_SUMMARY: DispatchSummaryExecutor(container.database),
