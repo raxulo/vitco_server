@@ -88,6 +88,7 @@ class MessageKind(StrEnum):
     ATTACHMENT = "ATTACHMENT"
     AUDIO = "AUDIO"            # a voice message: one audio file, played in the conversation
     SYSTEM = "SYSTEM"
+    SIGNATURE = "SIGNATURE"    # a signature card: staff asking to sign, or the requester's signed PNG
 
 
 class EventType(StrEnum):

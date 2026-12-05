@@ -42,7 +42,7 @@ from app.modules.support.application.ticket_command import (
 )
 from app.modules.support.domain import signature_rules, ticket_rules
 from app.modules.support.domain.entities import Ticket, TicketEvent, TicketMessage
-from app.modules.support.domain.enums import CallOutcome, EventType, Scope, TicketPriority, TicketStatus
+from app.modules.support.domain.enums import CallOutcome, EventType, MessageKind, Scope, TicketPriority, TicketStatus
 from app.modules.support.domain.exceptions import (
     SupportAccessDeniedException,
     SupportPermissionDeniedException,
@@ -252,6 +252,7 @@ def _thread(
                 attachments=[] if message.is_deleted else message.attachments, at=message.created_at,
                 id=message.id, deleted=message.is_deleted,
                 can_delete=own and not message.is_deleted and message.id != first_id
+                and message.kind is not MessageKind.SIGNATURE
                 and (can_note if message.is_internal else can_reply),
             )
         )
