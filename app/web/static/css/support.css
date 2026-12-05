@@ -227,7 +227,10 @@ html[data-theme="dark"] dialog.sp-dialog::backdrop { background: rgba(0, 0, 0, 0
 /* Tickets detail 2-col layout, chat thread, composer, calls, timeline & activity chart */
 .sp-ticket-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--qt-gap); align-items: start; }
 .sp-ticket-main, .sp-ticket-side { display: grid; gap: var(--qt-gap); min-width: 0; }
-.sp-ticket-side { position: sticky; top: 78px; }
+.sp-ticket-top { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--qt-gap); align-items: stretch; }
+.sp-ticket-top > .qt-card { height: 100%; }
+.sp-ticket-top:not(:has(> :nth-child(2))) { grid-template-columns: minmax(0, 1fr); }
+.sp-ticket-side { align-content: start; }
 
 .sp-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .sp-manager-note { padding: 10px 12px; border-left: 3px solid var(--qt-primary, #2563eb); background: rgba(37, 99, 235, 0.07); border-radius: 6px; }
@@ -313,10 +316,10 @@ html[data-theme="dark"] dialog.sp-dialog::backdrop { background: rgba(0, 0, 0, 0
 .sp-period .sp-seg { min-height: 40px; align-items: center; }
 .sp-inline-form { display: grid; gap: 6px; margin-top: 12px; }
 .sp-inline-form > label { font-size: 12.5px; font-weight: 600; color: var(--qt-text-muted); }
-:where(.sp-body) .sp-ticket-side .qt-value { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+:where(.sp-body) :is(.sp-ticket-side, .sp-ticket-top) .qt-value { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; overflow-wrap: anywhere; }
 
 .sp-chat { display: grid; gap: 12px; }
-.sp-thread { max-height: 520px; overflow-y: auto; align-content: start; padding-right: 4px; }
+.sp-thread { max-height: min(60vh, 560px); overflow-y: auto; align-content: start; padding-right: 4px; }
 .sp-bubble { max-width: 78%; padding: 11px 15px; border-radius: 14px; background: var(--qt-surface-2); border: 1px solid var(--qt-border); color: var(--qt-text); overflow-wrap: anywhere; }
 .sp-bubble.is-staff { margin-left: auto; border-color: transparent; color: #fff; background: linear-gradient(135deg, rgb(var(--qt-accent)), rgb(var(--qt-accent-ink))); }
 .sp-bubble.is-staff a { color: #fff; text-decoration: underline; }
@@ -419,7 +422,7 @@ dialog.sp-dialog::backdrop { background: rgba(15, 23, 42, .45); backdrop-filter:
 
 @media (max-width: 1100px) {
     .sp-ticket-layout { grid-template-columns: 1fr; }
-    .sp-ticket-side { position: static; }
+    .sp-ticket-top { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 992px) {

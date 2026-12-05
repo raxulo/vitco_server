@@ -14,13 +14,10 @@
 
 <div class="sp-ticket-layout sp-block-gap">
     <div class="sp-ticket-main">
+        <div class="sp-ticket-top">
         {% call ui.card('Problem described', 'fa-circle-info') %}
             <p class="sp-pre">{{ ticket.description }}</p>
         {% endcall %}
-        {% include "support/partials/ticket_thread.html" %}
-    </div>
-
-    <aside class="sp-ticket-side" id="sp-side" aria-label="Ticket details">
         {% if ticket.manager_note or can_manager_note %}
         {% call ui.card('Manager\'s instructions', 'fa-thumbtack') %}
             <div class="sp-stack">
@@ -42,41 +39,20 @@
             </div>
         {% endcall %}
         {% endif %}
-        {% include "support/pages/tickets/_signature_card.html" %}
+        </div>
 
-        {% include "support/pages/tickets/_equipment_card.html" %}
+        {% include "support/partials/ticket_thread.html" %}
 
-        {% call ui.card('Requester', 'fa-user') %}
-            <div class="sp-stack">
-                <div class="sp-cell">
-                    {{ avatar(ticket.requester_name, large=True) }}
-                    <div class="qt-cell-stack">
-                        <span class="qt-cell-title">{{ ticket.requester_name }}</span>
-                        <span class="qt-cell-sub">{{ role }}{% if ticket.requester_parent %} · under {{ ticket.requester_parent }}{% endif %}</span>
-                    </div>
-                </div>
-                <div class="qt-fields">
-                    {% call ui.field('Phone', wide=true) %}
-                        <span class="qt-value">
-                            {{ ticket.requester_mobile or '—' }}
-                            {% if ticket.requester_mobile %}
-                            <button class="qt-btn qt-btn--ghost qt-btn--sm" type="button" data-copy="{{ ticket.requester_mobile }}" aria-label="Copy phone number"><i class="fa-regular fa-copy" aria-hidden="true"></i></button>
-                            {% endif %}
-                            {% if can_call %}
-                            <a class="qt-btn qt-btn--primary qt-btn--sm" href="tel:{{ ticket.requester_mobile }}" data-sp-call="/support/tickets/{{ ticket.id }}/calls"><i class="fa-solid fa-phone" aria-hidden="true"></i> Call</a>
-                            {% endif %}
-                        </span>
-                    {% endcall %}
-                    {{ ui.field('Email', ticket.requester_email or '—', wide=true) }}
-                    {{ ui.field('Device', ticket.device_model or '—') }}
-                    {{ ui.field('OS', ticket.os_version or '—') }}
-                    {{ ui.field('App version', ticket.app_version or '—', mono=true) }}
-                </div>
+        {% call ui.card('Timeline', 'fa-clock-rotate-left') %}
+            <div class="sp-timeline">
+                {% for entry in timeline %}
+                <div class="sp-timeline-item{% if entry.highlight %} is-highlight{% endif %}"><strong>{{ entry.text }}</strong><br><small>{{ entry.actor }} · {{ entry.when }}</small></div>
+                {% endfor %}
             </div>
         {% endcall %}
+    </div>
 
-        {% include "support/pages/tickets/_call_card.html" %}
-
+    <aside class="sp-ticket-side" id="sp-side" aria-label="Ticket details">
         {% call ui.card('Ticket details', 'fa-sliders') %}
             <div class="sp-stack">
                 <div class="qt-fields">
@@ -156,13 +132,39 @@
             </div>
         {% endcall %}
 
-        {% call ui.card('Timeline', 'fa-clock-rotate-left') %}
-            <div class="sp-timeline">
-                {% for entry in timeline %}
-                <div class="sp-timeline-item{% if entry.highlight %} is-highlight{% endif %}"><strong>{{ entry.text }}</strong><br><small>{{ entry.actor }} · {{ entry.when }}</small></div>
-                {% endfor %}
+        {% call ui.card('Requester', 'fa-user') %}
+            <div class="sp-stack">
+                <div class="sp-cell">
+                    {{ avatar(ticket.requester_name, large=True) }}
+                    <div class="qt-cell-stack">
+                        <span class="qt-cell-title">{{ ticket.requester_name }}</span>
+                        <span class="qt-cell-sub">{{ role }}{% if ticket.requester_parent %} · under {{ ticket.requester_parent }}{% endif %}</span>
+                    </div>
+                </div>
+                <div class="qt-fields">
+                    {% call ui.field('Phone', wide=true) %}
+                        <span class="qt-value">
+                            {{ ticket.requester_mobile or '—' }}
+                            {% if ticket.requester_mobile %}
+                            <button class="qt-btn qt-btn--ghost qt-btn--sm" type="button" data-copy="{{ ticket.requester_mobile }}" aria-label="Copy phone number"><i class="fa-regular fa-copy" aria-hidden="true"></i></button>
+                            {% endif %}
+                            {% if can_call %}
+                            <a class="qt-btn qt-btn--primary qt-btn--sm" href="tel:{{ ticket.requester_mobile }}" data-sp-call="/support/tickets/{{ ticket.id }}/calls"><i class="fa-solid fa-phone" aria-hidden="true"></i> Call</a>
+                            {% endif %}
+                        </span>
+                    {% endcall %}
+                    {{ ui.field('Email', ticket.requester_email or '—', wide=true) }}
+                    {{ ui.field('Device', ticket.device_model or '—') }}
+                    {{ ui.field('OS', ticket.os_version or '—') }}
+                    {{ ui.field('App version', ticket.app_version or '—', mono=true) }}
+                </div>
             </div>
         {% endcall %}
+
+        {% include "support/pages/tickets/_call_card.html" %}
+
+        {% include "support/pages/tickets/_equipment_card.html" %}
+        {% include "support/pages/tickets/_signature_card.html" %}
     </aside>
 </div>
 {% endblock %}
