@@ -327,3 +327,76 @@ a.mk-tile:hover { border-color: var(--mk-line-strong); box-shadow: 0 4px 14px rg
     .mk-spec-row { grid-template-columns: minmax(0, 1fr) 34px; }
     .mk-spec-row input:first-child { grid-column: 1 / -1; }
 }
+
+/* ===== Dark theme (html[data-theme="dark"]): graphite surfaces, emerald accent, same as the qt- theme ===== */
+html[data-theme="dark"] .mk {
+    --mk-ink: #f4f4f5;
+    --mk-ink-2: #d4d4d8;
+    --mk-muted: #a1a1aa;
+    --mk-line: #2c2c33;
+    --mk-line-strong: #3d3d48;
+    --mk-surface: #1b1b1f;
+    --mk-canvas: #232329;
+    --mk-accent: #10b981;
+    --mk-accent-dark: #34d399;
+    --mk-accent-soft: rgba(16, 185, 129, .14);
+    --mk-ok: #86efac;
+    --mk-ok-soft: rgba(34, 197, 94, .14);
+    --mk-danger: #fda4af;
+    --mk-danger-soft: rgba(244, 63, 94, .14);
+    --mk-warn: #fcd34d;
+    --mk-warn-soft: rgba(245, 158, 11, .14);
+    --mk-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 1px 3px rgba(0, 0, 0, .3);
+    color-scheme: dark;
+}
+html[data-theme="dark"] .mk-bar-mark,
+html[data-theme="dark"] .mk-count,
+html[data-theme="dark"] .mk a.mk-btn-primary,
+html[data-theme="dark"] .mk-btn-primary,
+html[data-theme="dark"] .mk-btn.mk-page-current { color: #04130d; }
+html[data-theme="dark"] .mk a.mk-btn-primary:hover,
+html[data-theme="dark"] .mk-btn-primary:hover { background: #34d399; border-color: #34d399; }
+html[data-theme="dark"] .mk-tab i { color: #7e7e8a; }
+html[data-theme="dark"] .mk-btn:hover { border-color: #52525e; }
+html[data-theme="dark"] .mk-btn-danger:hover { border-color: rgba(244, 63, 94, .45); }
+html[data-theme="dark"] .mk-btn-danger-solid { background: #e11d48; border-color: #e11d48; color: #fff; }
+html[data-theme="dark"] .mk-btn-danger-solid:hover { background: #be123c; border-color: #be123c; }
+html[data-theme="dark"] .mk-row-actions .mk-btn:hover,
+html[data-theme="dark"] .mk-action:hover,
+html[data-theme="dark"] .mk-gallery-tools button:hover { background: #2a2a31; }
+html[data-theme="dark"] .mk-tile-icon,
+html[data-theme="dark"] .mk-pill,
+html[data-theme="dark"] .mk-pill-off,
+html[data-theme="dark"] .mk-thumb { background: #2a2a31; color: var(--mk-ink-2); }
+html[data-theme="dark"] .mk-pill-off { color: var(--mk-muted); }
+html[data-theme="dark"] .mk-pill-published { background: var(--mk-ok-soft); color: var(--mk-ok); }
+html[data-theme="dark"] .mk-pill-reserved { background: var(--mk-warn-soft); color: var(--mk-warn); }
+html[data-theme="dark"] .mk-pill-sold { background: rgba(99, 102, 241, .18); color: #a5b4fc; }
+html[data-theme="dark"] .mk-tile-icon-on { background: var(--mk-accent-soft); color: var(--mk-accent); }
+html[data-theme="dark"] a.mk-tile:hover { box-shadow: 0 4px 14px rgba(0, 0, 0, .5); }
+html[data-theme="dark"] .mk-table td { border-bottom-color: #232329; }
+html[data-theme="dark"] .mk-table tbody tr:hover { background: #202026; }
+html[data-theme="dark"] .mk-variant-row { border-top-color: #232329; }
+html[data-theme="dark"] .mk-action-go,
+html[data-theme="dark"] .mk-search i,
+html[data-theme="dark"] .mk-thumb-empty,
+html[data-theme="dark"] .mk-indent { color: #7e7e8a; }
+html[data-theme="dark"] .mk-empty i { color: #3d3d48; }
+html[data-theme="dark"] .mk input:hover,
+html[data-theme="dark"] .mk select:hover,
+html[data-theme="dark"] .mk textarea:hover { border-color: #52525e; }
+html[data-theme="dark"] .mk input:focus,
+html[data-theme="dark"] .mk select:focus,
+html[data-theme="dark"] .mk textarea:focus { box-shadow: 0 0 0 3px rgba(16, 185, 129, .26); }
+html[data-theme="dark"] .mk input::placeholder,
+html[data-theme="dark"] .mk textarea::placeholder { color: #7e7e8a; }
+html[data-theme="dark"] .mk-gallery-tag { background: #f4f4f5; color: #111113; }
+html[data-theme="dark"] .mk-notice-ok { border: 1px solid rgba(34, 197, 94, .3); }
+html[data-theme="dark"] .mk-notice-error { border: 1px solid rgba(244, 63, 94, .3); }
+
+/* Confirm dialog (a <dialog> in the top layer, so it carries its own colors) */
+html[data-theme="dark"] .mk-dialog { background: #1b1b1f; color: #f4f4f5; border: 1px solid #2c2c33; }
+html[data-theme="dark"] .mk-dialog::backdrop { background: rgba(0, 0, 0, .65); }
+html[data-theme="dark"] .mk-dialog p { color: #a1a1aa; }
+html[data-theme="dark"] .mk-dialog .mk-btn-plain { background: #232329; border-color: #3d3d48; color: #d4d4d8; }
+html[data-theme="dark"] .mk-dialog .mk-btn-danger-solid { background: #e11d48; border-color: #e11d48; color: #fff; }

@@ -13,12 +13,24 @@
     const FRAME_ID = "report-print-iframe";
     const CONTENT_ID = "mcc-report-preview-content";
 
-    // Undo the in-page print trick (hidden page + absolute receipt): inside the iframe it is the whole page
+    // Undo the in-page print trick (hidden page + absolute receipt): inside the iframe it is the whole page.
+    // @page margin 0 removes the browser's own header/footer line (date, page title, URL, page number);
+    // the real paper margin comes from the spacer rows of the wrapper table (repeated on every page).
+    // One font size for every text of the report, tables wrap instead of being cut off by the paper.
+    const PAGE_MARGIN = "8mm";
     const RESET = `
+        @page { margin: 0; }
         html, body { margin: 0; padding: 0; background: #fff; }
         body * { visibility: visible !important; }
-        .thermal-receipt { position: static !important; padding: 0 !important; max-width: none !important; }
+        .thermal-receipt { position: static !important; padding: 0 8mm !important; max-width: none !important; width: 100% !important; box-sizing: border-box !important; }
+        html body .thermal-receipt, html body .thermal-receipt *, html body .thermal-receipt *::before, html body .thermal-receipt *::after { font-size: 13px !important; line-height: 1.35 !important; letter-spacing: 0 !important; zoom: 1 !important; font-weight: bold !important; font-family: "Courier New", Courier, monospace !important; font-style: normal !important; color: #000 !important; }
+        .thermal-receipt table { width: 100% !important; min-width: 0 !important; table-layout: auto !important; }
+        .thermal-receipt th, .thermal-receipt td { white-space: normal !important; overflow-wrap: anywhere; padding-left: 4px !important; padding-right: 4px !important; }
+        .thermal-receipt [class$="-scroll"] { overflow: visible !important; }
         .no-print { display: none !important; }
+        .pg-wrap { width: 100%; border-collapse: collapse; }
+        .pg-wrap > thead > tr > td, .pg-wrap > tfoot > tr > td, .pg-wrap > tbody > tr > td { padding: 0 !important; }
+        .pg-space { height: ${PAGE_MARGIN}; }
     `;
 
     function fitPreviewModalWidth() {
@@ -106,8 +118,10 @@
         const iframe = frame();
         const doc = iframe.contentWindow.document;
         doc.open();
-        doc.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${document.title}</title></head>`
-            + `<body>${preview.innerHTML}<style>${RESET}</style></body></html>`);
+        doc.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>&nbsp;</title></head><body>`
+            + `<table class="pg-wrap"><thead><tr><td><div class="pg-space"></div></td></tr></thead>`
+            + `<tfoot><tr><td><div class="pg-space"></div></td></tr></tfoot>`
+            + `<tbody><tr><td>${preview.innerHTML}</td></tr></tbody></table><style>${RESET}</style></body></html>`);
         doc.close();
         // Let the copied content lay out before printing
         setTimeout(() => {

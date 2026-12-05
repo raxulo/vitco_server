@@ -5568,12 +5568,21 @@ html[data-theme="dark"] .qt-auth-shell {
 html[data-theme="dark"] .qt-auth-social-btn--apple { color: #f4f4f5; }
 html[data-theme="dark"] .qt-auth-image-side img { opacity: 0.94; }
 
-/* Keep simulated print preview paper sheets crisp white with black ink */
-html[data-theme="dark"] .thermal-receipt.rp,
-html[data-theme="dark"] .thermal-receipt.rp h1,
-html[data-theme="dark"] .thermal-receipt.rp h2,
-html[data-theme="dark"] .thermal-receipt.rp h3,
-html[data-theme="dark"] .thermal-receipt.rp p,
+/* Report print preview follows the dark theme on screen. The print iframe copies only the
+   report's own <style>, so printed paper stays white with black ink. */
+@media screen {
+    html[data-theme="dark"] .qt-report-preview-body > .thermal-receipt {
+        background: var(--qt-surface);
+        color: var(--qt-text-body);
+        border-color: var(--qt-border);
+    }
+    html[data-theme="dark"] .qt-report-preview-body > .thermal-receipt :is(h1, h2, h3, th, .rp-totals) { background: transparent; color: var(--qt-text); }
+    html[data-theme="dark"] .qt-report-preview-body > .thermal-receipt :is(p, td, div, span) { color: inherit; }
+    html[data-theme="dark"] .qt-report-preview-body > .thermal-receipt :is(.rp-empty, .rp-note) { color: var(--qt-text-muted); }
+    html[data-theme="dark"] .qt-report-preview-body > .thermal-receipt :is(table, tr, th, td, thead, tbody) { background: transparent; border-color: var(--qt-border); }
+    html[data-theme="dark"] .qt-report-preview-body > .thermal-receipt [class*="dash"],
+    html[data-theme="dark"] .qt-report-preview-body > .thermal-receipt [class*="separator"] { border-top-color: var(--qt-text-faint); }
+}
 html[data-theme="dark"] .qt-receipt-box {
     background: #ffffff;
     color: #000000;
