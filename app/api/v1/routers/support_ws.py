@@ -9,7 +9,7 @@ origin); anything else sends `{"type": "auth", "token": "...", "last_event_id": 
 message within `authentication_timeout` seconds. The server then answers `hello`
 (`latest_id`, `resync`) and replays what the client missed, or says `resync` when it missed too much.
 
-Client messages: `ping`, `typing` (`ticket_id`, `note`), `read` (`ticket_id`).
+Client messages: `ping`, `typing` (`ticket_id`, `note`; or `room_id` in team chat), `read` (`ticket_id`).
 Server messages: `hello`, `event`, `typing`, `pong`, `error`.
 What a socket hears is decided on the server by `audience.can_receive`.
 
@@ -36,6 +36,7 @@ from app.modules.support.application.audience import Subscriber, can_receive
 from app.modules.support.application.event_bus import EventBus
 from app.modules.support.application.events import TYPING, SupportEvent
 from app.modules.support.application.hub import Connection, SocketHub
+from app.modules.support.application.team_chat_handler import TeamChatHandler
 from app.modules.support.application.ticket_handler import REQUESTER_ROLES, TicketHandler
 from app.modules.support.domain.exceptions import SupportAccessDeniedException
 
@@ -141,6 +142,8 @@ async def _serve(websocket: WebSocket, kind: str) -> None:
         return
 
     connection = Connection(subscriber=subscriber, kind=kind)
+    chat_handler = container.resolve(TeamChatHandler)
+    came_back = hub.arrive(user.id)
     if not hub.add(connection):
         await websocket.close(code=BUSY)
         return
@@ -152,9 +155,13 @@ async def _serve(websocket: WebSocket, kind: str) -> None:
             if can_receive(subscriber, event):
                 await websocket.send_json(connection.payload_for(event))
         await hub.touch(user.id)
+        if came_back and not subscriber.is_requester:
+            await chat_handler.announce_presence(user, True)
 
         sender = asyncio.create_task(_send_loop(websocket, connection))
-        receiver = asyncio.create_task(_receive_loop(websocket, connection, user, handler, hub, bus))
+        receiver = asyncio.create_task(
+            _receive_loop(websocket, connection, user, handler, hub, bus, container.resolve(TeamChatHandler))
+        )
         watcher = asyncio.create_task(_watch_access(websocket, connection, user, handler))
         done, pending = await asyncio.wait({sender, receiver, watcher}, return_when=asyncio.FIRST_COMPLETED)
         for task in pending:
@@ -168,6 +175,8 @@ async def _serve(websocket: WebSocket, kind: str) -> None:
     finally:
         hub.remove(connection)
         await hub.drop_presence(user.id)
+        if not subscriber.is_requester:
+            hub.leave(user.id, lambda: chat_handler.announce_presence(user, False))
         try:
             await websocket.close()
         except Exception:
@@ -207,7 +216,7 @@ async def _send_loop(websocket: WebSocket, connection: Connection) -> None:
 
 async def _receive_loop(
     websocket: WebSocket, connection: Connection, user: CurrentUser, handler: TicketHandler,
-    hub: SocketHub, bus: EventBus,
+    hub: SocketHub, bus: EventBus, chat: TeamChatHandler,
 ) -> None:
     last_touch = 0.0
     loop = asyncio.get_running_loop()
@@ -223,6 +232,19 @@ async def _receive_loop(
                 await hub.touch(user.id)
             if kind == "ping":
                 connection.send({"type": "pong"})
+                continue
+            if kind == "typing" and message.get("room_id") and not connection.subscriber.is_requester:
+                # "is typing" in a team chat room: only the others in that room hear it
+                try:
+                    room_id = UUID(str(message.get("room_id")))
+                except (TypeError, ValueError):
+                    continue
+                audience = await chat.typing_audience(user, room_id)
+                if audience:
+                    await bus.publish(SupportEvent(
+                        type=TYPING, ticket_id="", public=False, audience=audience,
+                        data={"user_id": str(user.id), "room_id": str(room_id), "typing": True},
+                    ))
                 continue
             try:
                 ticket_id = UUID(str(message.get("ticket_id")))

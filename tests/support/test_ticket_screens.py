@@ -426,7 +426,7 @@ async def test_live_counts_endpoint_serves_badges_and_the_latest_event_id(api, p
     response = await _get(api, "/support/_live/counts", portal.manager)
     assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
     data = response.json()
-    assert set(data["counts"]) == {"unassigned", "all", "mine"} and data["counts"]["all"] >= 1
+    assert set(data["counts"]) == {"unassigned", "all", "mine", "chat"} and data["counts"]["all"] >= 1
     # Redis is on only when the run was given TEST_REDIS_URL (tests/conftest.py) and the bus is listening
     from app.main import app
     from app.modules.support.application.event_bus import EventBus

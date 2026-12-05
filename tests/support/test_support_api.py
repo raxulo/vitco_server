@@ -16,6 +16,7 @@ from app.modules.support.application.ticket_command import (
     AssignTicketCommand,
     CreateCategoryCommand,
     PostMessageCommand,
+    SetManagerNoteCommand,
 )
 from app.modules.support.application.ticket_handler import TicketHandler
 from tests.support.test_foundation import _actor, _make_member, _make_team, support  # noqa: F401
@@ -186,10 +187,13 @@ async def test_the_app_never_sees_internal_notes_internal_events_or_staff_detail
         PostMessageCommand(ticket_id=ticket_id, body="Secret: user is on a very old phone", internal=True), member_actor,
     )
     await app_env.handler.post_staff_message(PostMessageCommand(ticket_id=ticket_id, body="Please update the app"), member_actor)
+    await app_env.handler.set_manager_note(
+        SetManagerNoteCommand(ticket_id=ticket_id, text="Manager only: carry a spare charger"), app_env.manager,
+    )
 
     text = (await app_env.api.get(f"{BASE}/tickets/{ticket_id}", headers=headers)).text
     assert "Please update the app" in text
-    for secret in ("Secret", "NOTE_ADDED", member.name, str(member.user_id), "assignee", "assigned_to", "team_id", "mobile"):
+    for secret in ("Manager only", "manager_note", "MANAGER_NOTE", "Secret", "NOTE_ADDED", member.name, str(member.user_id), "assignee", "assigned_to", "team_id", "mobile"):
         assert secret not in text, secret
     detail = (await app_env.api.get(f"{BASE}/tickets/{ticket_id}", headers=headers)).json()["data"]
     assert detail["status_label"] == "In review"

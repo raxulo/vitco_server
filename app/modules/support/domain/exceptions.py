@@ -128,6 +128,55 @@ class InvalidAssigneeException(ApplicationException):
     status_code = 422
 
 
+class TicketAlreadyAssignedException(ApplicationException):
+
+    code = "SUPPORT_TICKET_ALREADY_ASSIGNED"
+    message = "This ticket already has an assignee."
+    status_code = 409
+
+
+class EquipmentNotFoundException(ApplicationException):
+
+    code = "SUPPORT_EQUIPMENT_NOT_FOUND"
+    message = "Equipment item not found."
+    status_code = 404
+
+
+class InvalidEquipmentTransitionException(ApplicationException):
+
+    code = "SUPPORT_EQUIPMENT_INVALID_TRANSITION"
+    message = "That item cannot be moved to this state now."
+    status_code = 409
+
+
+class SignatureRequestNotFoundException(ApplicationException):
+
+    code = "SUPPORT_SIGNATURE_REQUEST_NOT_FOUND"
+    message = "There is no signature request waiting on this ticket."
+    status_code = 404
+
+
+class InvalidSignatureStateException(ApplicationException):
+
+    code = "SUPPORT_SIGNATURE_INVALID_STATE"
+    message = "A signature cannot be asked for now."
+    status_code = 409
+
+
+class ChatRoomNotFoundException(ApplicationException):
+
+    code = "SUPPORT_CHAT_ROOM_NOT_FOUND"
+    message = "Chat not found."
+    status_code = 404
+
+
+class InvalidChatPartnerException(ApplicationException):
+
+    code = "SUPPORT_CHAT_INVALID_PARTNER"
+    message = "You can chat only with an active teammate who may use team chat."
+    status_code = 422
+
+
 class TicketNotRoutedException(ApplicationException):
 
     code = "SUPPORT_TICKET_NOT_ROUTED"

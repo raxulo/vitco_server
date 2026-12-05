@@ -18,11 +18,15 @@ from app.modules.support.domain.enums import TicketStatus
 from app.modules.support.domain.ticket_rules import REQUESTER_LABELS
 
 TICKET_CREATED = "ticket.created"
-TICKET_UPDATED = "ticket.updated"        # data.change: assigned | status | priority | category | routed
+TICKET_UPDATED = "ticket.updated"        # data.change: assigned | status | priority | category | routed | signature
 MESSAGE_CREATED = "message.created"
 MESSAGE_DELETED = "message.deleted"      # public unless the message was an internal note
 NOTE_CREATED = "note.created"            # internal, staff only
 TYPING = "typing"                        # ephemeral: never stored or replayed
+CHAT_MESSAGE = "chat.message"            # team chat: data.room_id, message_id, sender_id (staff only, see `audience`)
+CHAT_DELETED = "chat.deleted"
+CHAT_READ = "chat.read"
+PRESENCE = "presence"                    # ephemeral: a teammate came online or went offline (data.user_id, online, label)
 
 
 @dataclass(slots=True, kw_only=True)
@@ -39,10 +43,12 @@ class SupportEvent:
     public: bool = True
     data: dict[str, Any] = field(default_factory=dict)
     id: int = 0
+    # Team chat only: the user ids who may hear it. Empty for ticket events, which follow team and permissions.
+    audience: list[str] = field(default_factory=list)
 
     @property
     def ephemeral(self) -> bool:
-        return self.type == TYPING
+        return self.type in (TYPING, PRESENCE)
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), separators=(",", ":"))
@@ -60,7 +66,7 @@ class SupportEvent:
 
     def for_requester(self) -> dict[str, Any]:
         """What the app sees: no team, no assignee, no staff detail; a status comes with the app's label."""
-        data = {key: value for key, value in self.data.items() if key in {"change", "status", "message_id", "typing"}}
+        data = {key: value for key, value in self.data.items() if key in {"change", "status", "message_id", "typing", "signature"}}
         if "status" in data:
             data["status_label"] = _requester_label(data["status"])
         return {"id": self.id, "type": self.type, "ticket_id": self.ticket_id, "ticket_no": self.ticket_no, "data": data}

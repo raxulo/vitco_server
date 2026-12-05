@@ -6,7 +6,8 @@ Called by the ticket handlers inside the ticket change's transaction:
 
 - staff reply              → "Reply on TS-…", the message cut to 100 characters (a file: a fixed line);
 - a status move by staff   → "TS-…: In review / In progress / Waiting for your reply";
-- resolved                 → "TS-… is resolved".
+- resolved                 → "TS-… is resolved";
+- a signature is asked for → "TS-…: your signature is needed".
 
 Never for internal notes, and never for the requester's own reply, close or reopen. Replies are skipped
 while the requester has the support chat open (they see it live).
@@ -25,6 +26,7 @@ SOURCE = "support"
 REPLY = "TICKET_REPLY"
 STATUS = "TICKET_STATUS"
 RESOLVED = "TICKET_RESOLVED"
+SIGNATURE = "TICKET_SIGNATURE"
 BODY_LIMIT = 100
 
 
@@ -53,6 +55,13 @@ class SupportPush:
         elif is_file:
             text = "The support team sent you a file."
         await self._send(ticket, REPLY, f"Reply on {ticket.ticket_no}", text, skip_if_online=True)
+
+    async def signature_requested(self, ticket: Ticket) -> None:
+        """Staff ask for the requester's signature: shown even while the app is open, it needs an answer."""
+        await self._send(
+            ticket, SIGNATURE, f"{ticket.ticket_no}: your signature is needed",
+            "Please sign to confirm that your problem is solved.", skip_if_online=False,
+        )
 
     async def status_changed(self, ticket: Ticket, status: TicketStatus) -> None:
         if status is TicketStatus.RESOLVED:

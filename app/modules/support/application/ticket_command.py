@@ -87,6 +87,17 @@ class AssignTicketCommand:
 
 
 @dataclass(slots=True, kw_only=True)
+class SelfAssignTicketCommand:
+    ticket_id: UUID
+
+
+@dataclass(slots=True, kw_only=True)
+class SetManagerNoteCommand:
+    ticket_id: UUID
+    text: str | None = None      # empty or None clears the note
+
+
+@dataclass(slots=True, kw_only=True)
 class RouteTicketCommand:
     ticket_id: UUID
     team_id: UUID

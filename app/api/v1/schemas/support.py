@@ -18,12 +18,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.modules.support.domain import ticket_rules
 from app.modules.support.domain.entities import (
     Category,
+    SignatureRequest,
     Ticket,
     TicketAttachment,
     TicketEvent,
     TicketMessage,
 )
-from app.modules.support.domain.enums import EventType, MessageKind, TicketPriority, TicketStatus
+from app.modules.support.domain.enums import EventType, MessageKind, SignatureStatus, TicketPriority, TicketStatus
 
 Limit = Annotated[int, Field(ge=1, le=100)]
 Offset = Annotated[int, Field(ge=0)]
@@ -58,6 +59,10 @@ class CreateTicketRequest(BaseModel):
     os_version: str | None = Field(default=None, max_length=300)
     app_version: str | None = Field(default=None, max_length=300)
     client_request_id: str | None = Field(default=None, max_length=64)
+
+
+class DeclineSignatureRequest(BaseModel):
+    reason: str | None = Field(default=None, max_length=500)
 
 
 class PostMessageRequest(BaseModel):
@@ -197,6 +202,28 @@ class TicketCardOut(_Out):
         )
 
 
+class SignatureRequestOut(_Out):
+    """The signature the support team asked for; `signature_url` is the PNG once signed (download with the same token)."""
+
+    id: UUID
+    status: SignatureStatus
+    requested_at: datetime | None
+    responded_at: datetime | None
+    signer_name: str | None
+    declined_reason: str | None
+    can_sign: bool
+    signature_url: str | None
+
+    @classmethod
+    def of(cls, request: SignatureRequest) -> "SignatureRequestOut":
+        return cls(
+            id=request.id, status=request.status, requested_at=request.requested_at,
+            responded_at=request.responded_at, signer_name=request.signer_name,
+            declined_reason=request.declined_reason, can_sign=request.is_pending,
+            signature_url=f"/api/v1/support/attachments/{request.signature.id}" if request.signature else None,
+        )
+
+
 class TicketDetailOut(TicketCardOut):
     description: str
     device_model: str | None
@@ -209,10 +236,12 @@ class TicketDetailOut(TicketCardOut):
     can_reply: bool
     can_reopen: bool
     can_close: bool
+    signature_request: SignatureRequestOut | None = None
 
     @classmethod
     def build(
         cls, ticket: Ticket, messages: list[TicketMessage], events: list[TicketEvent],
+        signature: SignatureRequest | None = None,
     ) -> "TicketDetailOut":
         card = TicketCardOut.of(ticket).model_dump()
         status = ticket.status
@@ -229,6 +258,7 @@ class TicketDetailOut(TicketCardOut):
             can_reply=status is not TicketStatus.CLOSED,
             can_reopen=TicketStatus.REOPENED in ticket_rules.REQUESTER_TRANSITIONS.get(status, frozenset()),
             can_close=TicketStatus.CLOSED in ticket_rules.REQUESTER_TRANSITIONS.get(status, frozenset()),
+            signature_request=SignatureRequestOut.of(signature) if signature else None,
         )
 
 

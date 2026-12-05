@@ -13,7 +13,15 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from app.modules.support.domain.enums import EventType, MessageKind, TicketPriority, TicketStatus
+from app.modules.support.domain.enums import (
+    ChatRoomKind,
+    EquipmentStatus,
+    EventType,
+    MessageKind,
+    SignatureStatus,
+    TicketPriority,
+    TicketStatus,
+)
 from app.modules.support.domain.permissions import SupportPermission
 
 
@@ -109,6 +117,9 @@ class Ticket:
     sla_due_at: datetime | None = None  # Version 2
     requester_unread: int = 0
     staff_unread: int = 0
+    manager_note: str | None = None
+    manager_note_by: UUID | None = None
+    manager_note_at: datetime | None = None
     # Joined for screens (REQ-62): basic profile, phone, device, never dairy data
     category_name: str | None = None
     team_name: str | None = None
@@ -166,6 +177,100 @@ class TicketAttachment:
     size_bytes: int
     storage_key: str
     created_at: datetime | None = None
+    equipment_id: UUID | None = None      # proof of receipt of an equipment item, not part of the conversation
+    signature_request_id: UUID | None = None   # the requester's drawn signature, not part of the conversation
+
+
+@dataclass(slots=True, kw_only=True)
+class TicketEquipment:
+    """One item the Manager listed for a ticket, with the proof of receipt and the Manager's decision."""
+
+    id: UUID
+    ticket_id: UUID
+    name: str
+    quantity: int = 1
+    note: str | None = None
+    status: EquipmentStatus = EquipmentStatus.REQUESTED
+    requested_by: UUID | None = None
+    created_at: datetime | None = None
+    received_by: UUID | None = None
+    received_at: datetime | None = None
+    receive_note: str | None = None
+    approved_by: UUID | None = None
+    approved_at: datetime | None = None
+    reject_reason: str | None = None
+    returned_at: datetime | None = None
+    # Joined for screens
+    requested_by_name: str | None = None
+    received_by_name: str | None = None
+    approved_by_name: str | None = None
+    proofs: list["TicketAttachment"] = field(default_factory=list)
+
+
+@dataclass(slots=True, kw_only=True)
+class SignatureRequest:
+    """Staff asked the requester to sign; the requester answers once (signed, declined) or staff cancel."""
+
+    id: UUID
+    ticket_id: UUID
+    requested_by: UUID | None = None
+    status: SignatureStatus = SignatureStatus.PENDING
+    requested_at: datetime | None = None
+    responded_at: datetime | None = None
+    signer_name: str | None = None
+    declined_reason: str | None = None
+    # Joined for screens
+    requested_by_name: str | None = None
+    signature: TicketAttachment | None = None
+
+    @property
+    def is_pending(self) -> bool:
+        return self.status is SignatureStatus.PENDING
+
+
+@dataclass(slots=True, kw_only=True)
+class ChatRoom:
+    """The team's group room, or the room of two teammates (`user_a` and `user_b`, sorted)."""
+
+    id: UUID
+    kind: ChatRoomKind
+    team_id: UUID
+    room_key: str
+    user_a: UUID | None = None
+    user_b: UUID | None = None
+    created_at: datetime | None = None
+
+    def other_user(self, me: UUID) -> UUID | None:
+        return self.user_b if me == self.user_a else self.user_a
+
+
+@dataclass(slots=True, kw_only=True)
+class ChatAttachment:
+    id: UUID
+    message_id: int | None
+    uploaded_by: UUID | None
+    file_name: str
+    mime_type: str
+    size_bytes: int
+    storage_key: str
+    created_at: datetime | None = None
+
+
+@dataclass(slots=True, kw_only=True)
+class ChatMessage:
+    id: int | None = None
+    room_id: UUID
+    sender_user_id: UUID
+    body: str
+    client_request_id: str | None = None
+    created_at: datetime | None = None
+    deleted_at: datetime | None = None
+    sender_name: str | None = None
+    attachments: list[ChatAttachment] = field(default_factory=list)
+
+    @property
+    def is_deleted(self) -> bool:
+        return self.deleted_at is not None
 
 
 @dataclass(slots=True, kw_only=True)

@@ -102,6 +102,12 @@ from app.modules.notification.application.worker import PushWorker
 from app.modules.notification.infrastructure.repository import NotificationRepository
 from app.modules.support.application.push_messages import SupportPush
 from app.modules.support.application.call_handler import CallHandler
+from app.modules.support.application.equipment_handler import EquipmentHandler
+from app.modules.support.infrastructure.equipment_repository import EquipmentRepository
+from app.modules.support.application.signature_handler import SignatureHandler
+from app.modules.support.application.team_chat_handler import TeamChatHandler
+from app.modules.support.infrastructure.chat_repository import ChatRepository
+from app.modules.support.infrastructure.signature_repository import SignatureRepository
 from app.modules.support.application.activity_query import ActivityQuery
 from app.modules.support.infrastructure.activity_repository import ActivityRepository
 from app.modules.support.infrastructure.call_repository import CallRepository
@@ -271,6 +277,15 @@ class ModuleConfigurator:
         repository = CallRepository(_database)
         container.register(CallRepository, repository)
 
+        repository = EquipmentRepository(_database)
+        container.register(EquipmentRepository, repository)
+
+        repository = SignatureRepository(_database)
+        container.register(SignatureRepository, repository)
+
+        repository = ChatRepository(_database)
+        container.register(ChatRepository, repository)
+
         repository = ActivityRepository(_database)
         container.register(ActivityRepository, repository)
 
@@ -381,6 +396,43 @@ class ModuleConfigurator:
                 tickets=container.resolve(TicketRepository),
                 support=repository,
                 events=bus,
+            ),
+        )
+        # Equipment for a ticket (support upgrade, step 3)
+        container.register(
+            EquipmentHandler,
+            EquipmentHandler(
+                database=container.database,
+                equipment=container.resolve(EquipmentRepository),
+                tickets=container.resolve(TicketRepository),
+                support=repository,
+                attachments=AttachmentService(container.storage),
+                events=bus,
+            ),
+        )
+        # Signature requests (support upgrade, step 4)
+        container.register(
+            SignatureHandler,
+            SignatureHandler(
+                database=container.database,
+                signatures=container.resolve(SignatureRepository),
+                tickets=container.resolve(TicketRepository),
+                support=repository,
+                attachments=AttachmentService(container.storage),
+                events=bus,
+                outbox=outbox,
+            ),
+        )
+        # Team chat (support upgrade, step 5)
+        container.register(
+            TeamChatHandler,
+            TeamChatHandler(
+                database=container.database,
+                chat=container.resolve(ChatRepository),
+                support=repository,
+                attachments=AttachmentService(container.storage),
+                events=bus,
+                online=hub.is_present_anywhere,
             ),
         )
         # Activity dashboards and the audit screen (Phase 29)

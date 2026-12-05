@@ -1,0 +1,98 @@
+{#
+  Equipment for this ticket (support upgrade, step 3). Staff only.
+  Needs: ticket, equipment, can_equipment_manage, is_assignee, me, equipment_tones.
+#}
+{% from "support/components/ui.html" import chip %}
+{% set base = '/support/tickets/' ~ ticket.id ~ '/equipment' %}
+{% if equipment or can_equipment_manage %}
+{% call ui.card('Equipment', 'fa-toolbox') %}
+    <div class="sp-stack">
+        {% if not equipment %}<p class="qt-cell-sub">Nothing listed yet.</p>{% endif %}
+        {% for item in equipment %}
+        <div class="sp-equipment" id="sp-equipment-{{ item.id }}">
+            <div class="sp-equipment-head">
+                <strong>{{ item.name }}</strong>{% if item.quantity != 1 %} <span class="qt-cell-sub">&times; {{ item.quantity }}</span>{% endif %}
+                {{ chip(item.status.label, equipment_tones[item.status.value]) }}
+            </div>
+            {% if item.note %}<p class="sp-pre qt-cell-sub">{{ item.note }}</p>{% endif %}
+
+            {% if item.received_at %}
+            <div class="qt-cell-sub">
+                Received by {{ item.received_by_name or 'a member' }} · {{ item.received_at.strftime('%d %b, %I:%M %p') }}
+                {% if item.receive_note %}<br><span class="sp-pre">{{ item.receive_note }}</span>{% endif %}
+            </div>
+            {% for file in item.proofs %}
+                {% if file.mime_type.startswith('image/') %}
+                <a class="sp-file-thumb" href="/support/attachments/{{ file.id }}" target="_blank" rel="noopener"><img src="/support/attachments/{{ file.id }}" alt="Proof: {{ file.file_name }}" loading="lazy"></a>
+                {% else %}
+                <a class="sp-file" href="/support/attachments/{{ file.id }}" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> {{ file.file_name }}</a>
+                {% endif %}
+            {% endfor %}
+            {% endif %}
+            {% if item.status.value == 'APPROVED' and item.approved_at %}
+            <div class="qt-cell-sub">Approved by {{ item.approved_by_name or 'the Manager' }} · {{ item.approved_at.strftime('%d %b, %I:%M %p') }}</div>
+            {% elif item.status.value == 'REJECTED' %}
+            <div class="qt-cell-sub">Rejected by {{ item.approved_by_name or 'the Manager' }}{% if item.reject_reason %}: <span class="sp-pre">{{ item.reject_reason }}</span>{% endif %}</div>
+            {% elif item.status.value == 'RETURNED' and item.returned_at %}
+            <div class="qt-cell-sub">Returned · {{ item.returned_at.strftime('%d %b, %I:%M %p') }}</div>
+            {% endif %}
+
+            {# the assigned member says they took it (again after a rejection) #}
+            {% if is_assignee and item.status.value in ('REQUESTED', 'REJECTED') %}
+            <form class="sp-inline-form" method="post" enctype="multipart/form-data" action="{{ base }}/{{ item.id }}/receive">
+                <label for="sp-eq-note-{{ item.id }}">{{ 'Send proof again' if item.status.value == 'REJECTED' else 'I received this' }}</label>
+                <textarea class="form-control" id="sp-eq-note-{{ item.id }}" name="note" rows="2" maxlength="500" placeholder="Note (optional)"></textarea>
+                <input class="form-control" type="file" name="file" accept="image/jpeg,image/png,image/webp,application/pdf" aria-label="Photo as proof (optional)">
+                <button class="qt-btn qt-btn--primary qt-btn--sm" type="submit"><i class="fa-solid fa-check" aria-hidden="true"></i> Mark received</button>
+            </form>
+            {% endif %}
+
+            {# the Manager confirms what was received, but not their own receipt #}
+            {% if can_equipment_manage and item.status.value == 'RECEIVED' and item.received_by != me %}
+            <div class="sp-inline">
+                <form method="post" action="{{ base }}/{{ item.id }}/approve"><button class="qt-btn qt-btn--primary qt-btn--sm" type="submit">Approve</button></form>
+            </div>
+            <form class="sp-inline-form" method="post" action="{{ base }}/{{ item.id }}/reject">
+                <label for="sp-eq-reason-{{ item.id }}">Reject with a reason</label>
+                <div class="sp-inline">
+                    <input class="form-control" id="sp-eq-reason-{{ item.id }}" name="reason" maxlength="500" required minlength="3" placeholder="Why not?">
+                    <button class="qt-btn qt-btn--ghost qt-btn--sm" type="submit">Reject</button>
+                </div>
+            </form>
+            {% endif %}
+
+            {% if item.status.value == 'APPROVED' and (is_assignee or can_equipment_manage) %}
+            <form method="post" action="{{ base }}/{{ item.id }}/return"><button class="qt-btn qt-btn--ghost qt-btn--sm" type="submit">Mark returned</button></form>
+            {% endif %}
+
+            {% if can_equipment_manage and item.status.value == 'REQUESTED' %}
+            <details class="sp-equipment-edit">
+                <summary>Edit or remove</summary>
+                <form class="sp-inline-form" method="post" action="{{ base }}/{{ item.id }}/update">
+                    <input class="form-control" name="name" value="{{ item.name }}" maxlength="120" required aria-label="Item name">
+                    <input class="form-control" name="quantity" type="number" min="1" max="999" value="{{ item.quantity }}" required aria-label="Quantity">
+                    <input class="form-control" name="note" value="{{ item.note or '' }}" maxlength="500" aria-label="Note">
+                    <button class="qt-btn qt-btn--ghost qt-btn--sm" type="submit">Save</button>
+                </form>
+                <form class="sp-inline-form" method="post" action="{{ base }}/{{ item.id }}/remove">
+                    <button class="qt-btn qt-btn--ghost qt-btn--sm" type="submit">Remove</button>
+                </form>
+            </details>
+            {% endif %}
+        </div>
+        {% endfor %}
+
+        {% if can_equipment_manage %}
+        <form class="sp-inline-form" method="post" action="{{ base }}">
+            <label for="sp-eq-name">Add equipment to take</label>
+            <input class="form-control" id="sp-eq-name" name="name" maxlength="120" required minlength="2" placeholder="e.g. Fat analyser, toolkit">
+            <div class="sp-inline">
+                <input class="form-control" name="quantity" type="number" min="1" max="999" value="1" required aria-label="Quantity">
+                <input class="form-control" name="note" maxlength="500" placeholder="Note (optional)" aria-label="Note">
+            </div>
+            <button class="qt-btn qt-btn--ghost qt-btn--sm" type="submit">Add</button>
+        </form>
+        {% endif %}
+    </div>
+{% endcall %}
+{% endif %}

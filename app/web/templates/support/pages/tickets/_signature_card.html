@@ -1,0 +1,44 @@
+{#
+  The requester's signature (support upgrade, step 4). Staff only page; the requester signs in the mobile app.
+  Needs: ticket, signature, can_request_signature, can_cancel_signature.
+#}
+{% from "support/components/ui.html" import chip %}
+{% set base = '/support/tickets/' ~ ticket.id ~ '/signature' %}
+{% if signature or can_request_signature %}
+{% call ui.card('Requester signature', 'fa-signature') %}
+    <div class="sp-stack">
+        {% if signature and signature.status.value == 'SIGNED' %}
+        <div class="sp-signature-signed" role="status">
+            <div class="sp-signature-head"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <strong>Signed</strong></div>
+            {% if signature.signature %}
+            <a class="sp-signature-image" href="/support/attachments/{{ signature.signature.id }}" target="_blank" rel="noopener">
+                <img src="/support/attachments/{{ signature.signature.id }}" alt="Signature of {{ signature.signer_name or ticket.requester_name }}">
+            </a>
+            {% endif %}
+            <span class="qt-cell-sub">Signed by {{ signature.signer_name or ticket.requester_name }}{% if signature.responded_at %} · {{ signature.responded_at.strftime('%d %b %Y, %I:%M %p') }}{% endif %}</span>
+        </div>
+        {% elif signature and signature.status.value == 'PENDING' %}
+        <div class="sp-signature-waiting" role="status">
+            <div class="sp-signature-head"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> <strong>Waiting for {{ ticket.requester_name }} to sign</strong></div>
+            <span class="qt-cell-sub">Asked by {{ signature.requested_by_name or 'a member' }}{% if signature.requested_at %} · {{ signature.requested_at.strftime('%d %b, %I:%M %p') }}{% endif %}</span>
+        </div>
+        {% if can_cancel_signature %}
+        <form method="post" action="{{ base }}/cancel"><button class="qt-btn qt-btn--ghost qt-btn--sm" type="submit">Cancel request</button></form>
+        {% endif %}
+        {% elif signature and signature.status.value == 'DECLINED' %}
+        <div class="sp-signature-declined" role="status">
+            <div class="sp-signature-head"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> <strong>Declined to sign</strong></div>
+            {% if signature.declined_reason %}<span class="sp-pre qt-cell-sub">{{ signature.declined_reason }}</span>{% endif %}
+        </div>
+        {% elif signature and signature.status.value == 'CANCELLED' %}
+        <p class="qt-cell-sub">The last request was cancelled.</p>
+        {% endif %}
+
+        {% if can_request_signature %}
+        <form method="post" action="{{ base }}/request">
+            <button class="qt-btn qt-btn--primary qt-btn--sm" type="submit"><i class="fa-solid fa-signature" aria-hidden="true"></i> {{ 'Ask again' if signature else 'Request signature' }}</button>
+        </form>
+        {% endif %}
+    </div>
+{% endcall %}
+{% endif %}

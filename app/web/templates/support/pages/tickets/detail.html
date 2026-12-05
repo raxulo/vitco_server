@@ -21,6 +21,31 @@
     </div>
 
     <aside class="sp-ticket-side" id="sp-side" aria-label="Ticket details">
+        {% if ticket.manager_note or can_manager_note %}
+        {% call ui.card('Manager\'s instructions', 'fa-thumbtack') %}
+            <div class="sp-stack">
+                {% if ticket.manager_note %}
+                <div class="sp-manager-note">
+                    <p class="sp-pre">{{ ticket.manager_note }}</p>
+                    <span class="qt-cell-sub">Staff only{% if ticket.manager_note_at %} · updated {{ ticket.manager_note_at.strftime('%d %b %Y, %I:%M %p') }}{% endif %}</span>
+                </div>
+                {% else %}
+                <p class="qt-cell-sub">No instructions yet.</p>
+                {% endif %}
+                {% if can_manager_note %}
+                <form class="sp-inline-form" method="post" action="/support/tickets/{{ ticket.id }}/manager-note">
+                    <label for="sp-manager-note">{{ 'Edit instructions' if ticket.manager_note else 'Add instructions' }}</label>
+                    <textarea class="form-control" id="sp-manager-note" name="manager_note" rows="3" maxlength="2000" placeholder="What should the assigned member do or bring?">{{ ticket.manager_note or '' }}</textarea>
+                    <button class="qt-btn qt-btn--ghost qt-btn--sm" type="submit">{{ 'Save' if ticket.manager_note else 'Pin to ticket' }}</button>
+                </form>
+                {% endif %}
+            </div>
+        {% endcall %}
+        {% endif %}
+        {% include "support/pages/tickets/_signature_card.html" %}
+
+        {% include "support/pages/tickets/_equipment_card.html" %}
+
         {% call ui.card('Requester', 'fa-user') %}
             <div class="sp-stack">
                 <div class="sp-cell">
@@ -61,6 +86,12 @@
                     {{ ui.field('Team', ticket.team_name or 'Unassigned pool') }}
                     {{ ui.field('Assigned to', ticket.assignee_name or 'Nobody yet', wide=true) }}
                 </div>
+
+                {% if can_take %}
+                <form class="sp-inline-form" method="post" action="/support/tickets/{{ ticket.id }}/self-assign">
+                    <button class="qt-btn qt-btn--primary qt-btn--sm" type="submit"><i class="fa-solid fa-hand"></i> Assign to me</button>
+                </form>
+                {% endif %}
 
                 {% if can_assign %}
                 <form class="sp-inline-form" method="post" action="/support/tickets/{{ ticket.id }}/assign">
@@ -128,7 +159,7 @@
         {% call ui.card('Timeline', 'fa-clock-rotate-left') %}
             <div class="sp-timeline">
                 {% for entry in timeline %}
-                <div class="sp-timeline-item"><strong>{{ entry.text }}</strong><br><small>{{ entry.actor }} · {{ entry.when }}</small></div>
+                <div class="sp-timeline-item{% if entry.highlight %} is-highlight{% endif %}"><strong>{{ entry.text }}</strong><br><small>{{ entry.actor }} · {{ entry.when }}</small></div>
                 {% endfor %}
             </div>
         {% endcall %}

@@ -37,8 +37,10 @@ from app.modules.support.application.ticket_command import (
     ListStaffTicketsQuery,
     PostMessageCommand,
     RouteTicketCommand,
+    SelfAssignTicketCommand,
+    SetManagerNoteCommand,
 )
-from app.modules.support.domain import ticket_rules
+from app.modules.support.domain import signature_rules, ticket_rules
 from app.modules.support.domain.entities import Ticket, TicketEvent, TicketMessage
 from app.modules.support.domain.enums import CallOutcome, EventType, Scope, TicketPriority, TicketStatus
 from app.modules.support.domain.exceptions import (
@@ -78,6 +80,18 @@ SCOPE_EMPTY = {
 # What the page says after an action (the URL carries a short code, never free text)
 NOTICES = {
     "assigned": ("Ticket assigned.", "success"),
+    "taken": ("The ticket is yours now.", "success"),
+    "manager_note": ("Instructions saved.", "success"),
+    "equipment_added": ("Item added to the list.", "success"),
+    "equipment_saved": ("Item updated.", "success"),
+    "equipment_removed": ("Item removed.", "success"),
+    "equipment_received": ("Marked as received. The Manager can approve it now.", "success"),
+    "equipment_approved": ("Item approved.", "success"),
+    "equipment_rejected": ("Item rejected. The member can send proof again.", "success"),
+    "equipment_returned": ("Item marked as returned.", "success"),
+    "signature_requested": ("Signature asked for. The requester has been told.", "success"),
+    "signature_cancelled": ("Signature request cancelled.", "success"),
+    "manager_note_cleared": ("Instructions removed.", "success"),
     "status": ("Status updated.", "success"),
     "priority": ("Priority updated.", "success"),
     "category": ("Category updated.", "success"),
@@ -131,6 +145,25 @@ def _status_label(value: str | None) -> str:
         return value or ""
 
 
+_EQUIPMENT_EVENTS = {
+    EventType.EQUIPMENT_ADDED: "Equipment listed",
+    EventType.EQUIPMENT_UPDATED: "Equipment edited",
+    EventType.EQUIPMENT_REMOVED: "Equipment removed",
+    EventType.EQUIPMENT_RECEIVED: "Equipment received",
+    EventType.EQUIPMENT_APPROVED: "Equipment approved",
+    EventType.EQUIPMENT_REJECTED: "Equipment rejected",
+    EventType.EQUIPMENT_RETURNED: "Equipment returned",
+}
+
+
+_SIGNATURE_EVENTS = {
+    EventType.SIGNATURE_REQUESTED: "Signature asked for",
+    EventType.SIGNATURE_SIGNED: "Requester signed",
+    EventType.SIGNATURE_DECLINED: "Requester declined to sign",
+    EventType.SIGNATURE_CANCELLED: "Signature request cancelled",
+}
+
+
 def _describe(event: TicketEvent) -> str:
     kind = event.event_type
     meta = event.meta or {}
@@ -139,6 +172,8 @@ def _describe(event: TicketEvent) -> str:
     if kind is EventType.ROUTED:
         return f"Sent to {meta['team']}" if meta.get("team") else "Routed to the team"
     if kind is EventType.ASSIGNED:
+        if meta.get("self"):
+            return "Took the ticket"
         return f"Assigned to {meta['assignee']}" if meta.get("assignee") else "Assigned"
     if kind is EventType.STATUS_CHANGED:
         return f"Status: {_status_label(event.from_value)} → {_status_label(event.to_value)}"
@@ -148,6 +183,15 @@ def _describe(event: TicketEvent) -> str:
         return f"Category: {event.from_value or '—'} → {event.to_value or '—'}"
     if kind is EventType.NOTE_ADDED:
         return "Internal note added"
+    if kind in _SIGNATURE_EVENTS:
+        return _SIGNATURE_EVENTS[kind] + (f" ({meta['reason']})" if kind is EventType.SIGNATURE_DECLINED and meta.get("reason") else "")
+    if kind in _EQUIPMENT_EVENTS:
+        item = meta.get("item", "an item")
+        quantity = f" x{meta['quantity']}" if meta.get("quantity", 1) != 1 else ""
+        text = f"{_EQUIPMENT_EVENTS[kind]}: {item}{quantity}"
+        return f"{text} ({meta['reason']})" if kind is EventType.EQUIPMENT_REJECTED and meta.get("reason") else text
+    if kind is EventType.MANAGER_NOTE:
+        return "Manager's instructions removed" if meta.get("cleared") else "Manager's instructions updated"
     if kind is EventType.REPLIED:
         return "Replied to the requester"
     if kind is EventType.REQUESTER_REPLIED:
@@ -360,6 +404,7 @@ class SupportTicketsController:
         except SupportAccessDeniedException:
             return JSONResponse(status_code=403, content={"status": False})
         counts = await GetHandler.ticket_handler(request).queue_counts(ctx)
+        counts["chat"] = await GetHandler.team_chat_handler(request).unread_total(ctx)
         bus = GetHandler.event_bus(request)
         return JSONResponse(
             content={"counts": counts, "latest_id": bus.latest_id, "redis": bus.redis_active},
@@ -387,6 +432,10 @@ class SupportTicketsController:
         handler = GetHandler.ticket_handler(request)
         user = request.state.user
         can_assign = ctx.has(P.TICKET_ASSIGN) and ticket.team_id is not None and not closed
+        can_take = (
+            ctx.has(P.TICKET_SELF_ASSIGN) and ctx.member is not None and ticket.team_id is not None
+            and ticket.assigned_to is None and not closed
+        )
         can_priority = ctx.has(P.TICKET_CHANGE_PRIORITY)
         can_reply = ctx.has(P.TICKET_REPLY) and not closed
         can_note = ctx.has(P.TICKET_INTERNAL_NOTE)
@@ -402,9 +451,14 @@ class SupportTicketsController:
             teams = [team for team in (await GetHandler.support_team_handler(request).list_teams(
                 ListTeamsQuery(limit=100), user))[0] if team.is_active]
 
+        equipment = await GetHandler.equipment_handler(request).list_for_ticket(ticket.id, user)
+        signature = await GetHandler.signature_handler(request).latest_for_ticket(ticket.id, user)
         now = now_naive_ist()
         timeline = [
-            {"text": _describe(event), "actor": event.actor_name or "System", "when": _when(event.created_at)}
+            {
+                "text": _describe(event), "actor": event.actor_name or "System", "when": _when(event.created_at),
+                "highlight": event.event_type is EventType.SIGNATURE_SIGNED,
+            }
             for event in reversed(view.events)
         ]
         return {
@@ -421,6 +475,19 @@ class SupportTicketsController:
             "can_compose": can_reply or can_note,
             "default_mode": mode if (mode == "note" and can_note) or not can_reply else "reply",
             "can_assign": can_assign,
+            "can_take": can_take,
+            "can_manager_note": ctx.has(P.TICKET_MANAGER_NOTE),
+            "equipment": equipment,
+            "signature": signature,
+            "can_request_signature": (
+                ctx.has(P.TICKET_REQUEST_SIGNATURE)
+                and signature_rules.can_request(ticket.status, signature.status if signature else None)
+            ),
+            "can_cancel_signature": ctx.has(P.TICKET_REQUEST_SIGNATURE) and bool(signature and signature.is_pending) and not closed,
+            "can_equipment_manage": ctx.has(P.EQUIPMENT_MANAGE) and not closed,
+            "is_assignee": ticket.assigned_to is not None and ticket.assigned_to == ctx.user_id and not closed,
+            "me": ctx.user_id,
+            "equipment_tones": {"REQUESTED": "info", "RECEIVED": "warning", "APPROVED": "success", "REJECTED": "danger", "RETURNED": ""},
             "can_priority": can_priority,
             "can_route": can_route,
             "assignees": [(str(item.user_id), item.name) for item in assignees],
@@ -559,6 +626,20 @@ class SupportTicketsController:
                 raise MissingChoice("Choose a member.")
             await handler.assign(AssignTicketCommand(ticket_id=ticket_id, assignee_user_id=assignee), user)
         return await cls._act(request, ticket_id, "assigned", call)
+
+    @classmethod
+    async def self_assign(cls, request: Request, ticket_id: UUID):
+        async def call(handler, form, user):
+            await handler.self_assign(SelfAssignTicketCommand(ticket_id=ticket_id), user)
+        return await cls._act(request, ticket_id, "taken", call)
+
+    @classmethod
+    async def manager_note(cls, request: Request, ticket_id: UUID):
+        text = str((await request.form()).get("manager_note") or "").strip()
+
+        async def call(handler, form, user):
+            await handler.set_manager_note(SetManagerNoteCommand(ticket_id=ticket_id, text=text), user)
+        return await cls._act(request, ticket_id, "manager_note" if text else "manager_note_cleared", call)
 
     @classmethod
     async def set_status(cls, request: Request, ticket_id: UUID):

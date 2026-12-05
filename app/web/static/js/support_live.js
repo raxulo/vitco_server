@@ -187,6 +187,10 @@
     }
 
     function showTyping(event) {
+        if (event.data && event.data.room_id) {          // "is typing" in the team chat
+            if (SP.chat && SP.chat.onTyping) { SP.chat.onTyping(event); }
+            return;
+        }
         var thread = document.getElementById('sp-thread');
         if (!thread || event.ticket_id !== openTicketId()) { return; }
         var line = thread.querySelector('[data-typing]');
@@ -302,6 +306,16 @@
     /* ------------------------------------------------------------ events */
 
     function onEvent(event) {
+        // Team chat: the chat page (team_chat.js) shows it; elsewhere a message from a teammate is announced
+        if (event.type && event.type.indexOf('chat.') === 0) {
+            later('counts', 250, refreshCounts);
+            var data = event.data || {};
+            var shown = SP.chat && SP.chat.onEvent ? SP.chat.onEvent(event) : false;
+            if (!shown && event.type === 'chat.message' && data.sender_id !== ME) {
+                announce('New team message from ' + (data.sender_name || 'a teammate'), '/support/chat/rooms/' + data.room_id);
+            }
+            return;
+        }
         var here = openTicketId();
         var mine = here && event.ticket_id === here;
         later('counts', 250, refreshCounts);
@@ -345,10 +359,17 @@
             onEvent(message.event);
         } else if (message.type === 'typing') {
             showTyping(message.event);
+        } else if (message.type === 'presence') {
+            if (SP.chat && SP.chat.onPresence) { SP.chat.onPresence(message.event); }
         }
     }
 
     /* ------------------------------------------------------------ connection */
+
+    // Lets other scripts (the team chat) send a message on the open socket
+    SP.send = function (payload) {
+        if (socket && socket.readyState === 1) { socket.send(JSON.stringify(payload)); }
+    };
 
     function stopPolling() {
         window.clearInterval(pollTimer);

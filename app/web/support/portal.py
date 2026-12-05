@@ -75,6 +75,7 @@ class SupportPortal:
         name = (user.name or "").strip() or "Support"
         member = ctx.member
         counts = await GetHandler.ticket_handler(request).queue_counts(ctx)
+        counts["chat"] = await GetHandler.team_chat_handler(request).unread_total(ctx)
         page = PortalPage(
             title=title,
             active=active,
