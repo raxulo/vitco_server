@@ -4982,10 +4982,32 @@ dialog.qt-modal--xl {
     height: 100%;
     object-fit: cover;
 }
+.qt-auth-shell {
+    min-height: 100dvh;
+    box-sizing: border-box;
+    /* body can be a flex container: without this the shell shrinks to its content and leaves an empty strip on the right */
+    width: 100%;
+    flex: 1 1 100%;
+    margin: 0 auto;
+}
+.qt-auth-card { box-sizing: border-box; }
+.qt-auth-form-side,
+.qt-auth-form,
+.qt-auth-form > * { min-width: 0; }
 @media (max-width: 900px) {
-    .qt-auth-card { grid-template-columns: 1fr; max-width: 460px; min-height: 0; padding: 18px; }
+    .qt-auth-shell { align-items: flex-start; padding: 16px; }
+    .qt-auth-card { grid-template-columns: 1fr; max-width: 460px; min-height: 0; padding: 18px; margin: auto; gap: 0; }
     .qt-auth-image-side { display: none; }
     .qt-auth-form-side { padding: 16px 8px; }
+}
+@media (max-width: 480px) {
+    .qt-auth-shell { padding: 12px; }
+    .qt-auth-card { padding: 10px; border-radius: 20px; }
+    .qt-auth-form-side { padding: 20px 12px; }
+    .qt-auth-head { margin-bottom: 20px; }
+    .qt-auth-head h1 { font-size: 28px; }
+    .qt-auth-sub { font-size: 14px; }
+    .qt-auth-social { margin-top: 22px; }
 }
 
 /* ══════════════════════════════════════════════════════════════════════
