@@ -1,0 +1,107 @@
+{% extends "layouts/support.html" %}
+{% import "macros/ui.html" as ui %}
+{% from "support/components/ui.html" import avatar, alert %}
+
+{% block content %}
+{% if notice == 'partner' %}<div class="sp-chat-notice">{{ alert('You can chat only with an active teammate who may use team chat.', 'warning') }}</div>{% endif %}
+
+<div class="sp-chat-layout" id="sp-chat" data-room-id="{{ room_id }}" data-last-id="{{ last_message_id }}" data-me="{{ me }}">
+    <aside class="sp-chat-side" id="sp-chat-side" aria-label="Chats">
+        <div class="sp-chat-side-title">Chats</div>
+        <a class="sp-chat-link{% if overview.team.room.id == room_id %} is-active{% endif %}" href="/support/chat/rooms/{{ overview.team.room.id }}">
+            <span class="sp-avatar-wrap"><i class="fa-solid fa-people-group" aria-hidden="true"></i></span>
+            <span class="sp-chat-link-text"><strong>{{ overview.team.title }}</strong><small>Everyone on the team</small></span>
+            {% if overview.team.unread %}<span class="sp-nav-count">{{ overview.team.unread }}</span>{% endif %}
+        </a>
+        <div class="sp-chat-heading">Teammates</div>
+        {% for contact in overview.contacts %}
+        <a class="sp-chat-link{% if contact.room_id and contact.room_id == room_id %} is-active{% endif %}" href="/support/chat/with/{{ contact.user_id }}"
+           data-contact-id="{{ contact.user_id }}" data-contact-name="{{ contact.name }}">
+            <span class="sp-avatar-wrap" data-presence-user="{{ contact.user_id }}">{{ contact.name[:1]|upper }}<span class="sp-presence{% if contact.online %} is-online{% endif %}"></span></span>
+            <span class="sp-chat-link-text"><strong>{{ contact.name }}</strong><small data-presence-label="{{ contact.user_id }}" title="{{ contact.role_label }}">{{ contact.status_label }}</small></span>
+            {% if contact.unread %}<span class="sp-nav-count">{{ contact.unread }}</span>{% endif %}
+        </a>
+        {% else %}
+        <p class="qt-cell-sub sp-chat-empty-side">Nobody else on the team can use team chat yet.</p>
+        {% endfor %}
+    </aside>
+
+    <section class="sp-chat-room" aria-labelledby="sp-chat-title">
+        <header class="sp-chat-head">
+            {% if view.room.kind.value == 'TEAM' %}
+            <span class="sp-avatar-wrap is-lg"><i class="fa-solid fa-people-group" aria-hidden="true"></i></span>
+            {% else %}
+            <span class="sp-avatar-wrap is-lg" data-presence-user="{{ view.other_user_id }}">{{ view.title[:1]|upper }}<span class="sp-presence{% if view.online %} is-online{% endif %}"></span></span>
+            {% endif %}
+            <div class="sp-chat-head-text">
+                <h4 id="sp-chat-title">{{ view.title }}</h4>
+                {% if view.room.kind.value == 'TEAM' %}
+                <small>Team room · <span data-online-count>{{ overview.contacts|selectattr('online')|list|length + 1 }}</span> online</small>
+                {% else %}
+                <small data-presence-label="{{ view.other_user_id }}">{{ view.status_label }}</small>
+                {% endif %}
+            </div>
+            <span class="sp-chat-head-tag"><i class="fa-solid {{ 'fa-users' if view.room.kind.value == 'TEAM' else 'fa-lock' }}" aria-hidden="true"></i>{{ 'Team' if view.room.kind.value == 'TEAM' else 'Direct' }}</span>
+        </header>
+
+        <div class="sp-chat-stream">
+        <div class="sp-chat sp-chat-messages" role="log" aria-live="polite" aria-label="Messages">
+            {% for item in messages %}
+            {% set message = item.message %}
+            <div class="sp-bubble{% if item.mine %} is-staff{% endif %}{% if message.is_deleted %} is-deleted{% endif %}" data-message-id="{{ message.id }}">
+                {% if not item.mine %}<strong class="sp-chat-sender">{{ message.sender_name }}</strong>{% endif %}
+                {% if message.is_deleted %}
+                <span class="sp-deleted"><i class="fa-solid fa-ban" aria-hidden="true"></i> This message was deleted</span>
+                {% else %}
+                {% if message.body %}<span class="sp-pre">{{ message.body }}</span>{% endif %}
+                {% for file in message.attachments %}
+                    {% if file.mime_type.startswith('audio/') %}
+                    <div class="sp-voice"><i class="fa-solid fa-microphone" aria-hidden="true"></i><audio controls preload="metadata" src="/support/chat/attachments/{{ file.id }}"></audio></div>
+                    {% else %}
+                    {% if file.mime_type.startswith('image/') %}
+                    <a class="sp-file-thumb" href="/support/chat/attachments/{{ file.id }}" target="_blank" rel="noopener"><img src="/support/chat/attachments/{{ file.id }}" alt="{{ file.file_name }}" loading="lazy"></a>
+                    {% endif %}
+                    <a class="sp-file" href="/support/chat/attachments/{{ file.id }}" target="_blank" rel="noopener"><i class="fa-solid {{ 'fa-file-pdf' if file.mime_type == 'application/pdf' else 'fa-image' }}" aria-hidden="true"></i>{{ file.file_name }} <small>{{ [(file.size_bytes / 1024)|round|int, 1]|max }} KB</small></a>
+                    {% endif %}
+                {% endfor %}
+                {% endif %}
+                <div class="sp-bubble-meta">{{ item.when }}
+                    {% if item.mine and not message.is_deleted %}
+                    <form class="sp-bubble-delete" method="post" action="/support/chat/rooms/{{ room_id }}/messages/{{ message.id }}/delete" data-chat-delete>
+                        <button type="submit" class="sp-link-btn" aria-label="Delete this message"
+                                data-confirm="It will show as deleted for everyone in this chat." data-confirm-title="Delete this message?"
+                                data-confirm-ok="Delete" data-danger><i class="fa-regular fa-trash-can" aria-hidden="true"></i>Delete</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+            {% else %}
+            <div class="sp-bubble is-system" data-chat-empty><i class="fa-regular fa-comments" aria-hidden="true"></i>No messages yet. Say hello.</div>
+            {% endfor %}
+        </div>
+        <button type="button" class="sp-pill" data-chat-new hidden><i class="fa-solid fa-arrow-down" aria-hidden="true"></i>New messages</button>
+        </div>
+
+        <div class="sp-typing" data-chat-typing hidden aria-live="polite"></div>
+
+        <form class="sp-composer" id="sp-chat-form" method="post" action="/support/chat/rooms/{{ room_id }}/messages" enctype="multipart/form-data">
+            {% if error %}{{ alert(error, 'danger') }}{% endif %}
+            <div class="sp-chat-error" data-chat-error hidden></div>
+            <input type="hidden" name="client_request_id" value="{{ new_request_id }}">
+            <label class="sp-sr" for="sp-chat-body">Message</label>
+            <div class="sp-composer-row">
+                <label class="sp-attach" title="Attach a photo or PDF"><i class="fa-solid fa-paperclip" aria-hidden="true"></i><span class="sp-sr">Attach</span>
+                    <input type="file" name="file" accept="image/jpeg,image/png,image/webp,application/pdf" data-file-input>
+                </label>
+                <textarea class="form-control" id="sp-chat-body" name="body" rows="1" maxlength="4000" placeholder="Write a message…"></textarea>
+                <button class="sp-send" type="submit" aria-label="Send"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></button>
+            </div>
+            <div class="sp-composer-hint"><span class="sp-file-chosen" data-file-label></span><span>Enter to send · Shift+Enter for a new line</span></div>
+        </form>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='js/team_chat.js') }}?v=3" defer></script>
+{% endblock %}

@@ -44,7 +44,7 @@ _GROUPS: tuple[tuple[str, tuple[NavItem, ...]], ...] = (
     ("Tickets", (
         NavItem(
             key="unassigned", label="Unassigned queue", href="/support/tickets?scope=unassigned",
-            icon="fa-solid fa-inbox", any_of=(P.TICKET_VIEW_ALL, P.TICKET_ASSIGN), count_key="unassigned",
+            icon="fa-solid fa-inbox", any_of=(P.TICKET_VIEW_ALL, P.TICKET_ASSIGN, P.TICKET_SELF_ASSIGN), count_key="unassigned",
         ),
         NavItem(
             key="all", label="All tickets", href="/support/tickets?scope=all", icon="fa-solid fa-layer-group",
@@ -53,6 +53,12 @@ _GROUPS: tuple[tuple[str, tuple[NavItem, ...]], ...] = (
         NavItem(
             key="mine", label="My tickets", href="/support/tickets?scope=mine", icon="fa-solid fa-user-check",
             any_of=(P.TICKET_VIEW_ASSIGNED, P.TICKET_VIEW_ALL), hide_for_super_admin=True, count_key="mine",
+        ),
+    )),
+    ("Team", (
+        NavItem(
+            key="chat", label="Team chat", href="/support/chat", icon="fa-solid fa-comments",
+            permission=P.TEAMCHAT_USE, hide_for_super_admin=True, count_key="chat",
         ),
     )),
     ("Insights", (

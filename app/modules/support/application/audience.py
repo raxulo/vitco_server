@@ -4,6 +4,7 @@ Support event audience (Phase 27, REQ-73, REQ-63)
 Who may receive an event, decided on the server from permission and team scope; the browser or app
 never chooses what it hears. Pure functions over a `Subscriber`, so every rule is unit tested.
 
+- team chat events (`audience` set) go only to the users named in it;
 - the ticket's requester gets public events of their own tickets, never staff-only ones;
 - Super Admin gets everything, including the unassigned pool (tickets with no team);
 - team staff only hear about their own team, and then: the Manager and members with `view_all` hear
@@ -46,6 +47,9 @@ def can_receive(subscriber: Subscriber, event: SupportEvent) -> bool:
     user = str(subscriber.user_id)
     if subscriber.is_requester:
         return event.public and event.requester_id == user
+    if event.audience:
+        # Team chat belongs to the people in it; neither Super Admin nor permissions widen it
+        return user in event.audience
     if subscriber.is_super_admin:
         return True
     if event.team_id is None or subscriber.team_id is None or str(subscriber.team_id) != event.team_id:
@@ -54,4 +58,6 @@ def can_receive(subscriber: Subscriber, event: SupportEvent) -> bool:
         return True
     if P.TICKET_VIEW_ASSIGNED in subscriber.permissions and user in (event.assigned_to, event.previous_assignee):
         return True
-    return P.TICKET_ASSIGN in subscriber.permissions and event.assigned_to is None
+    # Whoever may assign or take a ticket works the unassigned queue
+    works_pool = P.TICKET_ASSIGN in subscriber.permissions or P.TICKET_SELF_ASSIGN in subscriber.permissions
+    return works_pool and event.assigned_to is None

@@ -18,13 +18,18 @@ class SupportPermission(StrEnum):
     TICKET_VIEW_ASSIGNED = "support.ticket.view_assigned"
     TICKET_REPLY = "support.ticket.reply"
     TICKET_ASSIGN = "support.ticket.assign"
+    TICKET_SELF_ASSIGN = "support.ticket.self_assign"
     TICKET_RESOLVE = "support.ticket.resolve"
     TICKET_CLOSE = "support.ticket.close"
     TICKET_REOPEN = "support.ticket.reopen"
     TICKET_CHANGE_PRIORITY = "support.ticket.change_priority"
     TICKET_INTERNAL_NOTE = "support.ticket.internal_note"
     TICKET_DELETE = "support.ticket.delete"
+    TICKET_MANAGER_NOTE = "support.ticket.manager_note"
+    TICKET_REQUEST_SIGNATURE = "support.ticket.request_signature"
+    EQUIPMENT_MANAGE = "support.equipment.manage"
     CHAT_USE = "support.chat.use"
+    TEAMCHAT_USE = "support.teamchat.use"
     CALL_MAKE = "support.call.make"
     MEMBER_MANAGE = "support.member.manage"
     ROLE_MANAGE = "support.role.manage"
@@ -48,14 +53,21 @@ PERMISSION_GROUPS: tuple[tuple[str, tuple[tuple[SupportPermission, str], ...]], 
         (SupportPermission.TICKET_REPLY, "Reply to the requester"),
         (SupportPermission.TICKET_INTERNAL_NOTE, "Write internal notes (never shown to the requester)"),
         (SupportPermission.TICKET_ASSIGN, "Assign and reassign tickets to team members"),
+        (SupportPermission.TICKET_SELF_ASSIGN, "Take an unassigned ticket of the team for themselves"),
         (SupportPermission.TICKET_CHANGE_PRIORITY, "Change priority and category"),
         (SupportPermission.TICKET_RESOLVE, "Mark tickets as resolved"),
         (SupportPermission.TICKET_CLOSE, "Close tickets"),
         (SupportPermission.TICKET_REOPEN, "Reopen resolved or closed tickets"),
+        (SupportPermission.TICKET_MANAGER_NOTE, "Write the manager's instructions on a ticket (staff only)"),
+        (SupportPermission.TICKET_REQUEST_SIGNATURE, "Ask the requester to sign once the problem is solved"),
         (SupportPermission.TICKET_DELETE, "Delete tickets"),
+    )),
+    ("Equipment", (
+        (SupportPermission.EQUIPMENT_MANAGE, "List the equipment a member must take for a ticket, and approve what they received"),
     )),
     ("Chat and calls", (
         (SupportPermission.CHAT_USE, "Chat live with the requester"),
+        (SupportPermission.TEAMCHAT_USE, "Chat with the team and with teammates"),
         (SupportPermission.CALL_MAKE, "Call the requester and log the call"),
     )),
     ("Team", (
@@ -75,25 +87,30 @@ ROLE_TEMPLATES: dict[str, frozenset[SupportPermission]] = {
         SupportPermission.TICKET_CHANGE_PRIORITY,
         SupportPermission.TICKET_RESOLVE,
         SupportPermission.TICKET_REOPEN,
+        SupportPermission.TICKET_REQUEST_SIGNATURE,
         SupportPermission.CHAT_USE,
         SupportPermission.CALL_MAKE,
+        SupportPermission.TEAMCHAT_USE,
     }),
     "Ticket Assigner": frozenset({
         SupportPermission.TICKET_VIEW_ALL,
         SupportPermission.TICKET_ASSIGN,
         SupportPermission.TICKET_CHANGE_PRIORITY,
         SupportPermission.TICKET_INTERNAL_NOTE,
+        SupportPermission.TEAMCHAT_USE,
     }),
     "Chat Agent": frozenset({
         SupportPermission.TICKET_VIEW_ASSIGNED,
         SupportPermission.TICKET_REPLY,
         SupportPermission.TICKET_INTERNAL_NOTE,
         SupportPermission.CHAT_USE,
+        SupportPermission.TEAMCHAT_USE,
     }),
     "Caller": frozenset({
         SupportPermission.TICKET_VIEW_ASSIGNED,
         SupportPermission.TICKET_INTERNAL_NOTE,
         SupportPermission.CALL_MAKE,
+        SupportPermission.TEAMCHAT_USE,
     }),
     "Viewer": frozenset({
         SupportPermission.TICKET_VIEW_ALL,

@@ -29,7 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.media.domain.storage_interface import StorageInterface
 from app.modules.media.infrastructure.file_cleanup import delete_after_commit, delete_on_rollback
 from app.modules.support.application.ticket_command import AddAttachmentCommand
-from app.modules.support.domain.entities import TicketAttachment
+from app.modules.support.domain.entities import ChatAttachment, TicketAttachment
 from app.modules.support.domain.exceptions import SupportValidationException
 
 MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024
@@ -169,5 +169,5 @@ class AttachmentService:
         if storage_keys:
             delete_after_commit(session, self._storage, *storage_keys)
 
-    def path_of(self, attachment: TicketAttachment) -> Path:
+    def path_of(self, attachment: "TicketAttachment | ChatAttachment") -> Path:
         return self._storage.get_path(attachment.storage_key)

@@ -43,6 +43,8 @@ from app.modules.support.application.ticket_command import (
     ListStaffTicketsQuery,
     PostMessageCommand,
     RouteTicketCommand,
+    SelfAssignTicketCommand,
+    SetManagerNoteCommand,
     UpdateCategoryCommand,
 )
 from app.modules.support.application.ticket_dto import TicketView
@@ -76,6 +78,7 @@ from app.modules.support.domain.exceptions import (
     SupportPermissionDeniedException,
     SupportValidationException,
     TeamNotFoundException,
+    TicketAlreadyAssignedException,
     TicketClosedException,
     TicketNotFoundException,
     TicketNotRoutedException,
@@ -86,6 +89,7 @@ from app.modules.support.domain.permissions import SupportPermission
 REQUESTER_ROLES = frozenset({Role.MCC, Role.VLCC, Role.FARMER, Role.VLCC_FARMER})
 MAX_PAGE = 100
 MAX_MESSAGES = 200
+MAX_MANAGER_NOTE = 2000
 
 
 _SAME = object()
@@ -102,6 +106,11 @@ def _request_id(value: str | None) -> str | None:
     if len(text) > 64:
         raise SupportValidationException("Request id must be at most 64 characters.")
     return text
+
+
+def _works_unassigned(ctx: SupportContext) -> bool:
+    """Whoever may assign or take tickets works the team's unassigned queue."""
+    return ctx.has(SupportPermission.TICKET_ASSIGN) or ctx.has(SupportPermission.TICKET_SELF_ASSIGN)
 
 
 def _file_kind(stored: TicketAttachment) -> MessageKind:
@@ -203,7 +212,7 @@ class TicketHandler:
             return True
         if ctx.has(SupportPermission.TICKET_VIEW_ASSIGNED) and ticket.assigned_to == ctx.user_id:
             return True
-        return ctx.has(SupportPermission.TICKET_ASSIGN) and ticket.assigned_to is None
+        return _works_unassigned(ctx) and ticket.assigned_to is None
 
     def _emit(
         self,
@@ -565,7 +574,7 @@ class TicketHandler:
                 view_all = ctx.has(SupportPermission.TICKET_VIEW_ALL)
                 view_assigned = ctx.has(SupportPermission.TICKET_VIEW_ASSIGNED)
                 if query.scope is Scope.UNASSIGNED:
-                    if not (view_all or ctx.has(SupportPermission.TICKET_ASSIGN)):
+                    if not (view_all or _works_unassigned(ctx)):
                         raise SupportPermissionDeniedException()
                 elif not (view_all or view_assigned):
                     raise SupportPermissionDeniedException()
@@ -802,6 +811,8 @@ class TicketHandler:
                 raise TicketNotFoundException()
             if actor is not None and actor.role_type in REQUESTER_ROLES:
                 await self._requester_ticket(actor.id, attachment.ticket_id)
+                if attachment.equipment_id is not None:
+                    raise TicketNotFoundException()      # proof of equipment is staff only
                 message = await self._repository.get_message(attachment.message_id) if attachment.message_id else None
                 if message is not None and message.is_internal:
                     raise TicketNotFoundException()
@@ -840,7 +851,7 @@ class TicketHandler:
             )
         allowed = {
             "all": view_all,
-            "unassigned": view_all or ctx.has(SupportPermission.TICKET_ASSIGN),
+            "unassigned": view_all or _works_unassigned(ctx),
             "mine": view_all or ctx.has(SupportPermission.TICKET_VIEW_ASSIGNED),
         }
         return {name: (value if allowed[name] else 0) for name, value in counts.items()}
@@ -871,40 +882,55 @@ class TicketHandler:
             ctx = await self._guard.resolve(actor)
             ctx.require(SupportPermission.TICKET_ASSIGN)
             ticket = await self._staff_ticket(ctx, command.ticket_id)
-            if ticket.team_id is None:
-                raise TicketNotRoutedException()
-            if ticket.status is TicketStatus.CLOSED:
-                raise TicketClosedException()
-            if not await self._repository.member_is_assignable(command.assignee_user_id, ticket.team_id):
-                raise InvalidAssigneeException()
-            assignee = await self._support.get_member_by_user(command.assignee_user_id)
+            return await self._assign_to(ctx, ticket, command.assignee_user_id)
 
-            await self._repository.update_ticket(
-                ticket.id, {"assigned_to": command.assignee_user_id, "updated_by": ctx.user_id},
+    async def self_assign(self, command: SelfAssignTicketCommand, actor: CurrentUser | None) -> Ticket:
+        """A member takes an unassigned ticket of their own team; nobody else's ticket can be taken."""
+        async with self._database.transaction():
+            ctx = await self._guard.resolve(actor)
+            ctx.require(SupportPermission.TICKET_SELF_ASSIGN)
+            if ctx.member is None:
+                # Super Admin has no team of its own to work for
+                raise SupportPermissionDeniedException()
+            ticket = await self._staff_ticket(ctx, command.ticket_id)
+            if ticket.assigned_to is not None:
+                raise TicketAlreadyAssignedException()
+            return await self._assign_to(ctx, ticket, ctx.user_id, self_assigned=True)
+
+    async def _assign_to(
+        self, ctx: SupportContext, ticket: Ticket, assignee_id: UUID, *, self_assigned: bool = False,
+    ) -> Ticket:
+        """Hand the ticket to a member of its team: event, status, realtime and audit. Runs inside the caller's transaction."""
+        if ticket.team_id is None:
+            raise TicketNotRoutedException()
+        if ticket.status is TicketStatus.CLOSED:
+            raise TicketClosedException()
+        if not await self._repository.member_is_assignable(assignee_id, ticket.team_id):
+            raise InvalidAssigneeException()
+        assignee = await self._support.get_member_by_user(assignee_id)
+
+        await self._repository.update_ticket(ticket.id, {"assigned_to": assignee_id, "updated_by": ctx.user_id})
+        await self._repository.add_event(
+            _event(
+                ticket.id, ctx.user_id, EventType.ASSIGNED, is_public=False,
+                from_value=str(ticket.assigned_to) if ticket.assigned_to else None,
+                to_value=str(assignee_id),
+                assignee=assignee.name if assignee else None,
+                **({"self": True} if self_assigned else {}),
             )
-            await self._repository.add_event(
-                _event(
-                    ticket.id, ctx.user_id, EventType.ASSIGNED, is_public=False,
-                    from_value=str(ticket.assigned_to) if ticket.assigned_to else None,
-                    to_value=str(command.assignee_user_id),
-                    assignee=assignee.name if assignee else None,
-                )
-            )
-            self._emit(
-                ev.TICKET_UPDATED, ticket, public=False, change="assigned",
-                assigned_to=command.assignee_user_id, previous_assignee=ticket.assigned_to,
-            )
-            if ticket.status in (TicketStatus.NEW, TicketStatus.REOPENED):
-                # The status event must name the new assignee, or that member's screen never hears it
-                await self._apply_status(
-                    replace(ticket, assigned_to=command.assignee_user_id), TicketStatus.ASSIGNED, ctx.user_id,
-                )
-            await self._audit(
-                ctx, AuditAction.TICKET_ASSIGNED, "ticket", ticket.id, ticket.team_id,
-                assignee=str(command.assignee_user_id),
-            )
-            updated = await self._repository.get_ticket(ticket.id)
-        return updated or ticket
+        )
+        self._emit(
+            ev.TICKET_UPDATED, ticket, public=False, change="assigned",
+            assigned_to=assignee_id, previous_assignee=ticket.assigned_to,
+        )
+        if ticket.status in (TicketStatus.NEW, TicketStatus.REOPENED):
+            # The status event must name the new assignee, or that member's screen never hears it
+            await self._apply_status(replace(ticket, assigned_to=assignee_id), TicketStatus.ASSIGNED, ctx.user_id)
+        await self._audit(
+            ctx, AuditAction.TICKET_SELF_ASSIGNED if self_assigned else AuditAction.TICKET_ASSIGNED,
+            "ticket", ticket.id, ticket.team_id, assignee=str(assignee_id),
+        )
+        return await self._repository.get_ticket(ticket.id) or ticket
 
     async def route_to_team(self, command: RouteTicketCommand, actor: CurrentUser | None) -> Ticket:
         """Super Admin sends a ticket nobody is working on to a team (REQ-68)."""
@@ -1000,5 +1026,40 @@ class TicketHandler:
                     category=category.name,
                 )
                 self._emit(ev.TICKET_UPDATED, ticket, public=False, change="category")
+            updated = await self._repository.get_ticket(ticket.id)
+        return updated or ticket
+
+    async def set_manager_note(self, command: SetManagerNoteCommand, actor: CurrentUser | None) -> Ticket:
+        """Pin (or clear) the Manager's instructions. Staff only: no public event, nothing for the requester."""
+        text = (command.text or "").strip()
+        if len(text) > MAX_MANAGER_NOTE:
+            raise SupportValidationException(f"Instructions must be at most {MAX_MANAGER_NOTE} characters.")
+        async with self._database.transaction():
+            ctx = await self._guard.resolve(actor)
+            ctx.require(SupportPermission.TICKET_MANAGER_NOTE)
+            ticket = await self._staff_ticket(ctx, command.ticket_id)
+            if (ticket.manager_note or "") != text:
+                now = now_naive_ist()
+                await self._repository.update_ticket(
+                    ticket.id,
+                    {
+                        "manager_note": text or None,
+                        "manager_note_by": ctx.user_id if text else None,
+                        "manager_note_at": now if text else None,
+                        "updated_by": ctx.user_id,
+                    },
+                )
+                # The old text stays in the timeline, so an edit never loses what was said before
+                await self._repository.add_event(
+                    _event(
+                        ticket.id, ctx.user_id, EventType.MANAGER_NOTE, is_public=False,
+                        cleared=not text, text=text or None, previous=ticket.manager_note,
+                    )
+                )
+                await self._audit(
+                    ctx, AuditAction.TICKET_MANAGER_NOTE_SET, "ticket", ticket.id, ticket.team_id,
+                    cleared=not text, length=len(text),
+                )
+                self._emit(ev.TICKET_UPDATED, ticket, public=False, change="manager_note")
             updated = await self._repository.get_ticket(ticket.id)
         return updated or ticket

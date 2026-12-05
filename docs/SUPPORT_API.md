@@ -18,6 +18,7 @@ Every example below is a real response from the API (test data, shortened where 
 5. [Tickets](#5-tickets)
 6. [Messages](#6-messages)
 7. [Attachments](#7-attachments)
+   - [Signature request (7a)](#7a-signature-request)
 8. [Live updates (WebSocket)](#8-live-updates-websocket)
 9. [Push notifications](#9-push-notifications)
 10. [Values and enums](#10-values-and-enums)
@@ -304,11 +305,13 @@ The card fields plus the conversation and the timeline:
     ],
     "can_reply": true,
     "can_reopen": false,
-    "can_close": true
+    "can_close": true,
+    "signature_request": null
   }
 }
 ```
 
+- `signature_request` is the newest signature request of the ticket (see [7a](#7a-signature-request)), or `null`.
 - `messages` holds up to 200 messages, oldest first. For longer chats use `GET /tickets/{id}/messages`.
 - `from_status` and `to_status` in the timeline are already the app's words (`status_label`), ready to show.
 - Use `can_reply`, `can_reopen` and `can_close` to show or hide the buttons. Do not work them out yourself.
@@ -477,6 +480,57 @@ Put the server address in front of `url`: `https://<host>/api/v1/support/attachm
 
 ---
 
+## 7a. Signature request
+
+When the problem is solved, a support member can ask the user to sign. The app shows a signing screen, the user
+draws with a finger, and the app sends the drawing as a PNG. Support then sees it highlighted on the ticket.
+
+A request is `PENDING` until the user answers it or support cancels it. A ticket has at most one `PENDING` request;
+once `SIGNED` it is final. After `DECLINED` or `CANCELLED` support can ask again.
+
+How the app learns about it:
+
+- a push of type `TICKET_SIGNATURE` ("TS-…: your signature is needed"), shown even while the app is open;
+- a live event `ticket.updated` with `data.change = "signature"` and `data.signature` (`PENDING`, `SIGNED`,
+  `DECLINED` or `CANCELLED`);
+- `signature_request` inside `GET /tickets/{ticket_id}`.
+
+### `GET /tickets/{ticket_id}/signature-request`
+
+`data` is the newest request, or `null` when support never asked.
+
+```json
+{ "status": true, "code": 200, "message": "Signature request fetched successfully",
+  "data": { "id": "6a1f…", "status": "PENDING", "requested_at": "2026-12-05T15:10:00",
+            "responded_at": null, "signer_name": null, "declined_reason": null,
+            "can_sign": true, "signature_url": null } }
+```
+
+Show the signing screen while `can_sign` is `true`. After signing, `signature_url` is the PNG
+(`https://<host>` + `signature_url`, same `Authorization` header).
+
+### `POST /tickets/{ticket_id}/signature-request/sign`
+
+`multipart/form-data` with the PNG in the field `file`.
+
+| Rule | Value |
+|------|-------|
+| Type | PNG only (the content is checked, not only the name) |
+| Size | Up to 1 MB. Draw on a white or transparent canvas, about 600 × 300 pixels is plenty |
+
+Answers `200` with the request (`status: "SIGNED"`, `signer_name` is your name on the account). Errors: `404` when
+nothing is waiting or the ticket is not yours, `409` when the ticket is closed, `422` for a bad file.
+
+### `POST /tickets/{ticket_id}/signature-request/decline`
+
+```json
+{ "reason": "It is not fixed yet" }
+```
+
+`reason` is optional (up to 500 characters). Answers `200` with the request (`status: "DECLINED"`).
+
+---
+
 ## 8. Live updates (WebSocket)
 
 While a support screen is open, the app can hear about new replies and status changes at once instead of
@@ -545,6 +599,7 @@ Event examples (the app gets only its own tickets, and never staff details):
 |--------------|--------|-------------------|
 | `ticket.created` | `{}` | Add the ticket to the list (a ticket raised from another phone) |
 | `ticket.updated` | `change: "status"`, `status`, `status_label` | Update the status chip (show `status_label`); reload the ticket if it is open |
+| `ticket.updated` | `change: "signature"`, `signature` | Support asked for, or got, a signature: reload `GET /tickets/{id}/signature-request` |
 | `message.created` | `message_id` | `GET /tickets/{id}/messages?after_id=<last id>` |
 | `message.deleted` | `message_id` | Show that message as deleted (or reload the ticket with `GET /tickets/{id}`) |
 | `typing` (message `type: "typing"`) | `typing: true` | Show "Support team is typing…" for a few seconds |
@@ -634,6 +689,7 @@ When the user taps it, open the ticket `data.reference_id` if `data.source` is `
 |-------------|-------|------|------|
 | `TICKET_REPLY` | `Reply on TS-…` | The reply, cut to 100 characters (a file: "The support team sent you a file."; a voice message: "The support team sent you a voice message.") | Support replied |
 | `TICKET_STATUS` | `TS-…: In review` (the status label) | The ticket subject | Support moved the ticket |
+| `TICKET_SIGNATURE` | `TS-…: your signature is needed` | "Please sign to confirm that your problem is solved." | Support asked for a signature (also sent while the app is open) |
 | `TICKET_RESOLVED` | `TS-… is resolved` | "Your problem is marked as solved. Reopen the ticket if it is not." | Support resolved it |
 
 No push is sent for internal notes, or for the user's own messages, close or reopen. Replies and status
@@ -710,6 +766,9 @@ Any kind can come with `is_deleted: true` (see section 6).
 | POST | `/api/v1/support/tickets/{ticket_id}/messages` | Send a message |
 | DELETE | `/api/v1/support/tickets/{ticket_id}/messages/{message_id}` | Delete my message |
 | POST | `/api/v1/support/tickets/{ticket_id}/attachments` | Send a photo, PDF or voice message |
+| GET | `/api/v1/support/tickets/{ticket_id}/signature-request` | The signature support asked for |
+| POST | `/api/v1/support/tickets/{ticket_id}/signature-request/sign` | Send my signature (PNG) |
+| POST | `/api/v1/support/tickets/{ticket_id}/signature-request/decline` | Refuse to sign |
 | GET | `/api/v1/support/attachments/{attachment_id}` | Download a file |
 | POST | `/api/v1/notifications/devices` | Register the phone for pushes |
 | DELETE | `/api/v1/notifications/devices/{fcm_token}` | Stop pushes (logout) |

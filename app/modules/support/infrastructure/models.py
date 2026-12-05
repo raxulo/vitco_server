@@ -32,7 +32,15 @@ from app.core.clock import now_naive_ist
 from app.core.database.base import Base
 from app.core.database.mixins import AuditMixin, UUIDMixin
 from app.core.database.types import NaiveDateTime
-from app.modules.support.domain.enums import EventType, MessageKind, TicketPriority, TicketStatus
+from app.modules.support.domain.enums import (
+    ChatRoomKind,
+    EquipmentStatus,
+    EventType,
+    MessageKind,
+    SignatureStatus,
+    TicketPriority,
+    TicketStatus,
+)
 
 
 def _enum(enum_class, length: int) -> Enum:
@@ -174,6 +182,10 @@ class SupportTicketModel(Base, UUIDMixin, AuditMixin):
     resolved_at: Mapped[datetime | None] = mapped_column(NaiveDateTime(), nullable=True)
     closed_at: Mapped[datetime | None] = mapped_column(NaiveDateTime(), nullable=True)
     sla_due_at: Mapped[datetime | None] = mapped_column(NaiveDateTime(), nullable=True)  # Version 2
+    # Pinned instructions from the Manager (migration 0014): staff only, never sent to the requester
+    manager_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    manager_note_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    manager_note_at: Mapped[datetime | None] = mapped_column(NaiveDateTime(), nullable=True)
     requester_unread: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     staff_unread: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
@@ -224,6 +236,53 @@ class SupportTicketEventModel(Base):
     created_at: Mapped[datetime] = mapped_column(NaiveDateTime(), nullable=False, default=now_naive_ist)
 
 
+class SupportTicketEquipmentModel(Base, UUIDMixin):
+    """Equipment the Manager lists for a ticket (migration 0015); staff only."""
+
+    __tablename__ = "support_ticket_equipment"
+
+    ticket_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("support_tickets.id", ondelete="CASCADE"), nullable=False, index=True,
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[EquipmentStatus] = mapped_column(
+        _enum(EquipmentStatus, 12), nullable=False, default=EquipmentStatus.REQUESTED,
+    )
+    requested_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    received_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    received_at: Mapped[datetime | None] = mapped_column(NaiveDateTime(), nullable=True)
+    receive_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    approved_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(NaiveDateTime(), nullable=True)
+    reject_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    returned_at: Mapped[datetime | None] = mapped_column(NaiveDateTime(), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(NaiveDateTime(), nullable=False, default=now_naive_ist)
+    updated_at: Mapped[datetime] = mapped_column(
+        NaiveDateTime(), nullable=False, default=now_naive_ist, onupdate=now_naive_ist,
+    )
+
+
+class SupportSignatureRequestModel(Base, UUIDMixin):
+    """A request for the requester's signature (migration 0016); the PNG is a `support_attachments` row."""
+
+    __tablename__ = "support_signature_requests"
+    __table_args__ = (Index("ix_support_signature_requests_ticket_requested", "ticket_id", "requested_at"),)
+
+    ticket_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("support_tickets.id", ondelete="CASCADE"), nullable=False,
+    )
+    requested_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    status: Mapped[SignatureStatus] = mapped_column(
+        _enum(SignatureStatus, 10), nullable=False, default=SignatureStatus.PENDING,
+    )
+    requested_at: Mapped[datetime] = mapped_column(NaiveDateTime(), nullable=False, default=now_naive_ist)
+    responded_at: Mapped[datetime | None] = mapped_column(NaiveDateTime(), nullable=True)
+    signer_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    declined_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
 class SupportAttachmentModel(Base, UUIDMixin):
 
     __tablename__ = "support_attachments"
@@ -233,6 +292,14 @@ class SupportAttachmentModel(Base, UUIDMixin):
     )
     message_id: Mapped[int | None] = mapped_column(
         _SEQ, ForeignKey("support_ticket_messages.id", ondelete="CASCADE"), nullable=True, index=True,
+    )
+    # Proof of receipt of an equipment item (migration 0015): not part of the conversation
+    equipment_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("support_ticket_equipment.id", ondelete="CASCADE"), nullable=True, index=True,
+    )
+    # The requester's drawn signature (migration 0016): not part of the conversation
+    signature_request_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("support_signature_requests.id", ondelete="CASCADE"), nullable=True, index=True,
     )
     uploaded_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=True,
@@ -265,3 +332,78 @@ class SupportCallLogModel(Base, UUIDMixin):
     outcome: Mapped[str | None] = mapped_column(String(20), nullable=True)
     duration_s: Mapped[int | None] = mapped_column(Integer, nullable=True)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+# =========================================================
+# TEAM CHAT (migration 0017)
+# =========================================================
+
+class SupportChatRoomModel(Base, UUIDMixin):
+    """One group room per team and one room per pair of teammates. `room_key` keeps each of them unique."""
+
+    __tablename__ = "support_chat_rooms"
+
+    kind: Mapped[ChatRoomKind] = mapped_column(_enum(ChatRoomKind, 8), nullable=False)
+    team_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("support_teams.id", ondelete="CASCADE"), nullable=False, index=True,
+    )
+    room_key: Mapped[str] = mapped_column(String(80), nullable=False, unique=True)
+    user_a: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True, index=True)
+    user_b: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(NaiveDateTime(), nullable=False, default=now_naive_ist)
+
+
+class SupportChatReadModel(Base):
+    """How far a member has read a room."""
+
+    __tablename__ = "support_chat_reads"
+
+    room_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("support_chat_rooms.id", ondelete="CASCADE"), primary_key=True,
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), primary_key=True)
+    last_read_id: Mapped[int] = mapped_column(_SEQ, nullable=False, default=0)
+
+
+class SupportPresenceModel(Base):
+    """When a member last had the support portal open (written when their last socket closes)."""
+
+    __tablename__ = "support_user_presence"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), primary_key=True)
+    last_seen_at: Mapped[datetime] = mapped_column(NaiveDateTime(), nullable=False, default=now_naive_ist)
+
+
+class SupportChatMessageModel(Base):
+
+    __tablename__ = "support_chat_messages"
+    __table_args__ = (
+        UniqueConstraint("room_id", "sender_user_id", "client_request_id", name="uq_support_chat_messages_client_request"),
+        Index("ix_support_chat_messages_room_id_id", "room_id", "id"),
+    )
+
+    id: Mapped[int] = mapped_column(_SEQ, primary_key=True, autoincrement=True)
+    room_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("support_chat_rooms.id", ondelete="CASCADE"), nullable=False,
+    )
+    sender_user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    client_request_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(NaiveDateTime(), nullable=False, default=now_naive_ist)
+    deleted_at: Mapped[datetime | None] = mapped_column(NaiveDateTime(), nullable=True)
+
+
+class SupportChatAttachmentModel(Base, UUIDMixin):
+    """A file in a team chat; kept apart from `support_attachments`, which belongs to tickets."""
+
+    __tablename__ = "support_chat_attachments"
+
+    message_id: Mapped[int] = mapped_column(
+        _SEQ, ForeignKey("support_chat_messages.id", ondelete="CASCADE"), nullable=False, index=True,
+    )
+    uploaded_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    file_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    mime_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    storage_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(NaiveDateTime(), nullable=False, default=now_naive_ist)

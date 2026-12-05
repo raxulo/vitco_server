@@ -31,6 +31,9 @@ from app.modules.notification.application.handler import DeviceHandler
 from app.modules.notification.application.service import NotificationService
 from app.modules.support.application.ticket_handler import TicketHandler
 from app.modules.support.application.call_handler import CallHandler
+from app.modules.support.application.equipment_handler import EquipmentHandler
+from app.modules.support.application.signature_handler import SignatureHandler
+from app.modules.support.application.team_chat_handler import TeamChatHandler
 from app.modules.support.application.activity_query import ActivityQuery
 from typing import TYPE_CHECKING
 
@@ -152,6 +155,18 @@ class GetHandler:
     @staticmethod
     def call_handler(request: Request) -> CallHandler:
         return request.app.state.application.container.resolve(CallHandler)
+
+    @staticmethod
+    def team_chat_handler(request: Request) -> TeamChatHandler:
+        return request.app.state.application.container.resolve(TeamChatHandler)
+
+    @staticmethod
+    def signature_handler(request: Request) -> SignatureHandler:
+        return request.app.state.application.container.resolve(SignatureHandler)
+
+    @staticmethod
+    def equipment_handler(request: Request) -> EquipmentHandler:
+        return request.app.state.application.container.resolve(EquipmentHandler)
 
     @staticmethod
     def event_bus(request: Request) -> EventBus:

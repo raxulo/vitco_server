@@ -20,8 +20,10 @@ from fastapi.responses import FileResponse, JSONResponse
 from app.api.v1.schemas.support import (
     CategoryOut,
     CreateTicketRequest,
+    DeclineSignatureRequest,
     MessageOut,
     PostMessageRequest,
+    SignatureRequestOut,
     TicketCardOut,
     TicketDetailOut,
     AttachmentOut,
@@ -30,6 +32,7 @@ from app.api.v1.schemas.support import (
 from app.middleware.authentication import CurrentUser
 from app.modules.dependencies import GetHandler
 from app.modules.support.application.attachment_service import MAX_ATTACHMENT_BYTES
+from app.modules.support.application.signature_handler import MAX_SIGNATURE_BYTES
 from app.modules.support.application.ticket_command import (
     AddAttachmentCommand,
     CreateTicketCommand,
@@ -144,8 +147,12 @@ async def my_tickets(
 
 @router.get("/tickets/{ticket_id}", summary="One of my tickets with its conversation and timeline")
 async def ticket_detail(request: Request, ticket_id: UUID) -> JSONResponse:
-    view = await GetHandler.ticket_handler(request).get_for_requester(ticket_id, _user(request))
-    return _record(TicketDetailOut.build(view.ticket, view.messages, view.events), "Ticket fetched successfully")
+    user = _user(request)
+    view = await GetHandler.ticket_handler(request).get_for_requester(ticket_id, user)
+    signature = await GetHandler.signature_handler(request).latest_for_requester(ticket_id, user)
+    return _record(
+        TicketDetailOut.build(view.ticket, view.messages, view.events, signature), "Ticket fetched successfully",
+    )
 
 
 @router.post("/tickets/{ticket_id}/read", summary="Mark the support replies as read")
@@ -164,6 +171,36 @@ async def reopen(request: Request, ticket_id: UUID) -> JSONResponse:
 async def close(request: Request, ticket_id: UUID) -> JSONResponse:
     ticket = await GetHandler.ticket_handler(request).requester_close(ticket_id, _user(request))
     return _record(TicketCardOut.of(ticket), "Ticket closed")
+
+
+# =========================================================
+# SIGNATURE
+# =========================================================
+
+
+@router.get("/tickets/{ticket_id}/signature-request", summary="The signature the support team asked for")
+async def signature_request(request: Request, ticket_id: UUID) -> JSONResponse:
+    """`data` is the newest request of the ticket, or null when support never asked.
+
+    Show the signing screen while `data.can_sign` is true."""
+    found = await GetHandler.signature_handler(request).latest_for_requester(ticket_id, _user(request))
+    return _record(SignatureRequestOut.of(found) if found else None, "Signature request fetched successfully")
+
+
+@router.post("/tickets/{ticket_id}/signature-request/sign", summary="Send my signature (PNG, up to 1 MB)")
+async def sign(request: Request, ticket_id: UUID, file: Annotated[UploadFile, File()]) -> JSONResponse:
+    """Answers the waiting request with the signature drawn on the phone. 404 when nothing is waiting."""
+    data = await file.read(MAX_SIGNATURE_BYTES + 1)
+    signed = await GetHandler.signature_handler(request).sign(
+        ticket_id, file_name=file.filename, content_type=file.content_type or "", data=data, actor=_user(request),
+    )
+    return _record(SignatureRequestOut.of(signed), "Signature sent successfully")
+
+
+@router.post("/tickets/{ticket_id}/signature-request/decline", summary="Refuse to sign")
+async def decline_signature(request: Request, ticket_id: UUID, body: DeclineSignatureRequest) -> JSONResponse:
+    declined = await GetHandler.signature_handler(request).decline(ticket_id, body.reason, _user(request))
+    return _record(SignatureRequestOut.of(declined), "Signature declined")
 
 
 # =========================================================

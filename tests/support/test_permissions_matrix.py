@@ -85,11 +85,11 @@ GRANTS: dict[str, frozenset[P]] = {
     "other_manager": _MANAGER,
     "technical_support": frozenset({
         P.TICKET_VIEW_ASSIGNED, P.TICKET_REPLY, P.TICKET_INTERNAL_NOTE, P.TICKET_CHANGE_PRIORITY,
-        P.TICKET_RESOLVE, P.TICKET_REOPEN, P.CHAT_USE, P.CALL_MAKE,
+        P.TICKET_RESOLVE, P.TICKET_REOPEN, P.TICKET_REQUEST_SIGNATURE, P.CHAT_USE, P.TEAMCHAT_USE, P.CALL_MAKE,
     }),
-    "ticket_assigner": frozenset({P.TICKET_VIEW_ALL, P.TICKET_ASSIGN, P.TICKET_CHANGE_PRIORITY, P.TICKET_INTERNAL_NOTE}),
-    "chat_agent": frozenset({P.TICKET_VIEW_ASSIGNED, P.TICKET_REPLY, P.TICKET_INTERNAL_NOTE, P.CHAT_USE}),
-    "caller": frozenset({P.TICKET_VIEW_ASSIGNED, P.TICKET_INTERNAL_NOTE, P.CALL_MAKE}),
+    "ticket_assigner": frozenset({P.TICKET_VIEW_ALL, P.TICKET_ASSIGN, P.TICKET_CHANGE_PRIORITY, P.TICKET_INTERNAL_NOTE, P.TEAMCHAT_USE}),
+    "chat_agent": frozenset({P.TICKET_VIEW_ASSIGNED, P.TICKET_REPLY, P.TICKET_INTERNAL_NOTE, P.CHAT_USE, P.TEAMCHAT_USE}),
+    "caller": frozenset({P.TICKET_VIEW_ASSIGNED, P.TICKET_INTERNAL_NOTE, P.CALL_MAKE, P.TEAMCHAT_USE}),
     "viewer": frozenset({P.TICKET_VIEW_ALL}),
     # A custom role: works the unassigned queue and nothing else
     "assign_only": frozenset({P.TICKET_ASSIGN}),
@@ -641,7 +641,7 @@ async def test_no_support_path_is_public(api, world):
     assert len(routes) >= 45                      # every screen, action and endpoint, not a filtered few
     for method, path in routes:
         concrete = path
-        for name in ("team_id", "member_id", "role_id", "ticket_id", "category_id", "attachment_id", "call_id"):
+        for name in ("team_id", "member_id", "role_id", "ticket_id", "category_id", "attachment_id", "call_id", "equipment_id", "room_id", "user_id"):
             concrete = concrete.replace("{" + name + "}", str(uuid4()))
         concrete = concrete.replace("{fcm_token}", "x" * 30)
         response = await api.request(method, concrete, follow_redirects=False)
