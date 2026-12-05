@@ -782,6 +782,8 @@ class TicketHandler:
             raise MessageNotDeletableException("The first message is the ticket's description and cannot be deleted.")
 
     async def _delete_message(self, session, ticket: Ticket, message: TicketMessage, actor_id: UUID) -> TicketMessage:
+        if message.kind is MessageKind.SIGNATURE:
+            raise MessageNotDeletableException("A signature message cannot be deleted.")
         await self._ensure_not_first(ticket, message)
         keys = await self._repository.delete_message(message.id, deleted_by=actor_id, deleted_at=now_naive_ist())
         self._attachments.remove_after_commit(session, keys)

@@ -22,15 +22,15 @@ from app.core.database.manager import DatabaseManager
 from app.middleware.authentication import CurrentUser
 from app.modules.support.application.attachment_service import AttachmentService
 from app.modules.support.application.event_bus import EventBus
-from app.modules.support.application.events import TICKET_UPDATED, SupportEvent
+from app.modules.support.application.events import MESSAGE_CREATED, TICKET_UPDATED, SupportEvent
 from app.modules.support.application.guard import SupportGuard
 from app.modules.support.application.push_messages import SupportPush
 from app.modules.support.application.ticket_command import AddAttachmentCommand
 from app.modules.support.application.ticket_handler import TicketHandler
 from app.modules.support.application.validation import clean_text
 from app.modules.support.domain import signature_rules
-from app.modules.support.domain.entities import AuditEntry, SignatureRequest, Ticket, TicketEvent
-from app.modules.support.domain.enums import AuditAction, EventType, SignatureStatus, TicketStatus
+from app.modules.support.domain.entities import AuditEntry, SignatureRequest, Ticket, TicketEvent, TicketMessage
+from app.modules.support.domain.enums import AuditAction, EventType, MessageKind, SignatureStatus, TicketStatus
 from app.modules.support.domain.exceptions import (
     InvalidSignatureStateException,
     SignatureRequestNotFoundException,
@@ -115,6 +115,27 @@ class SignatureHandler:
         )
         self._emit(ticket, request.status)
 
+    async def _post(self, ticket: Ticket, sender_id: UUID, *, staff: bool, body: str) -> TicketMessage:
+        """A card in the conversation, so the requester finds the signature right in the chat."""
+        message = await self._tickets.add_message(
+            TicketMessage(
+                ticket_id=ticket.id, sender_user_id=sender_id, sender_is_staff=staff,
+                body=body, kind=MessageKind.SIGNATURE,
+            )
+        )
+        await self._tickets.update_ticket(ticket.id, {"last_message_at": message.created_at})
+        await self._tickets.bump_unread(ticket.id, for_staff=not staff)
+        self._events.after_commit(
+            self._database.session,
+            SupportEvent(
+                type=MESSAGE_CREATED, ticket_id=str(ticket.id), ticket_no=ticket.ticket_no,
+                team_id=str(ticket.team_id) if ticket.team_id else None, requester_id=str(ticket.requester_user_id),
+                assigned_to=str(ticket.assigned_to) if ticket.assigned_to else None, public=True,
+                data={"message_id": message.id},
+            ),
+        )
+        return message
+
     async def _pending(self, ticket: Ticket) -> SignatureRequest:
         latest = await self._signatures.latest(ticket.id)
         if latest is None or not latest.is_pending:
@@ -141,6 +162,7 @@ class SignatureHandler:
             await self._record(
                 ticket, ctx.user_id, request, EventType.SIGNATURE_REQUESTED, AuditAction.SIGNATURE_REQUESTED,
             )
+            await self._post(ticket, ctx.user_id, staff=True, body="Please sign to confirm that your problem is solved.")
             if self._outbox is not None:
                 await self._outbox.signature_requested(ticket)
             return await self._signatures.latest(ticket.id) or request
@@ -191,10 +213,12 @@ class SignatureHandler:
                     ticket_id=ticket.id, file_name="signature.png", content_type="image/png", data=data,
                 ),
             )
+            signer = ticket.requester_name or "Requester"
+            message = await self._post(ticket, ticket.requester_user_id, staff=False, body="Signed")
             stored.signature_request_id = request.id
+            stored.message_id = message.id
             stored.uploaded_by = ticket.requester_user_id
             await self._tickets.add_attachment(stored)
-            signer = ticket.requester_name or "Requester"
             await self._signatures.update(
                 request.id,
                 {"status": SignatureStatus.SIGNED, "responded_at": now_naive_ist(), "signer_name": signer},
