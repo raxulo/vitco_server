@@ -1215,6 +1215,20 @@
                             value="{{ milk_quality_config.standard_snf if (milk_quality_config and milk_quality_config.standard_snf is not none) else 0.0 }}"
                         />
                     </div>
+
+                    <div class="form-field">
+                        <label>Fat SNF Adjustment</label>
+                        <input
+                            id="fat-snf-adjustment"
+                            name="fat_snf_adjustment"
+                            type="text"
+                            inputmode="decimal"
+                            maxlength="6"
+                            autocomplete="off"
+                            class="form-control"
+                            value="{{ milk_quality_config.fat_snf_adjustment if (milk_quality_config and milk_quality_config.fat_snf_adjustment is not none) else 0.0 }}"
+                        />
+                    </div>
                 </div>
             </div>
         </section>

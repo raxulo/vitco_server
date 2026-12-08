@@ -83,6 +83,7 @@ class MilkQualityConfigHandler:
 
             standard_fat=command.standard_fat,
             standard_snf=command.standard_snf,
+            fat_snf_adjustment=command.fat_snf_adjustment,
         )
 
         async with self._database.transaction():
@@ -123,6 +124,7 @@ class MilkQualityConfigHandler:
             config.buffalo_max_snf = command.buffalo_max_snf
             config.standard_fat = command.standard_fat
             config.standard_snf = command.standard_snf
+            config.fat_snf_adjustment = command.fat_snf_adjustment
 
             await self._repository.update(config)
 
@@ -238,4 +240,5 @@ class MilkQualityConfigHandler:
 
             standard_fat=config.standard_fat,
             standard_snf=config.standard_snf,
+            fat_snf_adjustment=config.fat_snf_adjustment,
         )

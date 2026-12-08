@@ -96,3 +96,10 @@ class MilkQualityConfigModel(
         server_default="0",
         nullable=False,
     )
+
+    fat_snf_adjustment: Mapped[float] = mapped_column(
+        Float,
+        default=0.0,
+        server_default="0",
+        nullable=False,
+    )

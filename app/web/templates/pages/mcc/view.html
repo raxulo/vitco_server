@@ -97,6 +97,7 @@
                         <div class="qt-kv">
                             {{ ui.field('Standard Fat', ui.pct(milk_quality_config.standard_fat|default(0.0, true)) ~ '%', mono=true) }}
                             {{ ui.field('Standard SNF', ui.pct(milk_quality_config.standard_snf|default(0.0, true)) ~ '%', mono=true) }}
+                            {{ ui.field('Fat SNF Adjustment', '%.2f'|format(milk_quality_config.fat_snf_adjustment|default(0.0, true)|float), mono=true) }}
                         </div>
                     {% endcall %}
                 </div>

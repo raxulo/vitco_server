@@ -25,3 +25,4 @@ class MilkQualityConfigDto(BaseModel):
 
     standard_fat: float = 0.0
     standard_snf: float = 0.0
+    fat_snf_adjustment: float = 0.0

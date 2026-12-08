@@ -40,4 +40,5 @@ class MilkQualityConfigMapper:
 
             standard_fat=model.standard_fat,
             standard_snf=model.standard_snf,
+            fat_snf_adjustment=model.fat_snf_adjustment,
         )
