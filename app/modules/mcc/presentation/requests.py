@@ -105,6 +105,7 @@ class CreateMccRequest(BaseModel):
     buffalo_max_snf: float | None = Field(default=0.0, ge=0)
     standard_fat: float | None = Field(default=0.0, ge=0)
     standard_snf: float | None = Field(default=0.0, ge=0)
+    fat_snf_adjustment: float | None = Field(default=0.0, ge=-99.99, le=99.99)
 
     # Fixed Rate Config
     fixed_rate: float | None = Field(default=0.0, ge=0)
@@ -245,6 +246,7 @@ class UpdateMccRequest(BaseModel):
     buffalo_max_snf: float | None = Field(default=0.0, ge=0)
     standard_fat: float | None = Field(default=0.0, ge=0)
     standard_snf: float | None = Field(default=0.0, ge=0)
+    fat_snf_adjustment: float | None = Field(default=0.0, ge=-99.99, le=99.99)
 
     # Fixed Rate Config
     fixed_rate: float | None = Field(default=0.0, ge=0)

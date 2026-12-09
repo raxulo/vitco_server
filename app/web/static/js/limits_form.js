@@ -3,6 +3,7 @@
  * (cow, buffalo and fixed-rate limits), plus the weight MCC sample codes.
  *
  * - A limit accepts digits only: up to 2 digits "." up to 2 digits (max 99.99).
+ * - Fat SNF adjustment (#fat-snf-adjustment) is a limit that may start with "-".
  * - When a minimum equals its maximum, the maximum moves up by 0.1 automatically.
  * - Sample codes (#sample-start, #sample-end) accept digits only, at most 6.
  */
@@ -36,7 +37,8 @@
         const el = evt.target;
         if (!el || el.readOnly) return;
         let cleaned = null;
-        if (LIMIT_IDS.has(el.id)) cleaned = cleanLimit(el.value);
+        if (el.id === "fat-snf-adjustment") cleaned = (String(el.value).startsWith("-") ? "-" : "") + cleanLimit(el.value);
+        else if (LIMIT_IDS.has(el.id)) cleaned = cleanLimit(el.value);
         else if (SAMPLE_IDS.has(el.id)) cleaned = String(el.value || "").replace(/\D/g, "").slice(0, SAMPLE_MAX_DIGITS);
         if (cleaned !== null && cleaned !== el.value) el.value = cleaned;
     }, true);

@@ -15,6 +15,7 @@ class CreateMilkQualityConfigRequest(BaseModel):
 
     standard_fat: float = Field(default=0.0, ge=0.0)
     standard_snf: float = Field(default=0.0, ge=0.0)
+    fat_snf_adjustment: float = Field(default=0.0, ge=-99.99, le=99.99)
 
 
 class UpdateMilkQualityConfigRequest(BaseModel):
@@ -31,3 +32,4 @@ class UpdateMilkQualityConfigRequest(BaseModel):
 
     standard_fat: float | None = Field(None, ge=0.0)
     standard_snf: float | None = Field(None, ge=0.0)
+    fat_snf_adjustment: float | None = Field(None, ge=-99.99, le=99.99)

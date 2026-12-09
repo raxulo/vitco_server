@@ -256,6 +256,7 @@ class MccHandler:
                     buffalo_max_snf=command.milk_quality_config.buffalo_max_snf,
                     standard_fat=command.milk_quality_config.standard_fat,
                     standard_snf=command.milk_quality_config.standard_snf,
+                    fat_snf_adjustment=command.milk_quality_config.fat_snf_adjustment,
                 )
                 await self._milk_quality_config_repository.create(milk_quality)
 
