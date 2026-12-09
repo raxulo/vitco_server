@@ -1,0 +1,30 @@
+{% extends "layouts/auth.html" %}
+
+{# Shared frame of the public legal pages. Child pages set `legal_title` and fill the `legal_body` block. #}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', path='css/legal.css') }}?v=2">
+{% endblock %}
+
+{% block content %}
+<main class="qt-legal qt-page">
+    <div class="qt-legal-wrap">
+        <div class="qt-legal-top">
+            <a class="qt-legal-brand" href="/login">VITCO</a>
+            <nav class="qt-legal-tabs" aria-label="Legal pages">
+                <a href="/privacy-policy" {% if legal_page == 'privacy' %}aria-current="page"{% endif %}>Privacy Policy</a>
+                <a href="/terms-and-conditions" {% if legal_page == 'terms' %}aria-current="page"{% endif %}>Terms &amp; Conditions</a>
+            </nav>
+        </div>
+
+        <article class="qt-legal-card">
+            <span class="qt-eyebrow">VITCO Portal</span>
+            <h1>{{ legal_title }}</h1>
+            <p class="qt-legal-meta">Last updated: {{ last_updated }}</p>
+            {% block legal_body %}{% endblock %}
+        </article>
+
+        <p class="qt-legal-foot"><a href="/login"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to login</a></p>
+    </div>
+</main>
+{% endblock %}

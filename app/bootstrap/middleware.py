@@ -149,6 +149,7 @@ class MiddlewareRegistrar:
                 "/openapi.json",
                 "/api/v1/auth/login",
                 "/login", "/auth/login",
+                "/privacy-policy", "/terms-and-conditions",
                 "/robots.txt", "/sitemap.xml", "/favicon.ico",
             },
         )
