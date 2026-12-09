@@ -36,6 +36,7 @@ from app.web.storefront.router import router as storefront_router
 from app.web.storefront.seo_controller import router as store_seo_router
 from app.web.support.router import router as support_router
 from app.web.ui_kit.router import router as ui_kit_router
+from app.web.legal.router import router as legal_router
 
 root_router = APIRouter(tags=["Web Root"])
 
@@ -80,3 +81,4 @@ class WebRouterRegistrar:
         app.include_router(store_seo_router)
         app.include_router(support_router)
         app.include_router(ui_kit_router)
+        app.include_router(legal_router)
