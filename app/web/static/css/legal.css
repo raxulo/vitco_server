@@ -103,3 +103,15 @@
 }
 .qt-auth-legal a { color: rgb(var(--qt-accent-ink)); font-weight: 600; text-decoration: none; }
 .qt-auth-legal a:hover { text-decoration: underline; }
+
+/* The global body rule (flex, 100vh, overflow hidden) suits the dashboard; these pages are long and must scroll */
+html:has(.qt-legal),
+body:has(.qt-legal) {
+    height: auto;
+    min-height: 100%;
+}
+body:has(.qt-legal) {
+    display: block;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
