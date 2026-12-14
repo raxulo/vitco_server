@@ -3,7 +3,7 @@ from app.modules.reports.application.dto import LedgerResult
 from collections import defaultdict
 from datetime import datetime
 import asyncio
-from sqlalchemy import Integer, cast, select, func
+from sqlalchemy import select, func
 from app.modules.reports.executors.base import ReportExecutor
 from app.modules.vlcc.infrastructure.models import VlccModel
 from app.modules.farmer.infrastructure.models import FarmerModel
@@ -51,7 +51,7 @@ class VlccShiftSummaryExecutor(ReportExecutor):
             .join(f, f.id == m.farmer_id)
             .join(u, u.id == f.user_id)
             .where(*filters)
-            .order_by(cast(f.farmer_code, Integer).asc(), m.collected_at.asc(), m.id.asc())
+            .order_by(self.code_as_int(f.farmer_code).asc(), m.collected_at.asc(), m.id.asc())
             .offset(query.offset)
             .limit(query.size)
         )
@@ -142,7 +142,7 @@ class VlccShiftSummaryExecutor(ReportExecutor):
                 .join(f, f.id == m.farmer_id)
                 .join(u, u.id == f.user_id)
                 .where(*conditions)
-                .order_by(m.collected_at.asc(), cast(f.farmer_code, Integer).asc(), m.id.asc())
+                .order_by(m.collected_at.asc(), self.code_as_int(f.farmer_code).asc(), m.id.asc())
                 .offset(query.offset)
                 .limit(query.size)
             )
@@ -274,7 +274,7 @@ class VlccShiftSummaryExecutor(ReportExecutor):
     def _ledger_row(self, row) -> dict:
         return {
             "time": row["date_time"].strftime("%H:%M"),
-            "code": row["farmer_code"],
+            "code": self.plain_code(row["farmer_code"]),
             "quantity": self.marked(row["quantity"], self.is_manual(row["quantity_collection_mode"])),
             "fat": self.marked(row["fat"], self.is_manual(row["measurement_mode"])),
             "snf": row["snf"],

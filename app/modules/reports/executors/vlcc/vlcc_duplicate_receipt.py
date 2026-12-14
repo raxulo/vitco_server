@@ -74,7 +74,7 @@ class VlccDuplicateReceiptExecutor(ReportExecutor):
         for row in rows_result.mappings():
             rows.append({
                 "time": row["date_time"].strftime("%H:%M") if row["date_time"] else "—",
-                "code": row["code"],
+                "code": self.plain_code(row["code"]),
                 "quantity": self.marked(row["quantity"], self.is_manual(row["quantity_collection_mode"])),
                 "fat": self.marked(row["fat"], self.is_manual(row["measurement_mode"])),
                 "snf": row["snf"],

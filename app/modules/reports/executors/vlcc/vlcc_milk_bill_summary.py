@@ -1,4 +1,4 @@
-from sqlalchemy import Integer, cast, func, select
+from sqlalchemy import func, select
 from app.modules.reports.executors.base import ReportExecutor
 from app.modules.administration.infrastructure.models import UserModel
 from app.modules.farmer.infrastructure.models import FarmerModel
@@ -32,7 +32,7 @@ class VlccMilkBillSummaryExecutor(ReportExecutor):
         code_from = int(query.code_from)
         code_to = int(query.code_to)
 
-        farmer_code_int = cast(f.farmer_code, Integer)
+        farmer_code_int = self.code_as_int(f.farmer_code)
 
         # =========================================================
         # Rows query (Grouped by Farmer)
@@ -84,7 +84,7 @@ class VlccMilkBillSummaryExecutor(ReportExecutor):
             avg_rate = self.avg_rate(amount, qty)
 
             ordered_row = {
-                "code": r["code"],
+                "code": self.plain_code(r["code"]),
                 "name": r["name"],
                 "total_quantity": r["total_quantity"],
                 "average_rate": avg_rate,
