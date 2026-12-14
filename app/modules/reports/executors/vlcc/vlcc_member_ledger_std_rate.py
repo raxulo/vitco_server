@@ -7,7 +7,7 @@ while keeping amount and footer totals as stored.
 
 from collections import defaultdict
 
-from sqlalchemy import Integer, cast, func, select
+from sqlalchemy import func, select
 
 from app.modules.administration.domain.enums import Role
 from app.modules.administration.infrastructure.models import UserModel
@@ -45,7 +45,7 @@ class VlccMemberLedgerStdRateExecutor(ReportExecutor):
         code_from = int(query.code_from)
         code_to = int(query.code_to)
 
-        farmer_code_int = cast(f.farmer_code, Integer)
+        farmer_code_int = self.code_as_int(f.farmer_code)
 
         # =========================================================
         # Rows
@@ -110,7 +110,7 @@ class VlccMemberLedgerStdRateExecutor(ReportExecutor):
         for row in rows_result.mappings():
             code_val = row["farmer_code_int"]
             farmer_names[code_val] = row["farmer_name"]
-            farmer_str_codes[code_val] = row["farmer_code"]
+            farmer_str_codes[code_val] = self.plain_code(row["farmer_code"])
 
             grouped[code_val].append(
                 {

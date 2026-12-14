@@ -13,7 +13,7 @@ i.e. amount / rate (falls back to quantity when the rate is 0).
 
 from typing import Any
 
-from sqlalchemy import Integer, cast, select
+from sqlalchemy import select
 
 from app.modules.administration.domain.enums import Role
 from app.modules.collections.mcc_collection.domain.enums import CollectionShift
@@ -60,7 +60,7 @@ class MccFixedRateSummaryExecutor(ReportExecutor):
             .select_from(m)
             .join(v, v.id == m.vlcc_id)
             .where(*self.filters(m, query))
-            .order_by(m.collected_at, m.shift, cast(v.vlcc_code, Integer), m.id)
+            .order_by(m.collected_at, m.shift, self.code_as_int(v.vlcc_code), m.id)
         )
 
         rows: list[dict[str, Any]] = []

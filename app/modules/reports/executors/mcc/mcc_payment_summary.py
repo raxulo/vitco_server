@@ -13,7 +13,7 @@ Quantity / Fat are the VLCC's totals / averages, so they carry no manual '*'.
 
 from typing import Any
 
-from sqlalchemy import Integer, cast, func, select
+from sqlalchemy import func, select
 
 from app.core.numeric import truncate_float
 from app.modules.administration.domain.enums import Role
@@ -71,7 +71,7 @@ class MccPaymentSummaryExecutor(ReportExecutor):
                 b.account_number,
                 b.ifsc_code,
             )
-            .order_by(cast(v.vlcc_code, Integer).asc())
+            .order_by(self.code_as_int(v.vlcc_code).asc())
         )
 
         rows: list[dict[str, Any]] = []

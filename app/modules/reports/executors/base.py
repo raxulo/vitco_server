@@ -2,7 +2,7 @@
 
 from app.modules.administration.infrastructure.models import UserModel
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import Integer, cast, select
+from sqlalchemy import Integer, cast, func, select
 from app.modules.mcc.infrastructure.models import MccModel
 from app.modules.common.address.infrastructure.models import AddressModel
 from decimal import Decimal
@@ -39,8 +39,19 @@ class ReportExecutor(ABC):
 
     @staticmethod
     def code_as_int(column):
-        """The code column as an integer, so "00001" and "1" are equal."""
-        return cast(column, Integer)
+        """
+        The code column as an integer, so "00001" and "1" are equal.
+        A soft-deleted farmer's code carries a "__del_<hex>" suffix, which is
+        stripped so their history keeps its original code; any other non-digit
+        code becomes NULL instead of failing the whole query.
+        """
+        base = func.split_part(column, "__del_", 1)
+        return cast(func.substring(base, r"^[0-9]{1,9}$"), Integer)
+
+    @staticmethod
+    def plain_code(code):
+        """A code for display, without a soft-deleted farmer's "__del_<hex>" suffix."""
+        return code.split("__del_", 1)[0] if isinstance(code, str) else code
 
     @staticmethod
     def _code_int(value) -> int | None:
