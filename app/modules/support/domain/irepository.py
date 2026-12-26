@@ -10,6 +10,7 @@ from abc import ABC, abstractmethod
 from datetime import datetime
 from uuid import UUID
 
+from app.middleware.authentication import CurrentUser
 from app.modules.support.domain.enums import Scope, TicketPriority, TicketStatus
 from app.modules.support.domain.entities import (
     AuditEntry,
@@ -46,6 +47,17 @@ class ISupportRepository(ABC):
     async def update_team(
         self, team_id: UUID, *, name: str | None, code: str | None, is_active: bool | None, actor_id: UUID | None,
     ) -> None: ...
+
+    # ---------------------------------------------------- team of an Admin
+
+    @abstractmethod
+    async def get_admin_team(self, admin_id: UUID) -> SupportTeam | None: ...
+
+    @abstractmethod
+    async def set_admin_team(self, admin_id: UUID, team_id: UUID | None) -> None: ...
+
+    @abstractmethod
+    async def team_for_requester(self, requester: CurrentUser) -> SupportTeam | None: ...
 
     # ---------------------------------------------------- roles
 

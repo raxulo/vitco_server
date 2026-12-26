@@ -12,6 +12,7 @@ from app.modules.administration.domain.enums import Role
 from app.modules.common.address.application.command import CreateAddressCommand, UpdateAddressCommand
 from app.modules.common.bank.application.command import CreateBankAccountCommand, UpdateBankAccountCommand
 from app.modules.administration.application.command import CreateUserCommand, ListUsersQuery, GetUserQuery, UpdateUserCommand
+from app.modules.support.application.command import SetAdminTeamCommand
 
 class SubAdminController:
 
@@ -79,6 +80,7 @@ class SubAdminController:
             template="pages/sub_admin/create_edit.html",
             model={
                 "allowed_roles": allowed_roles,
+                **await SubAdminController._support_team_model(request, user),
             },
         )
 
@@ -159,6 +161,8 @@ class SubAdminController:
                     logo=form_data.get("brand_logo"),
                     uploaded_by=user.id,
                 )
+            if result and result.user:
+                await SubAdminController._save_support_team(request, user, result.user.id, role_val, form_data)
 
         if result and result.user:
             return SubAdminController._done(request, "/sub-admins")
@@ -256,6 +260,7 @@ class SubAdminController:
                 "bank": profile.bank_account,
                 "allowed_roles": allowed_roles,
                 "is_edit": True,
+                **await SubAdminController._support_team_model(request, user, user_id),
             },
         )
 
@@ -338,6 +343,7 @@ class SubAdminController:
                 )
             elif existing.user.self_brand or existing.user.brand_logo:
                 await profile_service.save_brand(admin_id=user_id, enabled=False)
+            await SubAdminController._save_support_team(request, user, user_id, role_val, form_data)
 
             # First time this user gets an address / bank account: create instead of update
             if has_address and not existing.address:
@@ -374,6 +380,35 @@ class SubAdminController:
     @staticmethod
     def _brand_enabled(form_data) -> bool:
         return str(form_data.get("self_brand") or "").lower() in {"1", "on", "true", "yes"}
+
+    @staticmethod
+    async def _support_team_model(request: Request, user, admin_id: UUID | None = None) -> dict:
+        """The Support team dropdown (Super Admin only); a disabled team stays listed while it is the current one."""
+        if user.role_type != Role.SUPER_ADMIN:
+            return {}
+        teams, current = await GetHandler.support_team_handler(request).admin_team_options(admin_id, user)
+        options = [(str(team.id), f"{team.name} ({team.code})") for team in teams]
+        if current is not None and not current.is_active:
+            options.append((str(current.id), f"{current.name} ({current.code}) - disabled"))
+        return {"support_teams": options, "support_team_id": str(current.id) if current else None}
+
+    @staticmethod
+    async def _save_support_team(request: Request, user, admin_id: UUID, role_val: int, form_data) -> None:
+        """Super Admin sets it, on an Admin only; a user that is no longer an Admin loses it."""
+        if user.role_type != Role.SUPER_ADMIN:
+            return
+        team_id = None
+        if role_val == Role.ADMIN.value:
+            if "support_team_id" not in form_data:
+                return
+            raw = str(form_data.get("support_team_id") or "").strip()
+            try:
+                team_id = UUID(raw) if raw else None
+            except ValueError as exc:
+                raise ValidateError("Choose a valid support team") from exc
+        await GetHandler.support_team_handler(request).set_admin_team(
+            SetAdminTeamCommand(admin_id=admin_id, team_id=team_id), user,
+        )
 
     @staticmethod
     def _done(request: Request, url: str) -> Response:

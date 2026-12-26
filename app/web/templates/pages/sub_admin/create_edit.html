@@ -55,6 +55,12 @@
                                        placeholder='Leave blank to keep current password' if is_edit else 'Create secure password',
                                        required=not is_edit) }}
                     {% endcall %}
+
+                    {% if support_teams is defined %}
+                    {% call ui.form_field('Support team', id='support-team-field', for_id='support-team-select', help='New tickets from everyone under this Admin go to this team. Without one, the ticket category decides.') %}
+                        {{ ui.select('support_team_id', support_teams, support_team_id, icon='fa-headset', placeholder='No support team', id='support-team-select') }}
+                    {% endcall %}
+                    {% endif %}
                 {% endcall %}
             {% endcall %}
 
@@ -150,6 +156,15 @@
             input.addEventListener("change", validatePersonalDetails);
         });
         validatePersonalDetails();
+
+        // Support team (Super Admin only): shown for the Admin role
+        const supportTeamField = document.getElementById("support-team-field");
+        if (supportTeamField) {
+            const roleSelect = document.querySelector('select[name="role"]');
+            const syncSupportTeam = () => { supportTeamField.hidden = !roleSelect || roleSelect.value !== "2"; };
+            roleSelect && roleSelect.addEventListener("change", syncSupportTeam);
+            syncSupportTeam();
+        }
 
         // Self Brand (Super Admin only): shown for the Admin role, logo picker while the switch is on
         const brandSection = document.getElementById("self-brand-section");

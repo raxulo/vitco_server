@@ -24,6 +24,7 @@ from app.modules.support.application.command import (
     CreateTeamCommand,
     ListMembersQuery,
     ListTeamsQuery,
+    SetAdminTeamCommand,
     SetMemberActiveCommand,
     SetTeamActiveCommand,
     UpdateMemberCommand,
@@ -58,6 +59,7 @@ from app.modules.support.domain.irepository import ISupportRepository
 from app.modules.support.domain.permissions import ROLE_TEMPLATES, SupportPermission
 
 MAX_PAGE = 100
+MAX_TEAM_OPTIONS = 1000
 
 
 def _page(limit: int, offset: int) -> tuple[int, int]:
@@ -227,6 +229,38 @@ class SupportTeamHandler(_SupportHandlerBase):
         if team is None:
             raise TeamNotFoundException()
         return team
+
+    async def admin_team_options(
+        self, admin_id: UUID | None, actor: CurrentUser | None,
+    ) -> tuple[list[SupportTeam], SupportTeam | None]:
+        """The teams an Admin can be given (active ones, by name) and the one it has now, active or not."""
+        async with self._database.transaction():
+            ctx = await self._guard.resolve(actor)
+            self._require_super_admin(ctx)
+            teams, _ = await self._repository.list_teams(search=None, limit=MAX_TEAM_OPTIONS, offset=0)
+            current = await self._repository.get_admin_team(admin_id) if admin_id is not None else None
+        return sorted((team for team in teams if team.is_active), key=lambda team: team.name.lower()), current
+
+    async def set_admin_team(self, command: SetAdminTeamCommand, actor: CurrentUser | None) -> None:
+        """Super Admin only: new tickets of everyone under this Admin start in the team."""
+        async with self._database.transaction():
+            ctx = await self._guard.resolve(actor)
+            self._require_super_admin(ctx)
+            current = await self._repository.get_admin_team(command.admin_id)
+            # Saving the form again must not fail because the team was switched off meanwhile
+            if (current.id if current else None) == command.team_id:
+                return
+            if command.team_id is not None:
+                team = await self._repository.get_team(command.team_id)
+                if team is None:
+                    raise TeamNotFoundException()
+                if not team.is_active:
+                    raise SupportValidationException("This support team is disabled. Choose an active team.")
+            await self._repository.set_admin_team(command.admin_id, command.team_id)
+            await self._audit(
+                ctx, AuditAction.ADMIN_TEAM_CHANGED, "admin", command.admin_id, command.team_id,
+                previous_team_id=str(current.id) if current else None,
+            )
 
 
 # =============================================================

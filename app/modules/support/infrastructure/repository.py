@@ -12,11 +12,14 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import now_naive_ist
 from app.core.database.manager import DatabaseManager
+from app.middleware.authentication import CurrentUser
+from app.modules.administration.domain.enums import Role
+from app.modules.administration.infrastructure.hierarchy import Hierarchy
 from app.modules.administration.infrastructure.models import UserModel
 from app.modules.support.domain.entities import (
     AuditEntry,
@@ -27,6 +30,7 @@ from app.modules.support.domain.entities import (
 from app.modules.support.domain.irepository import ISupportRepository
 from app.modules.support.domain.permissions import valid_permissions
 from app.modules.support.infrastructure.models import (
+    SupportAdminTeamModel,
     SupportAuditLogModel,
     SupportMemberModel,
     SupportRoleModel,
@@ -148,6 +152,45 @@ class SupportRepository(ISupportRepository):
         if is_active is not None:
             values["is_active"] = is_active
         await self._session.execute(update(SupportTeamModel).where(SupportTeamModel.id == team_id).values(**values))
+
+    # =========================================================
+    # TEAM OF AN ADMIN
+    # =========================================================
+
+    async def get_admin_team(self, admin_id: UUID) -> SupportTeam | None:
+        stmt = (
+            self._team_query()
+            .join(SupportAdminTeamModel, SupportAdminTeamModel.team_id == SupportTeamModel.id)
+            .where(SupportAdminTeamModel.admin_user_id == admin_id)
+        )
+        row = (await self._session.execute(stmt)).first()
+        return self._to_team(row) if row else None
+
+    async def set_admin_team(self, admin_id: UUID, team_id: UUID | None) -> None:
+        """Give the Admin this team; None removes the one it has."""
+        if team_id is None:
+            await self._session.execute(
+                delete(SupportAdminTeamModel).where(SupportAdminTeamModel.admin_user_id == admin_id)
+            )
+            return
+        await self._session.merge(SupportAdminTeamModel(admin_user_id=admin_id, team_id=team_id))
+        await self._session.flush()
+
+    async def team_for_requester(self, requester: CurrentUser) -> SupportTeam | None:
+        """The team given to the Admin above the requester (MCC / VLCC / farmer -> creator chain)."""
+        admin_ids = select(UserModel.id).where(
+            UserModel.id.in_(Hierarchy.ancestor_users(requester)),
+            UserModel.role == Role.ADMIN,
+            UserModel.is_deleted.is_(False),
+        )
+        stmt = (
+            self._team_query()
+            .join(SupportAdminTeamModel, SupportAdminTeamModel.team_id == SupportTeamModel.id)
+            .where(SupportAdminTeamModel.admin_user_id.in_(admin_ids))
+            .limit(1)
+        )
+        row = (await self._session.execute(stmt)).first()
+        return self._to_team(row) if row else None
 
     # =========================================================
     # ROLES

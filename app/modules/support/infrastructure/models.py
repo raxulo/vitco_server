@@ -101,6 +101,19 @@ class SupportMemberModel(Base, UUIDMixin, AuditMixin):
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
 
+class SupportAdminTeamModel(Base):
+    """The team that gets the tickets of everyone under an Admin (migration 0020)."""
+
+    __tablename__ = "support_admin_teams"
+
+    admin_user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True,
+    )
+    team_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("support_teams.id", ondelete="CASCADE"), nullable=False, index=True,
+    )
+
+
 class SupportAuditLogModel(Base, UUIDMixin):
 
     __tablename__ = "support_audit_log"
