@@ -36,6 +36,13 @@ class SetTeamActiveCommand:
 
 
 @dataclass(slots=True, kw_only=True)
+class SetAdminTeamCommand:
+    """`team_id` None: the Admin has no team of its own, tickets follow their category."""
+    admin_id: UUID
+    team_id: UUID | None = None
+
+
+@dataclass(slots=True, kw_only=True)
 class ListTeamsQuery:
     search: str | None = None
     limit: int = 20

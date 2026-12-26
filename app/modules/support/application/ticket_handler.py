@@ -386,7 +386,7 @@ class TicketHandler:
         request_id = _request_id(command.client_request_id)
         requester_id = self._require_requester(actor)
         try:
-            return await self._create(command, requester_id, subject, description, request_id)
+            return await self._create(command, actor, requester_id, subject, description, request_id)
         except DuplicateClientRequestException:
             # A retry raced the original and lost: answer with the ticket the original saved
             async with self._database.transaction():
@@ -396,7 +396,13 @@ class TicketHandler:
             return existing, False
 
     async def _create(
-        self, command: CreateTicketCommand, requester_id: UUID, subject: str, description: str, request_id: str | None,
+        self,
+        command: CreateTicketCommand,
+        actor: CurrentUser,
+        requester_id: UUID,
+        subject: str,
+        description: str,
+        request_id: str | None,
     ) -> tuple[Ticket, bool]:
         async with self._database.transaction():
             if request_id:
@@ -407,8 +413,11 @@ class TicketHandler:
             category = await self._repository.get_category(command.category_id)
             if category is None or not category.is_active:
                 raise CategoryNotFoundException()
-            team = await self._support.get_team(category.default_team_id) if category.default_team_id else None
-            team_id = route_team(category, team)
+            team = route_team(
+                await self._support.team_for_requester(actor),
+                await self._support.get_team(category.default_team_id) if category.default_team_id else None,
+            )
+            team_id = team.id if team else None
 
             now = now_naive_ist()
             ticket = Ticket(
@@ -436,7 +445,7 @@ class TicketHandler:
             await self._repository.add_event(
                 _event(ticket.id, requester_id, EventType.CREATED, to_value=TicketStatus.NEW.value)
             )
-            if team_id is not None:
+            if team is not None:
                 await self._repository.add_event(
                     _event(
                         ticket.id, None, EventType.ROUTED, to_value=str(team_id), is_public=False, team=team.name,

@@ -16,6 +16,7 @@ class AuditAction(StrEnum):
     TEAM_UPDATED = "team.updated"
     TEAM_ACTIVATED = "team.activated"
     TEAM_DEACTIVATED = "team.deactivated"
+    ADMIN_TEAM_CHANGED = "team.admin_changed"
     MEMBER_CREATED = "member.created"
     MEMBER_UPDATED = "member.updated"
     MEMBER_ACTIVATED = "member.activated"
