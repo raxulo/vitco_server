@@ -82,8 +82,7 @@ class MccPaymentSummaryExecutor(ReportExecutor):
             fat_qty = float(row["fat_qty"])
             snf_qty = float(row["snf_qty"])
             amount = float(row["amount"])
-            soc_value = truncate_float(amount * float(row["soc_percentage"] or 0) / 100, 2)
-            net_amount = truncate_float(amount + soc_value, 2)
+            soc_value, net_amount = self.soc_and_net(amount, amount * float(row["soc_percentage"] or 0) / 100)
 
             # Keys follow `headers` order: generic templates render rows positionally
             rows.append(

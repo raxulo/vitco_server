@@ -127,6 +127,8 @@
         ('Total SNF KG', 'snf_kg', 3),
         ('Average Rate', 'rate', 2),
         ('Total Amount', 'amount', 2),
+        ('SOC Value', 'soc_value', 2),
+        ('Net Payment', 'net_payment', 2),
     ] %}
     <div class="bcp-totals">
         <div class="bcp-trow">
@@ -140,7 +142,7 @@
         <div class="bcp-trow">
             <div class="bcp-tk">{{ label }}</div>
             <div class="bcp-tc">:</div>
-            <div class="bcp-tv">{{ num(totals.dispatched[key], digits) }}</div>
+            <div class="bcp-tv">{% if key in totals.dispatched %}{{ num(totals.dispatched[key], digits) }}{% else %}—{% endif %}</div>
             <div class="bcp-tv">{{ num(totals.received[key], digits) }}</div>
             <div class="bcp-tv">{% if key in totals.difference %}{{ num(totals.difference[key], digits) }}{% else %}—{% endif %}</div>
         </div>

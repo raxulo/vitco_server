@@ -155,7 +155,7 @@
         <div class="rp-totals">
             {% for k, v in data.footer.items() %}
             <div class="rp-total-row">
-                <div class="rp-total-k">{{ k|replace('_', ' ')|title|replace('Vlcc', 'VLCC')|replace('Mcc', 'MCC') }}</div>
+                <div class="rp-total-k">{{ k|replace('_', ' ')|title|replace('Soc ', 'SOC ')|replace('Vlcc', 'VLCC')|replace('Mcc', 'MCC') }}</div>
                 <div class="rp-total-colon">:</div>
                 <div>{% if v is not none %}{{ v|fixed if v is float else v }}{% else %}0.00{% endif %}</div>
             </div>
