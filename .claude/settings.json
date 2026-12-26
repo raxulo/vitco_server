@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./app/web/static/vendor/**)",
+      "Read(./app/web/static/images/**)",
+      "Read(./app/core/database/migrations/versions/20261110_0001_baseline_schema.py)",
+      "Read(./.venv/**)",
+      "Read(./**/__pycache__/**)",
+      "Read(./.env)"
+    ]
+  }
+}
