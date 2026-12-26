@@ -119,7 +119,7 @@
             <div class="qt-ledger-foot-chips">
                 {% for k, v in block.footer.items() %}
                 <div class="qt-ledger-chip">
-                    <span>{{ k|replace('_', ' ')|title }}:</span>
+                    <span>{{ k|replace('_', ' ')|title|replace('Soc ', 'SOC ') }}:</span>
                     <span class="qt-mono">
                         {% if 'qty' in k|lower or 'quantity' in k|lower or 'weight' in k|lower %}
                             {{ v|fixed }} Ltr

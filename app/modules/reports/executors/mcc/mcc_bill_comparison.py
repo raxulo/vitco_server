@@ -8,6 +8,9 @@ either side has an entry; the missing side is reported as zero.
 Dispatches carry no rate, so each dispatch is priced from the MCC's assigned
 rate charts: the MCC collection of that shift supplies the chart rank
 (missing/null -> 1), and rank N selects the Nth active assignment by priority.
+
+The received total also carries the VLCC's SOC Value and Net Payment. SOC is never
+part of the dispatch side or of the difference, which stays amount against amount.
 """
 
 from collections import defaultdict
@@ -234,6 +237,12 @@ class MccBillComparisonExecutor(ReportExecutor):
 
         received_total = total_received.summary()
         dispatched_total = total_dispatched.summary()
+        difference_total = _diff(received_total, dispatched_total)
+
+        soc_percentage = Decimal(str(vlcc["soc_percentage"] or 0)) if vlcc else Decimal("0")
+        received_total["soc_value"], received_total["net_payment"] = self.soc_and_net(
+            total_received.amount, total_received.amount * soc_percentage / 100,
+        )
 
         return ReportResult(
             metadata=self.build_metadata(query, mcc, vlcc),
@@ -250,7 +259,7 @@ class MccBillComparisonExecutor(ReportExecutor):
                     footer={
                         "dispatched": dispatched_total,
                         "received": received_total,
-                        "difference": _diff(received_total, dispatched_total),
+                        "difference": difference_total,
                         "shifts": len(rows),
                         "missing_dispatch": sum(1 for r in rows if not r["is_dispatched"]),
                         "missing_receipt": sum(1 for r in rows if not r["is_received"]),
@@ -326,6 +335,7 @@ class MccBillComparisonExecutor(ReportExecutor):
                 VlccModel.name,
                 VlccModel.vlcc_code,
                 VlccModel.uic_code,
+                VlccModel.soc_percentage,
                 UserModel.mobile,
             )
             .outerjoin(UserModel, UserModel.id == VlccModel.user_id)

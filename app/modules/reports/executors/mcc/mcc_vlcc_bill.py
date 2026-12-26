@@ -1,13 +1,21 @@
+"""
+MCC VLCC Bill, also the "Member Ledger" of a fixed-rate MCC.
+
+One ledger per VLCC. For a fixed-rate MCC (type 3) each ledger's totals also carry
+the VLCC's SOC Value and Net Payment (see `ReportExecutor.soc_and_net`).
+"""
+
 from collections import defaultdict
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import Float, cast, func, select
 
 from app.modules.administration.domain.enums import Role
 from app.modules.administration.infrastructure.models import UserModel
 from app.modules.collections.mcc_collection.infrastructure.models import (
     MccCollectionModel,
 )
+from app.modules.mcc.domain.enums import MccType
 from app.modules.reports.application.dto import (
     LedgerResult,
     ReportMetadata,
@@ -30,6 +38,7 @@ class MccVlccBillExecutor(ReportExecutor):
         m, v = MccCollectionModel, VlccModel
 
         mcc = await self.get_mcc(session, query.mcc_id)
+        has_soc = mcc is not None and mcc["mcc_type"] == MccType.FIXED_RATE
         filters = self.filters(m, query)
 
         vlcc_code_int = self.code_as_int(v.vlcc_code)
@@ -77,6 +86,8 @@ class MccVlccBillExecutor(ReportExecutor):
                 func.coalesce(func.sum(m.total_amount), 0).label("amount"),
                 func.coalesce(func.sum(m.quantity * m.fat_percent), 0).label("fat"),
                 func.coalesce(func.sum(m.quantity * m.snf_percent), 0).label("snf"),
+                # As FLOAT: a NUMERIC(14, 2) result would come back rounded to 2 decimals, not truncated
+                func.coalesce(func.sum(cast(m.total_amount, Float) * v.soc_percentage), 0).label("soc_hundredfold"),
             )
             .select_from(m)
             .join(v, v.id == m.vlcc_id)
@@ -166,6 +177,7 @@ class MccVlccBillExecutor(ReportExecutor):
                     "average_rate": self.avg_rate(totals[code_val]["amount"], totals[code_val]["quantity"]),
                     "total_quantity": totals[code_val]["quantity"],
                     "total_amount": totals[code_val]["amount"],
+                    **(self._soc_footer(totals[code_val]) if has_soc else {}),
                 },
             )
             # One ledger per VLCC, ascending by numeric VLCC code
@@ -186,6 +198,10 @@ class MccVlccBillExecutor(ReportExecutor):
             page=query.page,
             size=query.size,
         )
+
+    def _soc_footer(self, total) -> dict[str, float]:
+        soc_value, net_payment = self.soc_and_net(total["amount"], total["soc_hundredfold"] / 100)
+        return {"soc_value": soc_value, "net_payment": net_payment}
 
     @property
     def headers(self) -> list[str]:

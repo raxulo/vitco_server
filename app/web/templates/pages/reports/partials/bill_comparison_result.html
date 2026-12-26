@@ -136,6 +136,14 @@
                     <td class="{{ tone(totals.difference.fat_kg) }}">{{ signed(totals.difference.fat_kg, 3) }}</td>
                     <td class="{{ tone(totals.difference.amount) }}">{{ signed(totals.difference.amount) }}</td>
                 </tr>
+                {% for label, key in [('SOC Value', 'soc_value'), ('Net Payment', 'net_payment')] %}
+                <tr>
+                    <td colspan="2">{{ label }}</td>
+                    <td colspan="7" class="bc-sep"></td>
+                    <td colspan="7" class="bc-sep">{{ num(totals.received[key]) }}</td>
+                    <td colspan="3" class="bc-sep"></td>
+                </tr>
+                {% endfor %}
             </tfoot>
         </table>
     </div>
@@ -143,6 +151,7 @@
     <div class="bc-legend">
         <span><span class="bc-neg">−</span> MCC received less than dispatched</span>
         <span><span class="bc-pos">+</span> MCC received more than dispatched</span>
+        <span>Net Payment = received amount + SOC Value · the difference does not include SOC</span>
         <span>FAT / SNF are quantity-weighted averages · Dispatch rate is taken from the MCC's assigned rate chart for that shift's rank (rank 1 if none)</span>
     </div>
     {% else %}

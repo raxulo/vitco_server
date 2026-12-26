@@ -25,7 +25,7 @@ from abc import ABC, abstractmethod
 from app.modules.vlcc.infrastructure.models import VlccModel
 from app.modules.reports.application.queries import ReportQuery
 from app.modules.reports.application.dto import ReportResult
-from app.core.numeric import fixed, to_fixed_2
+from app.core.numeric import fixed, to_fixed_2, truncate_float
 
 
 class ReportExecutor(ABC):
@@ -191,6 +191,7 @@ class ReportExecutor(ABC):
             select(
                 MccModel.name,
                 MccModel.code,
+                MccModel.mcc_type,
                 UserModel.name.label("owner_name"),
                 AddressModel.line,
                 AddressModel.city,
@@ -245,6 +246,20 @@ class ReportExecutor(ABC):
 
     def avg_rate(self, amount, quantity):
         return to_fixed_2(amount / quantity) if quantity > 0 else 0.0
+
+    @staticmethod
+    def soc_and_net(amount, soc_value) -> tuple[float, float]:
+        """
+        (SOC Value, Net Payment) of an amount, both truncated to 2 decimals.
+
+            SOC Value   = Amount x (the VLCC's soc_percentage / 100)
+            Net Payment = Amount + SOC Value
+
+        `soc_value` is passed untruncated, so a total over VLCCs with different
+        percentages is right too.
+        """
+        soc = truncate_float(soc_value, 2)
+        return soc, truncate_float(float(amount) + soc, 2)
 
     @staticmethod
     def component_kg(quantity, percent) -> str:
